@@ -2,6 +2,7 @@
 
 - **Product:** `Schedule_editor/Lib_Schedule_Editor_v3_2.html`. This is a single offline HTML file containing a start page and three apps: Schedule Editor, WDR Converter and Pendant Layout.
 - **Generated file:** That HTML is **generated**. Never edit or read it. Edit the sources in `Schedule_editor/src/`.
+- **Open tasks:** `TODO.md` in the repo root (one `##` section per project, `- [ ]` / `- [x]`). The user's Notizen artifact writes it directly on `main`, so `git pull` first. Tick items off there when done.
 - **Start every task** with `Schedule_editor/src/MAP.md` (topic → file). Then read only the module README and the files it points to.
 - **After every change**, from `Schedule_editor/`:
   - `node build.js`
