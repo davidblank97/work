@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Liburdi Schedule Suite 3.2</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23f28a3d' stroke-width='10'%3E%3Cpath d='M32 6A26 26 0 0 1 45 54.52'/%3E%3Cpath d='M38.73 57.11A26 26 0 0 1 6.25 35.62'/%3E%3Cpath d='M6.02 31.09A26 26 0 0 1 10.7 17.09'/%3E%3C/g%3E%3Ccircle cx='17.09' cy='10.7' r='7' fill='%23ffb57f'/%3E%3C/svg%3E">
     <script>
         // German dictionary for shared/i18n.js.
         // exact:    English UI text (inner whitespace collapsed, trimmed) -> German.
@@ -1079,6 +1080,24 @@
             margin-bottom: 8px;
         }
 
+        .app-icon .suite-logo {
+            width: 28px;
+            height: 28px;
+            --logo-dot: #ffb57f;
+        }
+
+        .launcher-brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .launcher-brand .suite-logo {
+            width: 20px;
+            height: 20px;
+            --logo-dot: #ffb57f;
+        }
+
         .launcher-top .launcher-eyebrow {
             margin: 0;
         }
@@ -1281,7 +1300,9 @@
     <main id="launcher">
         <div class="launcher-content">
             <div class="launcher-top">
-                <p class="launcher-eyebrow">Liburdi Schedule Suite · Version 3.2</p>
+                <p class="launcher-eyebrow launcher-brand">
+<svg class="suite-logo" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="10"><path d="M32 6A26 26 0 0 1 45 54.52"/><path d="M38.73 57.11A26 26 0 0 1 6.25 35.62"/><path d="M6.02 31.09A26 26 0 0 1 10.7 17.09"/></g><circle cx="17.09" cy="10.7" r="7" style="fill: var(--logo-dot, #ffb57f)"/></svg>
+                    Liburdi Schedule Suite · Version 3.2</p>
                 <div class="language-switch" role="group" aria-label="Language / Sprache" data-no-i18n>
                     <button type="button" class="language-option" data-language="en" lang="en" aria-pressed="true">English</button>
                     <button type="button" class="language-option" data-language="de" lang="de" aria-pressed="false">Deutsch</button>
@@ -1293,11 +1314,7 @@
                 <a class="app-card" href="#editor" data-app="editor">
                     <span class="app-running" data-running="editor" hidden>Open</span>
                     <span class="app-icon" aria-hidden="true">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
-                            <path d="M14 3v5h5" />
-                            <path d="M9 13h6M9 17h4" />
-                        </svg>
+<svg class="suite-logo" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="10"><path d="M32 6A26 26 0 0 1 45 54.52"/><path d="M38.73 57.11A26 26 0 0 1 6.25 35.62"/><path d="M6.02 31.09A26 26 0 0 1 10.7 17.09"/></g><circle cx="17.09" cy="10.7" r="7" style="fill: var(--logo-dot, #ffb57f)"/></svg>
                     </span>
                     <h2>Schedule Editor</h2>
                     <p>Edit, compare and save Liburdi schedule XML files: segments, heat input, batch save.</p>
@@ -4878,6 +4895,20 @@
             outline-offset: -2px;
         }
 
+        /* Logo im Kopf (shared/logo.svg): Ring in Akzentfarbe, Punkt heller */
+        .editor-brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .editor-brand .suite-logo {
+            width: 22px;
+            height: 22px;
+            color: var(--accent);
+            --logo-dot: #ffb57f;
+        }
+
         /* Heat-Input-Tabelle: Hinweis auf Gewichtung nach pulse_width */
         .heat-weighting-note {
             margin-left: 8px;
@@ -5100,7 +5131,9 @@
 
     <div id="main">
         <div id="header">
-            <strong>Liburdi Schedule Editor</strong>
+            <strong class="editor-brand">
+<svg class="suite-logo" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="10"><path d="M32 6A26 26 0 0 1 45 54.52"/><path d="M38.73 57.11A26 26 0 0 1 6.25 35.62"/><path d="M6.02 31.09A26 26 0 0 1 10.7 17.09"/></g><circle cx="17.09" cy="10.7" r="7" style="fill: var(--logo-dot, #ffb57f)"/></svg>
+                Liburdi Schedule Editor</strong>
             <div class="header-actions">
                 <div class="toolbar-group header-file-group">
                     <button id="openFilesBtn" type="button" title="Open XML files">Open XML…</button>
@@ -11786,6 +11819,8 @@
         const OVERVIEW_OVERRIDE_KEYS = [...HEAT_INPUT_OVERRIDE_KEYS, "wire_max"];
 
         function buildProgramOverviewHtml(seamName = "", preparedBy = "") {
+            // Logo aus dem Kopf des Editors (shared/logo.svg), damit die Pfade nur einmal existieren
+            const suiteLogo = document.querySelector(".editor-brand .suite-logo")?.outerHTML || "";
             const seam = String(seamName || "").trim();
             const author = String(preparedBy || "").trim();
             const files = loadedFiles;
@@ -11853,6 +11888,8 @@
     .toolbar button { padding: 7px 14px; border: 1px solid #805236; border-radius: 7px; background: #fff; color: #9a4a12; font-weight: 600; cursor: pointer; }
     .toolbar button.primary { background: #f28a3d; border-color: #d9702c; color: #24150d; }
     header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #f28a3d; padding-bottom: 6px; margin-bottom: 12px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand .suite-logo { width: 34px; height: 34px; flex: none; color: #d96f22; --logo-dot: #24150d; }
     h1 { margin: 0; font-size: 20px; } h1 span, .subtitle span { color: #d9702c; }
     .subtitle { margin-top: 2px; font-size: 13px; font-weight: 700; color: #3a322c; }
     h2 { margin: 20px 0 6px; font-size: 14px; color: #9a4a12; border-bottom: 1px solid #e0d6cc; padding-bottom: 3px; break-after: avoid; }
@@ -11898,8 +11935,8 @@
 <body>
     <div class="toolbar"><button class="primary" onclick="window.print()">Print / Save as PDF</button><button onclick="window.close()">Close</button></div>
     <header>
-        <div>${seam ? `<h1>${escapeHtml(seam)}</h1><div class="subtitle">Program overview <span>· ${files.length} file(s)</span></div>` : `<h1>Program overview <span>· ${files.length} file(s)</span></h1>`}
-            <div class="muted">Files, segments, ${globalKeys.length ? "global (★), " : ""}overrides, heat input${wpsStore ? ", WPS" : ""}</div></div>
+        <div class="brand">${suiteLogo}<div>${seam ? `<h1>${escapeHtml(seam)}</h1><div class="subtitle">Program overview <span>· ${files.length} file(s)</span></div>` : `<h1>Program overview <span>· ${files.length} file(s)</span></h1>`}
+            <div class="muted">Files, segments, ${globalKeys.length ? "global (★), " : ""}overrides, heat input${wpsStore ? ", WPS" : ""}</div></div></div>
         <div class="meta">${metaLines.map(escapeHtml).join("<br>")}</div>
     </header>
 

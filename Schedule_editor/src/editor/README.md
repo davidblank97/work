@@ -77,6 +77,7 @@ Edits Liburdi schedule XML files. The root element is `<sched>`, with the sectio
   - Units always visible, e.g. "Length (mm)".
   - Buttons are short verbs in title case: "…" when a button opens a dialog or file picker, "+" when it appends (`+ Add segment`).
   - Status text is plain, without "!". No emoji; icons are Unicode glyphs.
+- **Logo:** the segment ring with the torch dot (`../shared/logo.svg`); ring in `--accent`, dot `#ffb57f` on dark, dark dot on the light print page. Do not recolour it with other state colours.
 - **Shape and size:**
   - Radius 7px on controls, 8px on panels.
   - Control heights 32px in the header, 28px in panels.

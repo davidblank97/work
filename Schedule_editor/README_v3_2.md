@@ -4,6 +4,7 @@ Die Suite fasst den **Schedule Editor**, den **WDR Converter** (Welddata Convert
 
 ## Neu in Version 3.2
 
+- **Neues Logo:** Segment-Ring mit Brenner-Punkt als Favicon, auf der Startseite, im Kopf des Schedule Editors und in der Programmuebersicht; Dateien fuer Dokumente in `docs/pics/` (`logo-dark.svg`, `logo-light.svg`, `logo-app-icon.svg`).
 - **Sprache English | Deutsch:** Umschalter oben rechts auf der Startseite. Er gilt fuer die ganze Suite (Startseite, Schedule Editor, WDR Converter, Pendant Layout) inklusive Meldungen, Hilfe und Programmuebersicht (siehe „Sprache“).
 - **Safety Margin (gelbe Linien)** beim Heat Input: verengt die Target Ranges und die WPS-Heat-Input-Bereiche, prozentual oder absolut (kJ/mm), an beiden Grenzen, nur unten oder nur oben. Pruefung, Batch-Save-Warnung und Fit Overrides beachten die gelben Linien.
 - **Heat Input bei `sync_mode` 0 oder ohne Pendelung:** gewichtet nach `pulse_width` statt nach Dwell/Excursion; vorher falsche Werte bzw. „Total cycle time must be > 0“. Auch die Schweisszeit ist dann berechenbar.
