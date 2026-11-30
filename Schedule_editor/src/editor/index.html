@@ -84,6 +84,9 @@
             </div>
         </div>
 
+        <div id="trackDiameterBanner" class="upgrade-banner track-diameter-banner" role="status" hidden>
+            <span id="trackDiameterBannerText"></span>
+        </div>
         <div id="upgradeBanner" class="upgrade-banner" role="status" hidden>
             <span id="upgradeBannerText"></span>
             <button id="upgradeBannerReviewBtn" type="button" class="schema-small-btn">Review &amp; upgrade…</button>
@@ -142,6 +145,18 @@
                 <button id="wpsSaveShowBtn" class="btn-secondary" type="button">Show WPS check</button>
                 <button id="wpsSaveCancelBtn" class="btn-secondary" type="button">Cancel</button>
                 <button id="wpsSaveConfirmBtn" class="btn-primary" type="button">Save anyway</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="trackDiameterSaveModal">
+        <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="trackDiameterSaveTitle">
+            <h3 id="trackDiameterSaveTitle">Different track diameters</h3>
+            <p id="trackDiameterSaveText" class="schema-save-text"></p>
+            <div id="trackDiameterSaveList" class="schema-save-list"></div>
+            <div class="modal-actions">
+                <button id="trackDiameterSaveCancelBtn" class="btn-secondary" type="button">Cancel</button>
+                <button id="trackDiameterSaveConfirmBtn" class="btn-primary" type="button">Save anyway</button>
             </div>
         </div>
     </div>

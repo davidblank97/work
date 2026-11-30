@@ -48,6 +48,7 @@ Edits Liburdi schedule XML files. The root element is `<sched>`, with the sectio
     - Both use the same tolerance as the check (`wpsAbove`/`wpsBelow`).
   - Editable review table, then `applyWps`. It stores `scheduleEditorWpsRanges` and replaces the heat input targets with `source: "wps"`; manual targets stay.
   - `wpsCheckFile` compares pri/bkg amp, ahc, travel and wire (stored in in/min) and the heat input per segment. Results: fail (nominal outside), warn (override range outside), ok. `confirmWpsBeforeSave` runs in Batch Save.
+- **Track diameter check** (02): `trackDiameterOf(file)` (label "666 (G24)", key for comparison) and `trackDiameterMismatch(files)` (reference = most common value). Used by the warning bar `#trackDiameterBanner` (refreshed in `renderFileList`), the `Ø` badge in the file list, `confirmTrackDiameterBeforeSave` (first step of Batch Save) and the program overview.
 - **Segment field order:** `segments_sorting.json` next to the built HTML. It is loaded only over http(s); otherwise `SEGMENT_SORTING_CONFIG` is used.
 - **localStorage** (all keys are listed in `LOCAL_STORAGE_BACKUP_KEYS`, file 12):
   - `hiddenFields`, `lockedFields`, `importantFields`, `parameterUnits`

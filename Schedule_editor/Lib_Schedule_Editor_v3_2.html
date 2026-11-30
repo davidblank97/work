@@ -203,6 +203,8 @@
                 "Section not available.": "Bereich nicht verfügbar.",
                 "Track ring (track diameter in mm)": "Laufring (Durchmesser in mm)",
                 "Track diameter": "Laufring-Durchmesser",
+                "Different track diameters": "Unterschiedliche Laufring-Durchmesser",
+                "Save cancelled: different track diameters.": "Speichern abgebrochen: unterschiedliche Laufring-Durchmesser.",
                 "Diameter": "Durchmesser",
                 "Further values": "Weitere Werte",
                 "Segments – main values": "Segmente – Hauptwerte",
@@ -630,6 +632,10 @@
                 [/Last saved: (.*)/, "Zuletzt gespeichert: $1"],
                 [/Apply the value of (.+) to all visible files/, "Wert von $1 in alle sichtbaren Dateien übernehmen"],
                 [/Track ring for (.+)/, "Laufring für $1"],
+                [/Track diameter differs: (.+?) in most files; (.+)\./, "Laufring-Durchmesser unterschiedlich: $1 in den meisten Dateien; $2."],
+                [/Track diameter differs: (.+?) in most files\./, "Laufring-Durchmesser unterschiedlich: $1 in den meisten Dateien."],
+                [/Track diameter (.+) differs from (.+)/, "Laufring-Durchmesser $1 weicht von $2 ab"],
+                [/The loaded schedules have different track diameters \((.+) in most files\)\. Save anyway\?/, "Die geladenen Schedules haben unterschiedliche Laufring-Durchmesser ($1 in den meisten Dateien). Trotzdem speichern?"],
                 [/outer_diameter set to (\S+) \((.+) mm = (.+) in\)\./, "outer_diameter auf $1 gesetzt ($2 mm = $3 in)."],
                 [/Head applied to (\d+) file\(s\)\./, "Head auf $1 Datei(en) angewendet."],
                 [/(\d+) of (\d+) parameters differ\./, "$1 von $2 Parametern unterscheiden sich."],
@@ -3807,6 +3813,17 @@
             font-size: 13px;
         }
 
+        .track-diameter-banner {
+            border-bottom-color: var(--warning);
+            background: rgba(240, 192, 101, 0.12);
+            color: var(--warning);
+        }
+
+        .file-track-badge {
+            border-color: var(--warning);
+            color: var(--warning);
+        }
+
         .upgrade-banner[hidden] {
             display: none;
         }
@@ -5148,6 +5165,9 @@
             </div>
         </div>
 
+        <div id="trackDiameterBanner" class="upgrade-banner track-diameter-banner" role="status" hidden>
+            <span id="trackDiameterBannerText"></span>
+        </div>
         <div id="upgradeBanner" class="upgrade-banner" role="status" hidden>
             <span id="upgradeBannerText"></span>
             <button id="upgradeBannerReviewBtn" type="button" class="schema-small-btn">Review &amp; upgrade…</button>
@@ -5206,6 +5226,18 @@
                 <button id="wpsSaveShowBtn" class="btn-secondary" type="button">Show WPS check</button>
                 <button id="wpsSaveCancelBtn" class="btn-secondary" type="button">Cancel</button>
                 <button id="wpsSaveConfirmBtn" class="btn-primary" type="button">Save anyway</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="trackDiameterSaveModal">
+        <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="trackDiameterSaveTitle">
+            <h3 id="trackDiameterSaveTitle">Different track diameters</h3>
+            <p id="trackDiameterSaveText" class="schema-save-text"></p>
+            <div id="trackDiameterSaveList" class="schema-save-list"></div>
+            <div class="modal-actions">
+                <button id="trackDiameterSaveCancelBtn" class="btn-secondary" type="button">Cancel</button>
+                <button id="trackDiameterSaveConfirmBtn" class="btn-primary" type="button">Save anyway</button>
             </div>
         </div>
     </div>
@@ -8049,6 +8081,7 @@
         function renderFileList() {
             const list = document.getElementById("fileList");
             list.innerHTML = "";
+            const trackMismatch = trackDiameterMismatch();
             loadedFiles.forEach((f, i) => {
                 const div = document.createElement("div");
                 div.className = "sidebar-item" + (i === activeFile ? " active" : "");
@@ -8115,12 +8148,85 @@
                     schemaBadge.setAttribute("aria-label", `${schemaResult.errors} schema errors`);
                     div.appendChild(schemaBadge);
                 }
+                const trackDeviation = trackMismatch?.deviating.find(entry => entry.file === f);
+                if (trackDeviation) {
+                    const trackBadge = document.createElement("span");
+                    trackBadge.className = "file-schema-badge file-track-badge";
+                    trackBadge.textContent = "Ø";
+                    trackBadge.title = `Track diameter ${trackDeviation.label} differs from ${trackMismatch.reference}`;
+                    div.appendChild(trackBadge);
+                }
                 div.appendChild(statusSpan); div.appendChild(delBtn);
                 list.appendChild(div);
             });
             updateChangeCounter();
+            refreshTrackDiameterBanner();
             if (typeof refreshUpgradeBanner === "function" && upgradeBannerIds.length) refreshUpgradeBanner();
         }
+
+        // Track diameter (outer_diameter, Zoll) als Anzeige "666 (G24)" bzw. mm; key zum Vergleichen der Dateien.
+        function trackDiameterOf(file) {
+            const element = file?.sections.description && [...file.sections.description.children].find(child => child.tagName === "outer_diameter");
+            const text = element ? element.textContent.trim() : "";
+            const inch = Number(text);
+            if (!text || !Number.isFinite(inch) || inch <= 0) return { key: "–", label: "–" };
+            const ring = matchOuterDiameter(inch);
+            if (ring) return { key: ring, label: `${OUTER_DIAMETERS[ring]} (${ring})` };
+            const mm = inch * 25.4;
+            return { key: mm.toFixed(1), label: mm.toFixed(DISPLAY_DECIMALS) };
+        }
+
+        // Kontrolle: alle geladenen Schedules muessen denselben Track diameter haben. Referenz ist der haeufigste Wert;
+        // liefert null, wenn alle gleich sind.
+        function trackDiameterMismatch(files = loadedFiles) {
+            if (files.length < 2) return null;
+            const entries = files.map(file => ({ file, ...trackDiameterOf(file) }));
+            const counts = new Map();
+            entries.forEach(entry => counts.set(entry.key, (counts.get(entry.key) || 0) + 1));
+            if (counts.size < 2) return null;
+            const referenceKey = [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0];
+            const reference = entries.find(entry => entry.key === referenceKey);
+            return { reference: reference.label, deviating: entries.filter(entry => entry.key !== referenceKey) };
+        }
+
+        function refreshTrackDiameterBanner() {
+            const banner = document.getElementById("trackDiameterBanner");
+            if (!banner) return;
+            const mismatch = trackDiameterMismatch();
+            banner.hidden = !mismatch;
+            if (!mismatch) return;
+            document.getElementById("trackDiameterBannerText").textContent = `Track diameter differs: ${mismatch.reference} in most files; `
+                + mismatch.deviating.map(entry => `${fileShortLabel(entry.file)} ${entry.label}`).join(", ") + ".";
+        }
+
+        // Batch Save: bei unterschiedlichem Track diameter nachfragen
+        let pendingTrackDiameterSave = null;
+        function confirmTrackDiameterBeforeSave(proceed) {
+            const mismatch = trackDiameterMismatch();
+            if (!mismatch) { proceed(); return; }
+            document.getElementById("trackDiameterSaveText").textContent =
+                `The loaded schedules have different track diameters (${mismatch.reference} in most files). Save anyway?`;
+            const list = document.getElementById("trackDiameterSaveList");
+            list.replaceChildren(...mismatch.deviating.map(entry => {
+                const line = document.createElement("div");
+                line.className = "schema-save-line";
+                line.textContent = `${fileShortLabel(entry.file)}: ${entry.label}`;
+                return line;
+            }));
+            pendingTrackDiameterSave = proceed;
+            openModal(document.getElementById("trackDiameterSaveModal"), document.getElementById("trackDiameterSaveCancelBtn"));
+        }
+        document.getElementById("trackDiameterSaveCancelBtn").onclick = () => {
+            pendingTrackDiameterSave = null;
+            closeModal(document.getElementById("trackDiameterSaveModal"));
+            document.getElementById("status").textContent = "Save cancelled: different track diameters.";
+        };
+        document.getElementById("trackDiameterSaveConfirmBtn").onclick = () => {
+            const proceed = pendingTrackDiameterSave;
+            pendingTrackDiameterSave = null;
+            closeModal(document.getElementById("trackDiameterSaveModal"));
+            if (proceed) proceed();
+        };
 
         function normalizeSelectionIndexes() {
             const nextSelection = new Set();
@@ -10665,7 +10771,7 @@
             const download = batchDownloadToggle.checked;
             if (download) {
                 const targets = getBatchSaveTargets();
-                confirmHeatInputBeforeSave(targets, () => confirmWpsBeforeSave(targets, () => confirmSchemaBeforeSave(targets, () => saveSelectedFiles(tag, true))));
+                confirmTrackDiameterBeforeSave(() => confirmHeatInputBeforeSave(targets, () => confirmWpsBeforeSave(targets, () => confirmSchemaBeforeSave(targets, () => saveSelectedFiles(tag, true)))));
             }
             else saveSelectedFiles(tag, false);
         };
@@ -11837,21 +11943,14 @@
             const versions = [...new Set(files.map(file => getFileVersion(file).version || "–"))];
             const showVersion = versions.length > 1;
             const wpsPassOf = file => wpsStore?.rows.filter(row => row.files.includes(fileTargetKey(file))).map(row => row.label).join(", ") || "–";
-            // Track diameter: outer_diameter (Zoll) in mm, mit Laufring (G10…G38), wenn er passt
-            const overviewTrackDiameter = file => {
-                const inch = directChildValue(file.sections.description, "outer_diameter");
-                const value = Number(inch);
-                if (inch === "" || inch === null || inch === undefined || !Number.isFinite(value) || value <= 0) return "–";
-                const ring = matchOuterDiameter(value);
-                return ring ? `${OUTER_DIAMETERS[ring]} (${ring})` : (value * 25.4).toFixed(DISPLAY_DECIMALS);
-            };
+            const trackMismatch = trackDiameterMismatch(files);
             const fileList = files.map(file => {
                 const head = file.xml.documentElement.getAttribute("head") || "–";
                 const result = getSchemaResult(file);
                 const schemaText = result ? (result.errors ? `${result.errors} error(s)` : "OK") : "–";
                 const fileTargets = targetsForFile(file, targets).map(target => `${target.min ?? "–"} – ${target.max ?? "–"}`).join(" · ") || "–";
                 return `<tr><td><strong>${escapeHtml(fileShortLabel(file))}</strong></td><td>${escapeHtml(file.name)}</td><td>${escapeHtml(head)}</td>`
-                    + `<td class="num">${escapeHtml(overviewTrackDiameter(file))}</td>`
+                    + `<td class="num${trackMismatch?.deviating.some(entry => entry.file === file) ? " is-fail" : ""}">${escapeHtml(trackDiameterOf(file).label)}</td>`
                     + `<td class="num">${file.sections.segments.length}</td>`
                     + (wpsStore ? `<td>${escapeHtml(wpsPassOf(file))}</td>` : "")
                     + `<td class="num">${escapeHtml(fileTargets)}</td>`
@@ -11934,6 +12033,7 @@
     <h2>Files</h2>
     <table><thead>${fileHead}</thead>
     <tbody>${fileList}</tbody></table>
+    ${trackMismatch ? `<p class="legend is-fail">Track diameter differs: ${escapeHtml(trackMismatch.reference)} in most files.</p>` : ""}
     </section>
 
     <section class="block">

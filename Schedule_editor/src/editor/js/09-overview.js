@@ -223,21 +223,14 @@
             const versions = [...new Set(files.map(file => getFileVersion(file).version || "–"))];
             const showVersion = versions.length > 1;
             const wpsPassOf = file => wpsStore?.rows.filter(row => row.files.includes(fileTargetKey(file))).map(row => row.label).join(", ") || "–";
-            // Track diameter: outer_diameter (Zoll) in mm, mit Laufring (G10…G38), wenn er passt
-            const overviewTrackDiameter = file => {
-                const inch = directChildValue(file.sections.description, "outer_diameter");
-                const value = Number(inch);
-                if (inch === "" || inch === null || inch === undefined || !Number.isFinite(value) || value <= 0) return "–";
-                const ring = matchOuterDiameter(value);
-                return ring ? `${OUTER_DIAMETERS[ring]} (${ring})` : (value * 25.4).toFixed(DISPLAY_DECIMALS);
-            };
+            const trackMismatch = trackDiameterMismatch(files);
             const fileList = files.map(file => {
                 const head = file.xml.documentElement.getAttribute("head") || "–";
                 const result = getSchemaResult(file);
                 const schemaText = result ? (result.errors ? `${result.errors} error(s)` : "OK") : "–";
                 const fileTargets = targetsForFile(file, targets).map(target => `${target.min ?? "–"} – ${target.max ?? "–"}`).join(" · ") || "–";
                 return `<tr><td><strong>${escapeHtml(fileShortLabel(file))}</strong></td><td>${escapeHtml(file.name)}</td><td>${escapeHtml(head)}</td>`
-                    + `<td class="num">${escapeHtml(overviewTrackDiameter(file))}</td>`
+                    + `<td class="num${trackMismatch?.deviating.some(entry => entry.file === file) ? " is-fail" : ""}">${escapeHtml(trackDiameterOf(file).label)}</td>`
                     + `<td class="num">${file.sections.segments.length}</td>`
                     + (wpsStore ? `<td>${escapeHtml(wpsPassOf(file))}</td>` : "")
                     + `<td class="num">${escapeHtml(fileTargets)}</td>`
@@ -320,6 +313,7 @@
     <h2>Files</h2>
     <table><thead>${fileHead}</thead>
     <tbody>${fileList}</tbody></table>
+    ${trackMismatch ? `<p class="legend is-fail">Track diameter differs: ${escapeHtml(trackMismatch.reference)} in most files.</p>` : ""}
     </section>
 
     <section class="block">

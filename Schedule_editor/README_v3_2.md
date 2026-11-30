@@ -5,6 +5,7 @@ Die Suite fasst den **Schedule Editor**, den **WDR Converter** (Welddata Convert
 ## Neu in Version 3.2
 
 - **Weniger Hilfetexte in der Oberflaeche:** Erklaerungen stehen als Tooltip am jeweiligen Feld oder Button und in der Hilfe (`?`); sichtbar bleiben Beschriftungen, Einheiten, Status- und Fehlermeldungen.
+- **Kontrolle Laufring-Durchmesser:** Warnung, wenn die geladenen Schedules unterschiedliche `outer_diameter` haben (Warnleiste, Dateiliste, Batch Save, Programmuebersicht); die Programmuebersicht zeigt den Track diameter, z. B. `666 (G24)`.
 - **Neues Logo:** Segment-Ring mit Brenner-Punkt als Favicon, auf der Startseite, im Kopf des Schedule Editors und in der Programmuebersicht; Dateien fuer Dokumente in `docs/pics/` (`logo-dark.svg`, `logo-light.svg`, `logo-app-icon.svg`).
 - **Sprache English | Deutsch:** Umschalter oben rechts auf der Startseite. Er gilt fuer die ganze Suite (Startseite, Schedule Editor, WDR Converter, Pendant Layout) inklusive Meldungen, Hilfe und Programmuebersicht (siehe „Sprache“).
 - **Safety Margin (gelbe Linien)** beim Heat Input: verengt die Target Ranges und die WPS-Heat-Input-Bereiche, prozentual oder absolut (kJ/mm), an beiden Grenzen, nur unten oder nur oben. Pruefung, Batch-Save-Warnung und Fit Overrides beachten die gelben Linien.
@@ -264,6 +265,8 @@ Bei schmalem Fenster rueckt eine Gruppe unter die vorige, bleibt aber zusammen. 
 Aenderungen werden direkt im geladenen XML-DOM gespeichert. Die urspruengliche Datei auf der Festplatte bleibt bis zum Download unveraendert.
 
 **Laufring:** Neben `outer_diameter` (Bereich `Description`) gibt es ein Auswahlfeld mit den Laufringen (Track) G10 bis G38 (330, 381, 514, 565, 615, 666, 717, 768, 819, 920, 971, 1022 mm, wie im `batch_editor`). Die Auswahl schreibt den Durchmesser in Zoll (mm / 25,4, sechs Nachkommastellen) ins XML. Passt der aktuelle Wert zu einem Laufring (±0,5 mm), ist sie vorausgewaehlt, sonst steht dort `Custom`. Die Aenderung laesst sich rueckgaengig machen, wird wie andere Description-Werte auf markierte Dateien uebertragen und ist bei gesperrtem `outer_diameter` (🔒) deaktiviert.
+
+**Kontrolle Laufring-Durchmesser:** Alle geladenen Schedules muessen denselben `outer_diameter` haben. Weicht eine Datei ab, erscheint oben eine gelbe Warnleiste („Track diameter differs: … in most files; …“), die Datei bekommt in der Dateiliste das Zeichen `Ø`, Batch Save fragt vor dem Download nach (Trotzdem speichern / Abbrechen) und die Programmuebersicht markiert den Wert rot. Referenz ist der Wert, den die meisten Dateien haben.
 
 Beim Wechsel des Heads werden die Jog-Parameter fuer `NGRT + H-HEAD` (auch `NGRT-Head`) oder `H2-FV-100S` automatisch auf die jeweiligen Standardwerte gesetzt. Andere Head-Namen veraendern diese Parameter nicht.
 

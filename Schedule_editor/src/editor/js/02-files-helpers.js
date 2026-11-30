@@ -353,6 +353,7 @@
         function renderFileList() {
             const list = document.getElementById("fileList");
             list.innerHTML = "";
+            const trackMismatch = trackDiameterMismatch();
             loadedFiles.forEach((f, i) => {
                 const div = document.createElement("div");
                 div.className = "sidebar-item" + (i === activeFile ? " active" : "");
@@ -419,12 +420,85 @@
                     schemaBadge.setAttribute("aria-label", `${schemaResult.errors} schema errors`);
                     div.appendChild(schemaBadge);
                 }
+                const trackDeviation = trackMismatch?.deviating.find(entry => entry.file === f);
+                if (trackDeviation) {
+                    const trackBadge = document.createElement("span");
+                    trackBadge.className = "file-schema-badge file-track-badge";
+                    trackBadge.textContent = "Ø";
+                    trackBadge.title = `Track diameter ${trackDeviation.label} differs from ${trackMismatch.reference}`;
+                    div.appendChild(trackBadge);
+                }
                 div.appendChild(statusSpan); div.appendChild(delBtn);
                 list.appendChild(div);
             });
             updateChangeCounter();
+            refreshTrackDiameterBanner();
             if (typeof refreshUpgradeBanner === "function" && upgradeBannerIds.length) refreshUpgradeBanner();
         }
+
+        // Track diameter (outer_diameter, Zoll) als Anzeige "666 (G24)" bzw. mm; key zum Vergleichen der Dateien.
+        function trackDiameterOf(file) {
+            const element = file?.sections.description && [...file.sections.description.children].find(child => child.tagName === "outer_diameter");
+            const text = element ? element.textContent.trim() : "";
+            const inch = Number(text);
+            if (!text || !Number.isFinite(inch) || inch <= 0) return { key: "–", label: "–" };
+            const ring = matchOuterDiameter(inch);
+            if (ring) return { key: ring, label: `${OUTER_DIAMETERS[ring]} (${ring})` };
+            const mm = inch * 25.4;
+            return { key: mm.toFixed(1), label: mm.toFixed(DISPLAY_DECIMALS) };
+        }
+
+        // Kontrolle: alle geladenen Schedules muessen denselben Track diameter haben. Referenz ist der haeufigste Wert;
+        // liefert null, wenn alle gleich sind.
+        function trackDiameterMismatch(files = loadedFiles) {
+            if (files.length < 2) return null;
+            const entries = files.map(file => ({ file, ...trackDiameterOf(file) }));
+            const counts = new Map();
+            entries.forEach(entry => counts.set(entry.key, (counts.get(entry.key) || 0) + 1));
+            if (counts.size < 2) return null;
+            const referenceKey = [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0];
+            const reference = entries.find(entry => entry.key === referenceKey);
+            return { reference: reference.label, deviating: entries.filter(entry => entry.key !== referenceKey) };
+        }
+
+        function refreshTrackDiameterBanner() {
+            const banner = document.getElementById("trackDiameterBanner");
+            if (!banner) return;
+            const mismatch = trackDiameterMismatch();
+            banner.hidden = !mismatch;
+            if (!mismatch) return;
+            document.getElementById("trackDiameterBannerText").textContent = `Track diameter differs: ${mismatch.reference} in most files; `
+                + mismatch.deviating.map(entry => `${fileShortLabel(entry.file)} ${entry.label}`).join(", ") + ".";
+        }
+
+        // Batch Save: bei unterschiedlichem Track diameter nachfragen
+        let pendingTrackDiameterSave = null;
+        function confirmTrackDiameterBeforeSave(proceed) {
+            const mismatch = trackDiameterMismatch();
+            if (!mismatch) { proceed(); return; }
+            document.getElementById("trackDiameterSaveText").textContent =
+                `The loaded schedules have different track diameters (${mismatch.reference} in most files). Save anyway?`;
+            const list = document.getElementById("trackDiameterSaveList");
+            list.replaceChildren(...mismatch.deviating.map(entry => {
+                const line = document.createElement("div");
+                line.className = "schema-save-line";
+                line.textContent = `${fileShortLabel(entry.file)}: ${entry.label}`;
+                return line;
+            }));
+            pendingTrackDiameterSave = proceed;
+            openModal(document.getElementById("trackDiameterSaveModal"), document.getElementById("trackDiameterSaveCancelBtn"));
+        }
+        document.getElementById("trackDiameterSaveCancelBtn").onclick = () => {
+            pendingTrackDiameterSave = null;
+            closeModal(document.getElementById("trackDiameterSaveModal"));
+            document.getElementById("status").textContent = "Save cancelled: different track diameters.";
+        };
+        document.getElementById("trackDiameterSaveConfirmBtn").onclick = () => {
+            const proceed = pendingTrackDiameterSave;
+            pendingTrackDiameterSave = null;
+            closeModal(document.getElementById("trackDiameterSaveModal"));
+            if (proceed) proceed();
+        };
 
         function normalizeSelectionIndexes() {
             const nextSelection = new Set();

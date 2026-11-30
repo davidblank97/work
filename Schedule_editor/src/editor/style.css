@@ -2433,6 +2433,17 @@
             font-size: 13px;
         }
 
+        .track-diameter-banner {
+            border-bottom-color: var(--warning);
+            background: rgba(240, 192, 101, 0.12);
+            color: var(--warning);
+        }
+
+        .file-track-badge {
+            border-color: var(--warning);
+            color: var(--warning);
+        }
+
         .upgrade-banner[hidden] {
             display: none;
         }
