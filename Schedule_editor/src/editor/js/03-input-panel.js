@@ -233,14 +233,14 @@
                 }
             };
 
-            // outer_diameter: Auswahl der Rohrgroesse (G10…G38) setzt den Wert in Zoll.
+            // outer_diameter: Auswahl des Laufrings (G10…G38) setzt den Durchmesser in Zoll.
             let diameterSelect = null;
             if (key === "outer_diameter" && sectionName === "description") {
                 container.classList.add("has-preset");
                 diameterSelect = document.createElement("select");
                 diameterSelect.className = "diameter-select";
-                diameterSelect.title = "Pipe size (outer diameter in mm)";
-                diameterSelect.setAttribute("aria-label", "Pipe size for outer_diameter");
+                diameterSelect.title = "Track ring (track diameter in mm)";
+                diameterSelect.setAttribute("aria-label", "Track ring for outer_diameter");
                 const customOption = document.createElement("option");
                 customOption.value = "";
                 customOption.textContent = "Custom";

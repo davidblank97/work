@@ -201,7 +201,8 @@
                 "Value for the XML attribute \"head\":": "Wert für das XML-Attribut „head“:",
                 "Save to keep the changes.": "Speichern, um die Änderungen zu behalten.",
                 "Section not available.": "Bereich nicht verfügbar.",
-                "Pipe size (outer diameter in mm)": "Rohrgröße (Außendurchmesser in mm)",
+                "Track ring (track diameter in mm)": "Laufring (Durchmesser in mm)",
+                "Track diameter": "Laufring-Durchmesser",
                 "Diameter": "Durchmesser",
                 "Further values": "Weitere Werte",
                 "Segments – main values": "Segmente – Hauptwerte",
@@ -628,7 +629,7 @@
                 [/Invalid value in the file: "(.*)" – enter a number/, "Ungültiger Wert in der Datei: „$1“ – eine Zahl eingeben"],
                 [/Last saved: (.*)/, "Zuletzt gespeichert: $1"],
                 [/Apply the value of (.+) to all visible files/, "Wert von $1 in alle sichtbaren Dateien übernehmen"],
-                [/Pipe size for (.+)/, "Rohrgröße für $1"],
+                [/Track ring for (.+)/, "Laufring für $1"],
                 [/outer_diameter set to (\S+) \((.+) mm = (.+) in\)\./, "outer_diameter auf $1 gesetzt ($2 mm = $3 in)."],
                 [/Head applied to (\d+) file\(s\)\./, "Head auf $1 Datei(en) angewendet."],
                 [/(\d+) of (\d+) parameters differ\./, "$1 von $2 Parametern unterscheiden sich."],
@@ -7094,7 +7095,7 @@
             }
         };
         let customHeads = readStoredJson("scheduleEditorCustomHeads", []);
-        // Rohr-Aussendurchmesser in mm (wie batch_editor); im XML steht outer_diameter in Zoll.
+        // Laufringe (Track) G10…G38 mit Durchmesser in mm (wie batch_editor); im XML steht outer_diameter in Zoll.
         const OUTER_DIAMETERS = {
             G10: 330, G12: 381, G18: 514, G20: 565, G22: 615, G24: 666,
             G26: 717, G28: 768, G30: 819, G34: 920, G36: 971, G38: 1022
@@ -8598,14 +8599,14 @@
                 }
             };
 
-            // outer_diameter: Auswahl der Rohrgroesse (G10…G38) setzt den Wert in Zoll.
+            // outer_diameter: Auswahl des Laufrings (G10…G38) setzt den Durchmesser in Zoll.
             let diameterSelect = null;
             if (key === "outer_diameter" && sectionName === "description") {
                 container.classList.add("has-preset");
                 diameterSelect = document.createElement("select");
                 diameterSelect.className = "diameter-select";
-                diameterSelect.title = "Pipe size (outer diameter in mm)";
-                diameterSelect.setAttribute("aria-label", "Pipe size for outer_diameter");
+                diameterSelect.title = "Track ring (track diameter in mm)";
+                diameterSelect.setAttribute("aria-label", "Track ring for outer_diameter");
                 const customOption = document.createElement("option");
                 customOption.value = "";
                 customOption.textContent = "Custom";
@@ -11836,12 +11837,21 @@
             const versions = [...new Set(files.map(file => getFileVersion(file).version || "–"))];
             const showVersion = versions.length > 1;
             const wpsPassOf = file => wpsStore?.rows.filter(row => row.files.includes(fileTargetKey(file))).map(row => row.label).join(", ") || "–";
+            // Track diameter: outer_diameter (Zoll) in mm, mit Laufring (G10…G38), wenn er passt
+            const overviewTrackDiameter = file => {
+                const inch = directChildValue(file.sections.description, "outer_diameter");
+                const value = Number(inch);
+                if (inch === "" || inch === null || inch === undefined || !Number.isFinite(value) || value <= 0) return "–";
+                const ring = matchOuterDiameter(value);
+                return ring ? `${OUTER_DIAMETERS[ring]} (${ring})` : (value * 25.4).toFixed(DISPLAY_DECIMALS);
+            };
             const fileList = files.map(file => {
                 const head = file.xml.documentElement.getAttribute("head") || "–";
                 const result = getSchemaResult(file);
                 const schemaText = result ? (result.errors ? `${result.errors} error(s)` : "OK") : "–";
                 const fileTargets = targetsForFile(file, targets).map(target => `${target.min ?? "–"} – ${target.max ?? "–"}`).join(" · ") || "–";
                 return `<tr><td><strong>${escapeHtml(fileShortLabel(file))}</strong></td><td>${escapeHtml(file.name)}</td><td>${escapeHtml(head)}</td>`
+                    + `<td class="num">${escapeHtml(overviewTrackDiameter(file))}</td>`
                     + `<td class="num">${file.sections.segments.length}</td>`
                     + (wpsStore ? `<td>${escapeHtml(wpsPassOf(file))}</td>` : "")
                     + `<td class="num">${escapeHtml(fileTargets)}</td>`
@@ -11849,7 +11859,7 @@
                     + `<td class="${result?.errors ? "is-fail" : ""}">${escapeHtml(schemaText)}</td>`
                     + `<td>${isFileDirty(file) ? "unsaved changes" : needsDownload(file) ? "saved, not downloaded" : "saved"}</td></tr>`;
             }).join("");
-            const fileHead = '<tr><th>No.</th><th>File</th><th>Head</th><th class="num">Segments</th>'
+            const fileHead = '<tr><th>No.</th><th>File</th><th>Head</th><th class="num">Track diameter<br><small>mm</small></th><th class="num">Segments</th>'
                 + (wpsStore ? "<th>WPS pass</th>" : "") + '<th class="num">Heat input target<br><small>kJ/mm</small></th>'
                 + (showVersion ? "<th>Version</th>" : "") + "<th>Schema</th><th>State</th></tr>";
             const metaLines = [author ? `Prepared by ${author}` : "", now.toLocaleString(),

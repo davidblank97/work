@@ -131,7 +131,7 @@
             }
         };
         let customHeads = readStoredJson("scheduleEditorCustomHeads", []);
-        // Rohr-Aussendurchmesser in mm (wie batch_editor); im XML steht outer_diameter in Zoll.
+        // Laufringe (Track) G10…G38 mit Durchmesser in mm (wie batch_editor); im XML steht outer_diameter in Zoll.
         const OUTER_DIAMETERS = {
             G10: 330, G12: 381, G18: 514, G20: 565, G22: 615, G24: 666,
             G26: 717, G28: 768, G30: 819, G34: 920, G36: 971, G38: 1022

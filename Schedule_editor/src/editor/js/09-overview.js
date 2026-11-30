@@ -223,12 +223,21 @@
             const versions = [...new Set(files.map(file => getFileVersion(file).version || "–"))];
             const showVersion = versions.length > 1;
             const wpsPassOf = file => wpsStore?.rows.filter(row => row.files.includes(fileTargetKey(file))).map(row => row.label).join(", ") || "–";
+            // Track diameter: outer_diameter (Zoll) in mm, mit Laufring (G10…G38), wenn er passt
+            const overviewTrackDiameter = file => {
+                const inch = directChildValue(file.sections.description, "outer_diameter");
+                const value = Number(inch);
+                if (inch === "" || inch === null || inch === undefined || !Number.isFinite(value) || value <= 0) return "–";
+                const ring = matchOuterDiameter(value);
+                return ring ? `${OUTER_DIAMETERS[ring]} (${ring})` : (value * 25.4).toFixed(DISPLAY_DECIMALS);
+            };
             const fileList = files.map(file => {
                 const head = file.xml.documentElement.getAttribute("head") || "–";
                 const result = getSchemaResult(file);
                 const schemaText = result ? (result.errors ? `${result.errors} error(s)` : "OK") : "–";
                 const fileTargets = targetsForFile(file, targets).map(target => `${target.min ?? "–"} – ${target.max ?? "–"}`).join(" · ") || "–";
                 return `<tr><td><strong>${escapeHtml(fileShortLabel(file))}</strong></td><td>${escapeHtml(file.name)}</td><td>${escapeHtml(head)}</td>`
+                    + `<td class="num">${escapeHtml(overviewTrackDiameter(file))}</td>`
                     + `<td class="num">${file.sections.segments.length}</td>`
                     + (wpsStore ? `<td>${escapeHtml(wpsPassOf(file))}</td>` : "")
                     + `<td class="num">${escapeHtml(fileTargets)}</td>`
@@ -236,7 +245,7 @@
                     + `<td class="${result?.errors ? "is-fail" : ""}">${escapeHtml(schemaText)}</td>`
                     + `<td>${isFileDirty(file) ? "unsaved changes" : needsDownload(file) ? "saved, not downloaded" : "saved"}</td></tr>`;
             }).join("");
-            const fileHead = '<tr><th>No.</th><th>File</th><th>Head</th><th class="num">Segments</th>'
+            const fileHead = '<tr><th>No.</th><th>File</th><th>Head</th><th class="num">Track diameter<br><small>mm</small></th><th class="num">Segments</th>'
                 + (wpsStore ? "<th>WPS pass</th>" : "") + '<th class="num">Heat input target<br><small>kJ/mm</small></th>'
                 + (showVersion ? "<th>Version</th>" : "") + "<th>Schema</th><th>State</th></tr>";
             const metaLines = [author ? `Prepared by ${author}` : "", now.toLocaleString(),

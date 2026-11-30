@@ -22,6 +22,15 @@ module.exports = [
             // ohne WPS und ohne hervorgehobene Global-Werte: kein WPS- und kein Global-Abschnitt
             t.check("section order", JSON.stringify(headings) === JSON.stringify(["Files", "Segments – main values", "Overrides", "Heat input"]), headings.join(" | "));
             t.check("three files listed", await overview.locator("h2:text('Files') + table tbody tr").count() === 3);
+            // Track diameter: outer_diameter (Zoll) als mm mit Laufring-Bezeichnung
+            const expectedTrack = await frame.evaluate(() => {
+                const inch = Number([...loadedFiles[0].sections.description.children].find(child => child.tagName === "outer_diameter").textContent);
+                const ring = matchOuterDiameter(inch);
+                return ring ? `${OUTER_DIAMETERS[ring]} (${ring})` : (inch * 25.4).toFixed(2);
+            });
+            const fileTable = await overview.$$eval("h2:text-is('Files') + table tr", rows => rows.map(row => [...row.children].map(cell => cell.textContent.trim())));
+            const trackColumn = fileTable[0].findIndex(text => text.startsWith("Track diameter"));
+            t.check("track diameter column", trackColumn === 3 && fileTable[1][trackColumn] === expectedTrack, JSON.stringify([trackColumn, fileTable[1], expectedTrack]));
             const segmentHeader = await overview.locator("h2:text('Segments – main values') + table thead").innerText();
             t.check("segment columns per file", ["0402 · S1", "0403 · S1", "0408 · S1"].every(label => segmentHeader.includes(label)), segmentHeader);
             // Gespeicherte eigene Reihenfolge darf die Gruppen nicht aufbrechen
