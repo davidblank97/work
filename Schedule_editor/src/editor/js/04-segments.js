@@ -62,12 +62,14 @@
                 const excursion = readNonNegativeNumber("excursion");
                 const indwell = readNonNegativeNumber("indwell");
                 const outdwell = readNonNegativeNumber("outdwell");
-                const cycleTime = excursion === null || indwell === null || outdwell === null
-                    ? 0
-                    : EXCURSIONS_PER_CYCLE * excursion + indwell + outdwell;
-                const primaryTime = indwell === null || outdwell === null ? 0 : indwell + outdwell;
+                // Same pulse/background weighting as the heat input (segmentPhaseTimes in 01).
+                const phase = segmentPhaseTimes({
+                    syncMode: readNonNegativeNumber("sync_mode"), pulseWidth: readNonNegativeNumber("pulse_width"),
+                    indwell, outdwell, excursion
+                });
+                const cycleTime = phase.error ? 0 : phase.primary + phase.background;
                 const averageTravelMmPerMinute = backgroundTravel !== null && primaryTravel !== null && cycleTime > 0
-                    ? (backgroundTravel * EXCURSIONS_PER_CYCLE * excursion + primaryTravel * primaryTime) / cycleTime * 25.4
+                    ? (backgroundTravel * phase.background + primaryTravel * phase.primary) / cycleTime * 25.4
                     : 0;
                 const hasLength = rawLength !== null && Number.isFinite(rawLength) && rawLength >= 0;
                 const singleSegmentTravel = segments.length === 1 && diameter !== null && primaryTravel !== null

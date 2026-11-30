@@ -700,6 +700,9 @@
                 [/! (\d+) errors?/, "! $1 Fehler"],
                 [/△ (\d+) warnings?/, "△ $1 Warnung(en)"],
                 [/Avg\. current: (.+)/, "Mittl. Strom: $1"],
+                [/Pulse weighting: pulse_width (\S+) % \(sync_mode 0\)/, "Gewichtung nach Puls: pulse_width $1 % (sync_mode 0)"],
+                [/Pulse weighting: pulse_width (\S+) % \(no oscillation\)/, "Gewichtung nach Puls: pulse_width $1 % (ohne Pendelung)"],
+                [/pulse_width must be between 0 and 100 %\./, "pulse_width muss zwischen 0 und 100 % liegen."],
                 [/(\d+) schema errors?/, "$1 Schemafehler"],
                 [/(\d+) file\(s\) do not match the schema \(Tools › Schema Check\)\./, "$1 Datei(en) entsprechen nicht dem Schema (Werkzeuge › Schemaprüfung)."],
                 [/(\d+) file\(s\) do not match schema v(\S+)(.*)/, "$1 Datei(en) entsprechen nicht Schema v$2$3"],
@@ -4875,6 +4878,13 @@
             outline-offset: -2px;
         }
 
+        /* Heat-Input-Tabelle: Hinweis auf Gewichtung nach pulse_width */
+        .heat-weighting-note {
+            margin-left: 8px;
+            color: var(--text-muted);
+            font-size: 11px;
+        }
+
         /* WPS Check: Tabelle */
         .wps-check-table {
             width: 100%;
@@ -7096,9 +7106,29 @@
         }
 
         // One oscillation period = In-Dwell + Excursion + Out-Dwell + Excursion: the torch crosses the joint twice.
-        // Confirmed with the machine data logs (0404, 0408, 0409): with 2 excursions the prediction matches the measured
-        // and logged heat input within about 0.5 %; with 1 excursion it was 3–5 % too high.
+        // Confirmed with the machine data logs (0404, 0408, 0409, all sync_mode 3): with 2 excursions the prediction
+        // matches the measured and logged heat input within about 0.5 %; with 1 excursion it was 3–5 % too high.
         const EXCURSIONS_PER_CYCLE = 2;
+
+        // Time share of the pulse (pri) and background (bkg) values within one period.
+        // - sync_mode != 0 with oscillation: pulse during indwell + outdwell, background during both excursions.
+        // - sync_mode 0 (pulsing independent of the oscillation) or no oscillation (all times 0): pulse for
+        //   pulse_width %, background for the rest of the pulse period.
+        // Returns { mode: "oscillation" | "pulse", primary, background } (seconds or fractions) or { error }.
+        function segmentPhaseTimes({ syncMode, pulseWidth, indwell, outdwell, excursion }) {
+            const times = [indwell, outdwell, excursion];
+            const oscillation = times.every(value => value !== null && value !== undefined && Number.isFinite(value))
+                && indwell + outdwell + excursion > 0;
+            if (syncMode !== 0 && oscillation) {
+                if (times.some(value => value < 0)) return { error: "Dwell and excursion times must be >= 0." };
+                return { mode: "oscillation", primary: indwell + outdwell, background: EXCURSIONS_PER_CYCLE * excursion };
+            }
+            if (pulseWidth === null || pulseWidth === undefined || !Number.isFinite(pulseWidth)) {
+                return { error: syncMode === 0 ? "Missing/invalid values: pulse_width" : "Total cycle time must be > 0." };
+            }
+            if (pulseWidth < 0 || pulseWidth > 100) return { error: "pulse_width must be between 0 and 100 %." };
+            return { mode: "pulse", primary: pulseWidth / 100, background: 1 - pulseWidth / 100 };
+        }
 
         function calculateSegmentHeatInput(segment, overrides) {
             const readValue = (parent, name) => {
@@ -7113,9 +7143,6 @@
                 backgroundVoltage: readValue(segment, "bkg_ahc"),
                 backgroundAmps: readValue(segment, "bkg_amp"),
                 backgroundTravel: readValue(segment, "bkg_travel"),
-                excursion: readValue(segment, "excursion"),
-                indwell: readValue(segment, "indwell"),
-                outdwell: readValue(segment, "outdwell"),
                 primaryVoltage: readValue(segment, "pri_ahc"),
                 primaryAmps: readValue(segment, "pri_amp"),
                 primaryTravel: readValue(segment, "pri_travel")
@@ -7131,13 +7158,17 @@
             if (values.backgroundTravel <= 0 || values.primaryTravel <= 0) {
                 return { error: "Travel speed must be > 0." };
             }
-            if (values.excursion < 0 || values.indwell < 0 || values.outdwell < 0) {
-                return { error: "Dwell and excursion times must be >= 0." };
-            }
-
-            const backgroundTime = EXCURSIONS_PER_CYCLE * values.excursion;
-            const cycleTime = backgroundTime + values.indwell + values.outdwell;
-            if (cycleTime <= 0) return { error: "Total cycle time must be > 0." };
+            const timing = {
+                syncMode: readValue(segment, "sync_mode"),
+                pulseWidth: readValue(segment, "pulse_width"),
+                indwell: readValue(segment, "indwell"),
+                outdwell: readValue(segment, "outdwell"),
+                excursion: readValue(segment, "excursion")
+            };
+            const phase = segmentPhaseTimes(timing);
+            if (phase.error) return { error: phase.error };
+            const cycleTime = phase.primary + phase.background;
+            if (!(cycleTime > 0)) return { error: "Total cycle time must be > 0." };
 
             const readOverride = name => {
                 const element = overrides && [...overrides.children].find(child => child.tagName === name);
@@ -7166,10 +7197,7 @@
                 backgroundAmps: getRange(values.backgroundAmps, percentages.backgroundAmps),
                 primaryAmps: getRange(values.primaryAmps, percentages.primaryAmps),
                 backgroundTravel: getRange(values.backgroundTravel, percentages.travel),
-                primaryTravel: getRange(values.primaryTravel, percentages.travel),
-                excursion: getRange(values.excursion, percentages.excursion),
-                indwell: getRange(values.indwell, percentages.dwell),
-                outdwell: getRange(values.outdwell, percentages.dwell)
+                primaryTravel: getRange(values.primaryTravel, percentages.travel)
             };
             if (!Object.values(ranges).every(range => Number.isFinite(range.min) && Number.isFinite(range.max))) {
                 return { error: "Calculation not possible; please check the override values." };
@@ -7178,64 +7206,72 @@
                 return { error: "Travel override must not allow a travel speed of 0 or less." };
             }
 
-            const primaryTime = values.indwell + values.outdwell;
-            const averageAmps = (
-                values.backgroundAmps * backgroundTime
-                + values.primaryAmps * primaryTime
-            ) / cycleTime;
-            const backgroundTravelMmPerSecond = values.backgroundTravel * 25.4 / 60;
-            const primaryTravelMmPerSecond = values.primaryTravel * 25.4 / 60;
-            const travelDistanceMm = backgroundTravelMmPerSecond * backgroundTime
-                + primaryTravelMmPerSecond * primaryTime;
+            const averageAmps = (values.backgroundAmps * phase.background + values.primaryAmps * phase.primary) / cycleTime;
+            const travelDistanceMm = (values.backgroundTravel * phase.background + values.primaryTravel * phase.primary) * 25.4 / 60;
             const averageTravelMmPerMinute = travelDistanceMm / cycleTime * 60;
             const heatInputFor = (backgroundVoltage, backgroundAmps, backgroundTravel,
-                primaryVoltage, primaryAmps, primaryTravel, excursion, indwell, outdwell) => {
-                const primaryPhaseTime = indwell + outdwell;
-                const backgroundPhaseTime = EXCURSIONS_PER_CYCLE * excursion;
-                const energyJoules = backgroundVoltage * backgroundAmps * backgroundPhaseTime
-                    + primaryVoltage * primaryAmps * primaryPhaseTime;
-                const distanceMm = (backgroundTravel * backgroundPhaseTime + primaryTravel * primaryPhaseTime) * 25.4 / 60;
+                primaryVoltage, primaryAmps, primaryTravel, times) => {
+                const energyJoules = backgroundVoltage * backgroundAmps * times.background
+                    + primaryVoltage * primaryAmps * times.primary;
+                const distanceMm = (backgroundTravel * times.background + primaryTravel * times.primary) * 25.4 / 60;
                 if (!Number.isFinite(energyJoules) || !Number.isFinite(distanceMm) || distanceMm <= 0) return null;
                 const result = 0.6 * energyJoules / (distanceMm * 1000);
                 return Number.isFinite(result) ? result : null;
             };
             const heatInput = heatInputFor(
                 values.backgroundVoltage, values.backgroundAmps, values.backgroundTravel,
-                values.primaryVoltage, values.primaryAmps, values.primaryTravel,
-                values.excursion, values.indwell, values.outdwell
+                values.primaryVoltage, values.primaryAmps, values.primaryTravel, phase
             );
             if (![averageAmps, averageTravelMmPerMinute, heatInput].every(Number.isFinite)) {
                 return { error: "Calculation not possible; please check the values." };
             }
 
-            let minHeatInput = Infinity;
-            let maxHeatInput = -Infinity;
-            for (const excursion of [ranges.excursion.min, ranges.excursion.max]) {
-                for (const indwell of [ranges.indwell.min, ranges.indwell.max]) {
-                    for (const outdwell of [ranges.outdwell.min, ranges.outdwell.max]) {
-                        if (excursion + indwell + outdwell <= 0) continue;
-                        const minimum = heatInputFor(
-                            ranges.backgroundVoltage.min, ranges.backgroundAmps.min, ranges.backgroundTravel.max,
-                            ranges.primaryVoltage.min, ranges.primaryAmps.min, ranges.primaryTravel.max,
-                            excursion, indwell, outdwell
-                        );
-                        const maximum = heatInputFor(
-                            ranges.backgroundVoltage.max, ranges.backgroundAmps.max, ranges.backgroundTravel.min,
-                            ranges.primaryVoltage.max, ranges.primaryAmps.max, ranges.primaryTravel.min,
-                            excursion, indwell, outdwell
-                        );
-                        if (minimum === null || maximum === null) {
-                            return { error: "Calculation not possible; please check the override values." };
+            // Phase times for min/max: in oscillation mode every corner of dwell_max/excursion_max;
+            // in pulse mode only pulse_width counts (no override), so dwell_max/excursion_max have no effect.
+            const phaseVariants = [];
+            if (phase.mode === "oscillation") {
+                const range = (value, percentage) => getRange(value, percentage);
+                const excursionRange = range(timing.excursion, percentages.excursion);
+                const indwellRange = range(timing.indwell, percentages.dwell);
+                const outdwellRange = range(timing.outdwell, percentages.dwell);
+                if (![excursionRange, indwellRange, outdwellRange].every(item => Number.isFinite(item.min) && Number.isFinite(item.max))) {
+                    return { error: "Calculation not possible; please check the override values." };
+                }
+                for (const excursion of [excursionRange.min, excursionRange.max]) {
+                    for (const indwell of [indwellRange.min, indwellRange.max]) {
+                        for (const outdwell of [outdwellRange.min, outdwellRange.max]) {
+                            if (excursion + indwell + outdwell <= 0) continue;
+                            phaseVariants.push({ primary: indwell + outdwell, background: EXCURSIONS_PER_CYCLE * excursion });
                         }
-                        minHeatInput = Math.min(minHeatInput, minimum);
-                        maxHeatInput = Math.max(maxHeatInput, maximum);
                     }
                 }
+            } else {
+                phaseVariants.push(phase);
+            }
+            let minHeatInput = Infinity;
+            let maxHeatInput = -Infinity;
+            for (const times of phaseVariants) {
+                const minimum = heatInputFor(
+                    ranges.backgroundVoltage.min, ranges.backgroundAmps.min, ranges.backgroundTravel.max,
+                    ranges.primaryVoltage.min, ranges.primaryAmps.min, ranges.primaryTravel.max, times
+                );
+                const maximum = heatInputFor(
+                    ranges.backgroundVoltage.max, ranges.backgroundAmps.max, ranges.backgroundTravel.min,
+                    ranges.primaryVoltage.max, ranges.primaryAmps.max, ranges.primaryTravel.min, times
+                );
+                if (minimum === null || maximum === null) {
+                    return { error: "Calculation not possible; please check the override values." };
+                }
+                minHeatInput = Math.min(minHeatInput, minimum);
+                maxHeatInput = Math.max(maxHeatInput, maximum);
             }
             if (![minHeatInput, maxHeatInput].every(Number.isFinite)) {
                 return { error: "Calculation not possible; please check the override values." };
             }
-            return { averageAmps, averageTravelMmPerMinute, heatInput, minHeatInput, maxHeatInput };
+            return {
+                averageAmps, averageTravelMmPerMinute, heatInput, minHeatInput, maxHeatInput,
+                weighting: phase.mode, pulseWidth: phase.mode === "pulse" ? timing.pulseWidth : null, syncMode: timing.syncMode
+            };
         }
 
         function setupSidebarToggles() {
@@ -8699,12 +8735,14 @@
                 const excursion = readNonNegativeNumber("excursion");
                 const indwell = readNonNegativeNumber("indwell");
                 const outdwell = readNonNegativeNumber("outdwell");
-                const cycleTime = excursion === null || indwell === null || outdwell === null
-                    ? 0
-                    : EXCURSIONS_PER_CYCLE * excursion + indwell + outdwell;
-                const primaryTime = indwell === null || outdwell === null ? 0 : indwell + outdwell;
+                // Same pulse/background weighting as the heat input (segmentPhaseTimes in 01).
+                const phase = segmentPhaseTimes({
+                    syncMode: readNonNegativeNumber("sync_mode"), pulseWidth: readNonNegativeNumber("pulse_width"),
+                    indwell, outdwell, excursion
+                });
+                const cycleTime = phase.error ? 0 : phase.primary + phase.background;
                 const averageTravelMmPerMinute = backgroundTravel !== null && primaryTravel !== null && cycleTime > 0
-                    ? (backgroundTravel * EXCURSIONS_PER_CYCLE * excursion + primaryTravel * primaryTime) / cycleTime * 25.4
+                    ? (backgroundTravel * phase.background + primaryTravel * phase.primary) / cycleTime * 25.4
                     : 0;
                 const hasLength = rawLength !== null && Number.isFinite(rawLength) && rawLength >= 0;
                 const singleSegmentTravel = segments.length === 1 && diameter !== null && primaryTravel !== null
@@ -9463,6 +9501,13 @@
             if (!range) return range;
             return { min: heatMarginBound(range.min, "min", margin), max: heatMarginBound(range.max, "max", margin) };
         }
+        // Hinweis, wenn der Heat Input nach pulse_width statt nach Dwell/Excursion gewichtet ist (segmentPhaseTimes in 01).
+        function heatWeightingNote(result) {
+            return result.syncMode === 0
+                ? `Pulse weighting: pulse_width ${result.pulseWidth} % (sync_mode 0)`
+                : `Pulse weighting: pulse_width ${result.pulseWidth} % (no oscillation)`;
+        }
+
         function describeHeatMargin(margin = readHeatMargin()) {
             if (!margin.value) return "";
             const side = { both: "", lower: " (lower limit only)", upper: " (upper limit only)" }[margin.side];
@@ -9968,7 +10013,8 @@
                     const lines = result.disabled ? ["Segment disabled"]
                         : result.error ? [result.error]
                             : [`Nominal: ${result.heatInput.toFixed(DISPLAY_DECIMALS)} kJ/mm`, `Range: ${result.minHeatInput.toFixed(DISPLAY_DECIMALS)} – ${result.maxHeatInput.toFixed(DISPLAY_DECIMALS)} kJ/mm`,
-                                `Avg. current: ${result.averageAmps.toFixed(1)} A`];
+                                `Avg. current: ${result.averageAmps.toFixed(1)} A`,
+                                ...(result.weighting === "pulse" ? [heatWeightingNote(result)] : [])];
                     hit.addEventListener("mouseenter", () => {
                         rowGroup.classList.add("is-hover");
                         tooltip.replaceChildren();
@@ -10200,6 +10246,13 @@
                     swatch.className = "segment-visualization-swatch heat-table-swatch";
                     swatch.style.backgroundColor = SEGMENT_COLORS[segmentIndex % SEGMENT_COLORS.length];
                     segmentCell.append(swatch, document.createTextNode(`Segment ${segmentDisplayNumber(segment, segmentIndex)}`));
+                    if (result.weighting === "pulse") {
+                        const note = document.createElement("span");
+                        note.className = "heat-weighting-note";
+                        note.textContent = `pulse_width ${result.pulseWidth} %`;
+                        note.title = heatWeightingNote(result);
+                        segmentCell.appendChild(note);
+                    }
                     row.appendChild(segmentCell);
 
                     const valid = !result.disabled && !result.error;
@@ -13775,8 +13828,12 @@ ${globalKeys.length ? `
             const entries = rows.length ? file.sections.segments.map((segment, segmentIndex) => {
                 const read = name => wpsReadValue(segment, name);
                 if (read("enable") === 0) return { segmentIndex, disabled: true, values: {} };
-                const priTime = (read("indwell") ?? 0) + (read("outdwell") ?? 0);
-                const bkgTime = EXCURSIONS_PER_CYCLE * (read("excursion") ?? 0);
+                const phase = segmentPhaseTimes({
+                    syncMode: read("sync_mode"), pulseWidth: read("pulse_width"),
+                    indwell: read("indwell"), outdwell: read("outdwell"), excursion: read("excursion")
+                });
+                const priTime = phase.error ? 0 : phase.primary;
+                const bkgTime = phase.error ? 0 : phase.background;
                 const mean = (pri, bkg) => (pri === null || bkg === null || priTime + bkgTime <= 0 ? null : (pri * priTime + bkg * bkgTime) / (priTime + bkgTime));
                 const heat = calculateSegmentHeatInput(segment, overrides);
                 const values = {};

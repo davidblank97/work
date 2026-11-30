@@ -101,6 +101,13 @@
             if (!range) return range;
             return { min: heatMarginBound(range.min, "min", margin), max: heatMarginBound(range.max, "max", margin) };
         }
+        // Hinweis, wenn der Heat Input nach pulse_width statt nach Dwell/Excursion gewichtet ist (segmentPhaseTimes in 01).
+        function heatWeightingNote(result) {
+            return result.syncMode === 0
+                ? `Pulse weighting: pulse_width ${result.pulseWidth} % (sync_mode 0)`
+                : `Pulse weighting: pulse_width ${result.pulseWidth} % (no oscillation)`;
+        }
+
         function describeHeatMargin(margin = readHeatMargin()) {
             if (!margin.value) return "";
             const side = { both: "", lower: " (lower limit only)", upper: " (upper limit only)" }[margin.side];
@@ -606,7 +613,8 @@
                     const lines = result.disabled ? ["Segment disabled"]
                         : result.error ? [result.error]
                             : [`Nominal: ${result.heatInput.toFixed(DISPLAY_DECIMALS)} kJ/mm`, `Range: ${result.minHeatInput.toFixed(DISPLAY_DECIMALS)} – ${result.maxHeatInput.toFixed(DISPLAY_DECIMALS)} kJ/mm`,
-                                `Avg. current: ${result.averageAmps.toFixed(1)} A`];
+                                `Avg. current: ${result.averageAmps.toFixed(1)} A`,
+                                ...(result.weighting === "pulse" ? [heatWeightingNote(result)] : [])];
                     hit.addEventListener("mouseenter", () => {
                         rowGroup.classList.add("is-hover");
                         tooltip.replaceChildren();
@@ -838,6 +846,13 @@
                     swatch.className = "segment-visualization-swatch heat-table-swatch";
                     swatch.style.backgroundColor = SEGMENT_COLORS[segmentIndex % SEGMENT_COLORS.length];
                     segmentCell.append(swatch, document.createTextNode(`Segment ${segmentDisplayNumber(segment, segmentIndex)}`));
+                    if (result.weighting === "pulse") {
+                        const note = document.createElement("span");
+                        note.className = "heat-weighting-note";
+                        note.textContent = `pulse_width ${result.pulseWidth} %`;
+                        note.title = heatWeightingNote(result);
+                        segmentCell.appendChild(note);
+                    }
                     row.appendChild(segmentCell);
 
                     const valid = !result.disabled && !result.error;

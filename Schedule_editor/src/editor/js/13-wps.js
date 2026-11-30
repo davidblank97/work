@@ -670,8 +670,12 @@
             const entries = rows.length ? file.sections.segments.map((segment, segmentIndex) => {
                 const read = name => wpsReadValue(segment, name);
                 if (read("enable") === 0) return { segmentIndex, disabled: true, values: {} };
-                const priTime = (read("indwell") ?? 0) + (read("outdwell") ?? 0);
-                const bkgTime = EXCURSIONS_PER_CYCLE * (read("excursion") ?? 0);
+                const phase = segmentPhaseTimes({
+                    syncMode: read("sync_mode"), pulseWidth: read("pulse_width"),
+                    indwell: read("indwell"), outdwell: read("outdwell"), excursion: read("excursion")
+                });
+                const priTime = phase.error ? 0 : phase.primary;
+                const bkgTime = phase.error ? 0 : phase.background;
                 const mean = (pri, bkg) => (pri === null || bkg === null || priTime + bkgTime <= 0 ? null : (pri * priTime + bkg * bkgTime) / (priTime + bkgTime));
                 const heat = calculateSegmentHeatInput(segment, overrides);
                 const values = {};

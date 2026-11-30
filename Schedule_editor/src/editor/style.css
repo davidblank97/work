@@ -3510,6 +3510,13 @@
             outline-offset: -2px;
         }
 
+        /* Heat-Input-Tabelle: Hinweis auf Gewichtung nach pulse_width */
+        .heat-weighting-note {
+            margin-left: 8px;
+            color: var(--text-muted);
+            font-size: 11px;
+        }
+
         /* WPS Check: Tabelle */
         .wps-check-table {
             width: 100%;
