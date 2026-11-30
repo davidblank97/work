@@ -414,14 +414,12 @@
             <h3 id="localStorageBackupTitle">Settings</h3>
             <section class="settings-section">
                 <h4>XDR schema</h4>
-                <p>Schedules are checked against the active XDR schema (results: Tools › Schema Check). Load new
-                    XDR versions here; they are stored in the browser.</p>
+                <p>Active XDR schema for the schema check.</p>
                 <div id="xdrManager"></div>
             </section>
             <section class="settings-section">
                 <h4>Backup</h4>
-                <p>Export or import the local editor settings (including the XDR versions) as a JSON file.
-                    Importing replaces the stored editor settings and reloads the page.</p>
+                <p>Editor settings as JSON (import reloads the page).</p>
             </section>
             <input id="localStorageBackupFile" type="file" accept=".json,application/json" hidden>
             <p id="localStorageBackupStatus" class="storage-backup-status" role="status" aria-live="polite"></p>

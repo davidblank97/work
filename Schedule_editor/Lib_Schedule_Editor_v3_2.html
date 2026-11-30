@@ -21,7 +21,6 @@
             exact: {
                 // ---- Start page and suite bar ----
                 "Which tool do you want to open?": "Welches Werkzeug möchtest du öffnen?",
-                "All tools run entirely in your browser. Files are only written when you download or save them.": "Alle Werkzeuge laufen vollständig im Browser. Dateien werden nur geschrieben, wenn du sie herunterlädst oder speicherst.",
                 "Applications": "Anwendungen",
                 "Back to the start page": "Zurück zur Startseite",
                 "⌂ Start": "⌂ Start",
@@ -32,7 +31,6 @@
                 "Edit, compare and save Liburdi schedule XML files: segments, heat input, batch save.": "Liburdi-Schedule-XML-Dateien bearbeiten, vergleichen und speichern: Segmente, Wärmeeinbringung, Batch-Speichern.",
                 "Convert weld data recordings (CSV/XML) into Excel workbooks and download them as a ZIP.": "Schweißdatenaufzeichnungen (CSV/XML) in Excel-Arbeitsmappen umwandeln und als ZIP herunterladen.",
                 "Edit the pendant key layout (JOG, WELD, WELD2) and export the key_layout XML or a PDF preview.": "Tastenbelegung des Pendants (JOG, WELD, WELD2) bearbeiten und als key_layout-XML oder PDF-Vorschau ausgeben.",
-                "Tip: switch between the tools with the bar at the top; open tools keep their loaded files.": "Tipp: Über die Leiste oben zwischen den Werkzeugen wechseln; geöffnete Werkzeuge behalten ihre geladenen Dateien.",
                 "Liburdi Schedule Suite · Version 3.2": "Liburdi Schedule Suite · Version 3.2",
                 "Welddata Converter": "Schweißdaten-Konverter",
                 "Liburdi Welddata Converter": "Liburdi Schweißdaten-Konverter",
@@ -331,9 +329,7 @@
                 "Bring all files with schema errors or an older version to the active schema version": "Alle Dateien mit Schemafehlern oder älterer Version auf die aktive Schemaversion bringen",
                 "7777-layout new NG.xml (built-in)": "7777-layout new NG.xml (integriert)",
                 "8888-layout new NGRT.xml (built-in)": "8888-layout new NGRT.xml (integriert)",
-                "Schedules are checked against the active XDR schema (results: Tools › Schema Check). Load new XDR versions here; they are stored in the browser.": "Schedules werden gegen das aktive XDR-Schema geprüft (Ergebnis: Werkzeuge › Schemaprüfung). Neue XDR-Versionen hier laden; sie werden im Browser gespeichert.",
                 "Backup": "Sicherung",
-                "Export or import the local editor settings (including the XDR versions) as a JSON file. Importing replaces the stored editor settings and reloads the page.": "Die lokalen Editor-Einstellungen (inklusive der XDR-Versionen) als JSON-Datei exportieren oder importieren. Der Import ersetzt die gespeicherten Einstellungen und lädt die Seite neu.",
                 "Import JSON": "JSON importieren",
                 "Export JSON": "JSON exportieren",
                 "JSON backup downloaded.": "JSON-Sicherung heruntergeladen.",
@@ -363,7 +359,7 @@
                 // ---- Editor: heat input ----
                 "Heat input per segment for all loaded files; values are listed in the table below.": "Wärmeeinbringung pro Segment für alle geladenen Dateien; die Werte stehen in der Tabelle unten.",
                 "Heat input per segment (kJ/mm) — bar: min–max from overrides, dot: nominal": "Wärmeeinbringung pro Segment (kJ/mm) — Balken: Min–Max aus den Overrides, Punkt: Nennwert",
-                "Bar: min–max with the overrides, dot: nominal. No target range set.": "Balken: Min–Max mit den Overrides, Punkt: Nennwert. Kein Zielbereich gesetzt.",
+                "Bar: min–max, dot: nominal. No target range set.": "Balken: Min–Max, Punkt: Nennwert. Kein Zielbereich gesetzt.",
                 "Heat input target": "Zielwert Wärmeeinbringung",
                 "Heat input limits": "Grenzwerte Wärmeeinbringung",
                 "Target ranges (red lines)": "Zielbereiche (rote Linien)",
@@ -376,7 +372,6 @@
                 "No target range": "Kein Zielbereich",
                 "no target range": "kein Zielbereich",
                 "No target range set": "Kein Zielbereich gesetzt",
-                "No target range – add one to check the heat input of selected files against it.": "Kein Zielbereich – einen hinzufügen, um die Wärmeeinbringung der ausgewählten Dateien dagegen zu prüfen.",
                 "Use this range for every file": "Diesen Bereich für jede Datei verwenden",
                 "Could not store the heat input target ranges.": "Die Zielbereiche der Wärmeeinbringung konnten nicht gespeichert werden.",
                 "Please enter heat input values >= 0 (kJ/mm).": "Bitte Werte der Wärmeeinbringung >= 0 eingeben (kJ/mm).",
@@ -394,7 +389,7 @@
                 "✓ OK": "✓ OK",
                 "Comp": "Comp",
                 "Set current, voltage, wire, dwell and excursion of the selected files to the nearest WPS limit; then correct the heat input with the current (within the WPS current range). The travel speed is never changed.": "Strom, Spannung, Draht, Verweilzeit und Excursion der ausgewählten Dateien auf die nächste WPS-Grenze setzen; danach die Wärmeeinbringung über den Strom korrigieren (innerhalb des WPS-Strombereichs). Die Schweißgeschwindigkeit wird nie geändert.",
-                "Range the welder may change the value by (±). Used for the heat input range; wire_max for the WPS check of the wire feed.": "Bereich, um den der Schweißer den Wert ändern darf (±). Wird für den Bereich der Wärmeeinbringung verwendet; wire_max für die WPS-Prüfung des Drahtvorschubs.",
+                "Set current, voltage, wire, dwell and excursion of the selected files to the nearest WPS limit; then correct the heat input with the current (within the WPS current range). The travel speed is never changed. Applies to the selected files with a WPS row; undo with Ctrl+Z; listed in the change log.": "Strom, Spannung, Draht, Verweilzeit und Excursion der ausgewählten Dateien auf die nächste WPS-Grenze setzen; danach die Wärmeeinbringung über den Strom korrigieren (innerhalb des WPS-Strombereichs). Die Schweißgeschwindigkeit wird nie geändert. Gilt für die ausgewählten Dateien mit WPS-Zeile; rückgängig mit Strg+Z; im Änderungsprotokoll vermerkt.",
                 "Range (min – max)": "Bereich (min – max)",
                 "Safety margin (yellow lines)": "Sicherheitsabstand (gelbe Linien)",
                 "Narrows every target range at the chosen limit(s) (also the WPS check and Fit Overrides). The yellow lines must not be exceeded.": "Verengt jeden Zielbereich an der gewählten Grenze bzw. an beiden (auch für die WPS-Prüfung und Overrides anpassen). Die gelben Linien dürfen nicht überschritten werden.",
@@ -436,6 +431,18 @@
                 "WPS Import / Check": "WPS-Import / Prüfung",
                 "Load WPS (PDF)…": "WPS laden (PDF)…",
                 "Enter ranges manually": "Bereiche manuell eingeben",
+                "No target range": "Kein Zielbereich",
+                "± range for the welder": "± Bereich für den Schweißer",
+                "Digital PDF": "Digitale PDF",
+                "Separate P/B ranges.": "Getrennte P/B-Bereiche.",
+                "Single values (min = max): check against the document.": "Einzelwerte (min = max): mit dem Dokument abgleichen.",
+                "Active XDR schema for the schema check.": "Aktives XDR-Schema für die Schemaprüfung.",
+                "Editor settings as JSON (import reloads the page).": "Editor-Einstellungen als JSON (der Import lädt die Seite neu).",
+                "P = pulse, B = background · Outside: value outside the WPS · Override: value ± override reaches outside": "P = Puls, B = Grundstrom · Outside: Wert außerhalb der WPS · Override: Wert ± Override reicht hinaus",
+                "P = pulse (pri), B = background (bkg). Override: value inside, but value ± override (pri/bkg_amp_max, avc_override_max, travel_max, wire_max, dwell_max, excursion_max; heat input min/max) reaches outside. Dwell: In = indwell, Out = outdwell. Travel and wire converted from in/min. Click a row to open the segment; hover a value for details.": "P = Puls (pri), B = Grundstrom (bkg). Override: Wert innerhalb, aber Wert ± Override (pri/bkg_amp_max, avc_override_max, travel_max, wire_max, dwell_max, excursion_max; Wärmeeinbringung min/max) reicht hinaus. Dwell: In = indwell, Out = outdwell. Schweißgeschwindigkeit und Draht aus in/min umgerechnet. Zeile anklicken öffnet das Segment; Wert überfahren für Details.",
+                "Applies to the selected files with a WPS row; undo with Ctrl+Z; listed in the change log.": "Gilt für die ausgewählten Dateien mit WPS-Zeile; rückgängig mit Strg+Z; im Änderungsprotokoll vermerkt.",
+                "0.6 = TIG (EN ISO 1011-1)": "0,6 = WIG (EN ISO 1011-1)",
+                "Multiple folders can be selected one after another and are added to the list.": "Mehrere Ordner können nacheinander ausgewählt werden und werden der Liste hinzugefügt.",
                 "Digital PDF (text can be selected). The parameter table is read per pass; the values are shown below for checking before they are applied.": "Digitale PDF (Text lässt sich markieren). Die Parametertabelle wird pro Lage gelesen; die Werte erscheinen unten zur Kontrolle, bevor sie übernommen werden.",
                 "No WPS imported yet.": "Noch keine WPS importiert.",
                 "WPS in the document:": "WPS im Dokument:",
@@ -485,7 +492,6 @@
                 "Overrides fitted": "Overrides angepasst",
                 "Values fitted": "Werte angepasst",
                 "Not solved": "Nicht gelöst",
-                "Applies to the selected files with a WPS row · undo with Ctrl+Z · listed in the change log": "Gilt für die ausgewählten Dateien mit WPS-Zeile · rückgängig mit Strg+Z · im Änderungsprotokoll vermerkt",
                 "Change the program values?": "Programmwerte ändern?",
                 "Change values": "Werte ändern",
                 "Fit Values changes the welding parameters of the program itself, not only the overrides:": "Werte anpassen ändert die Schweißparameter des Programms selbst, nicht nur die Overrides:",
@@ -594,7 +600,6 @@
                 "Generate & Download XML": "XML erzeugen & herunterladen",
                 "Generated XML Preview": "Vorschau des erzeugten XML",
                 "Your generated XML will appear here...": "Das erzeugte XML erscheint hier…",
-                "Edit JOG, WELD, and WELD2 only — all other modes are written with defaults.": "Nur JOG, WELD und WELD2 bearbeiten — alle anderen Modi werden mit Standardwerten geschrieben.",
                 "No editable modes are configured to preview.": "Keine bearbeitbaren Modi für die Vorschau konfiguriert.",
                 "Could not open preview window. Please allow pop-ups for this page and try again.": "Das Vorschaufenster konnte nicht geöffnet werden. Bitte Pop-ups für diese Seite erlauben und erneut versuchen.",
                 "Root element must be <termkeys> or <infinitykeys>.": "Das Wurzelelement muss <termkeys> oder <infinitykeys> sein.",
@@ -757,13 +762,12 @@
                 [/limit min (\S+)/, "Grenzwert min $1"],
                 [/within (.+)/, "innerhalb $1"],
                 [/(.+) (max|min) ([\d.,]+)/, "$1 $2 $3"],
-                [/Bar: min–max with the overrides, dot: nominal\. Target ranges \(red lines\): (.+?)\.(?: Yellow lines: safety margin (.+) \(must not be exceeded\)\.)?/,
-                    (match, ranges, margin) => `Balken: Min–Max mit den Overrides, Punkt: Nennwert. Zielbereiche (rote Linien): ${ranges.replace(/ for /g, " für ")}.`
-                        + (margin ? ` Gelbe Linien: Sicherheitsabstand ${margin} (darf nicht überschritten werden).` : "")],
-                [/Yellow lines: safety margin (.+) \(must not be exceeded\)\./, "Gelbe Linien: Sicherheitsabstand $1 (darf nicht überschritten werden)."],
                 [/(.+): (pulse|background|nominal|in-dwell|out-dwell) (.+?), WPS (.+) → (inside|outside|override range outside)(.*)/, "$1: $2 $3, WPS $4 → $5$6"],
-                [/P = pulse, B = background\. Outside: value outside the WPS\. Override: value inside, but value ± override reaches outside\. Not assigned to a WPS pass: (.+)\./, "P = Puls, B = Grundstrom. Außerhalb: Wert außerhalb der WPS. Override: Wert innerhalb, aber Wert ± Override reicht hinaus. Keiner WPS-Lage zugeordnet: $1."],
-                [/P = pulse, B = background\. Outside: value outside the WPS\. Override: value inside, but value ± override reaches outside\./, "P = Puls, B = Grundstrom. Außerhalb: Wert außerhalb der WPS. Override: Wert innerhalb, aber Wert ± Override reicht hinaus."],
+                [/Bar: min–max, dot: nominal\. Target ranges \(red lines\): (.+?)\.(?: Yellow lines: safety margin (.+)\.)?/,
+                    (match, ranges, margin) => `Balken: Min–Max, Punkt: Nennwert. Zielbereiche (rote Linien): ${ranges.replace(/ for /g, " für ")}.`
+                        + (margin ? ` Gelbe Linien: Sicherheitsabstand ${margin}.` : "")],
+                [/P = pulse, B = background · Outside \/ Override: value \(± override\) outside the WPS\.(?: Not assigned to a WPS pass: (.+)\.)?/,
+                    (match, unassigned) => "P = Puls, B = Grundstrom · Outside / Override: Wert (± Override) außerhalb der WPS." + (unassigned ? ` Keiner WPS-Lage zugeordnet: ${unassigned}.` : "")],
                 [/Target ranges \(red lines\): (.+)/, (match, ranges) => `Zielbereiche (rote Linien): ${ranges.replace(/ for /g, " für ")}`],
 
                 // WPS
@@ -791,8 +795,7 @@
                 [/(.+): nominal heat input is outside the WPS \(use Fit Values\)/, "$1: Nennwert der Wärmeeinbringung liegt außerhalb der WPS (Werte anpassen verwenden)"],
                 [/(.+): heat input (\S+) kJ\/mm still outside \(current at the WPS limit\)/, "$1: Wärmeeinbringung $2 kJ/mm weiterhin außerhalb (Strom an der WPS-Grenze)"],
                 [/(.+): heat input outside, current cannot be changed/, "$1: Wärmeeinbringung außerhalb, Strom kann nicht geändert werden"],
-                [/Set the current and voltage overrides of the selected files to the largest range up to 10 % (.*)/, "Strom- und Spannungs-Overrides der ausgewählten Dateien auf den größten Bereich bis 10 % setzen, sodass keine Override-Einstellung die WPS verlässt (jeder Wert und die Wärmeeinbringung); dwell_max und excursion_max auf 0 %. Werte und Schweißgeschwindigkeit bleiben unverändert."],
-                [/P = pulse \(pri\), B = background \(bkg\)\. (.*)/, "P = Puls (pri), B = Grundstrom (bkg). Außerhalb: Wert außerhalb der WPS. Override: Wert innerhalb, aber Wert ± Override reicht aus der WPS hinaus."],
+                [/Set the current and voltage overrides of the selected files to the largest range up to 10 % (.*?)( Applies to the selected files with a WPS row; undo with Ctrl\+Z; listed in the change log\.)?/, (match, rest, scope) => "Strom- und Spannungs-Overrides der ausgewählten Dateien auf den größten Bereich bis 10 % setzen, sodass keine Override-Einstellung die WPS verlässt (jeder Wert und die Wärmeeinbringung); dwell_max und excursion_max auf 0 %. Werte und Schweißgeschwindigkeit bleiben unverändert." + (scope ? " Gilt für die ausgewählten Dateien mit WPS-Zeile; rückgängig mit Strg+Z; im Änderungsprotokoll vermerkt." : "")],
 
                 // Program overview
                 [/Program overview of (\d+) file\(s\) opened – use "Print \/ Save as PDF"\./, "Programmübersicht von $1 Datei(en) geöffnet – „Drucken / Als PDF speichern“ verwenden."],
@@ -1145,13 +1148,6 @@
             line-height: 1.15;
         }
 
-        .launcher-intro {
-            margin: 12px 0 32px;
-            color: var(--text-muted);
-            font-size: 15px;
-            line-height: 1.6;
-        }
-
         .app-cards {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -1221,12 +1217,6 @@
             color: #8fdcc2;
             font-size: 11px;
             font-weight: 650;
-        }
-
-        .launcher-footer {
-            margin-top: 28px;
-            color: var(--text-muted);
-            font-size: 12px;
         }
 
         /* ---- Leiste ueber der geoeffneten Anwendung ---- */
@@ -1309,7 +1299,6 @@
                 </div>
             </div>
             <h1>Which tool do you want to open?</h1>
-            <p class="launcher-intro">All tools run entirely in your browser. Files are only written when you download or save them.</p>
             <nav class="app-cards" aria-label="Applications">
                 <a class="app-card" href="#editor" data-app="editor">
                     <span class="app-running" data-running="editor" hidden>Open</span>
@@ -1347,7 +1336,6 @@
                     <span class="app-open">Open Pendant Layout →</span>
                 </a>
             </nav>
-            <p class="launcher-footer">Tip: switch between the tools with the bar at the top; open tools keep their loaded files.</p>
         </div>
     </main>
 
@@ -5067,11 +5055,6 @@
             width: 64px;
         }
 
-        .heat-margin-hint {
-            color: var(--text-muted);
-            font-size: 11.5px;
-        }
-
         .heat-margin-warning {
             color: var(--warning);
         }
@@ -6909,14 +6892,12 @@
             <h3 id="localStorageBackupTitle">Settings</h3>
             <section class="settings-section">
                 <h4>XDR schema</h4>
-                <p>Schedules are checked against the active XDR schema (results: Tools › Schema Check). Load new
-                    XDR versions here; they are stored in the browser.</p>
+                <p>Active XDR schema for the schema check.</p>
                 <div id="xdrManager"></div>
             </section>
             <section class="settings-section">
                 <h4>Backup</h4>
-                <p>Export or import the local editor settings (including the XDR versions) as a JSON file.
-                    Importing replaces the stored editor settings and reloads the page.</p>
+                <p>Editor settings as JSON (import reloads the page).</p>
             </section>
             <input id="localStorageBackupFile" type="file" accept=".json,application/json" hidden>
             <p id="localStorageBackupStatus" class="storage-backup-status" role="status" aria-live="polite"></p>
@@ -9694,10 +9675,9 @@
             marginInput.onkeydown = event => { if (event.key === "Enter") { event.preventDefault(); applyMargin(); } };
             marginMode.onchange = applyMargin;
             marginSide.onchange = applyMargin;
-            const marginHint = document.createElement("span");
-            marginHint.className = "heat-margin-hint";
-            marginHint.textContent = "Narrows every target range at the chosen limit(s) (also the WPS check and Fit Overrides). The yellow lines must not be exceeded.";
-            marginRow.append(marginLabel, marginInput, marginMode, document.createTextNode("at"), marginSide, marginHint);
+            // Erklaerung nur als Tooltip
+            marginRow.title = "Narrows every target range at the chosen limit(s) (also the WPS check and Fit Overrides). The yellow lines must not be exceeded.";
+            marginRow.append(marginLabel, marginInput, marginMode, document.createTextNode("at"), marginSide);
             box.appendChild(marginRow);
             const narrow = margin.value && targets.find(target => {
                 const range = heatMarginRange(target, margin);
@@ -9712,7 +9692,7 @@
             if (!targets.length) {
                 const empty = document.createElement("div");
                 empty.className = "heat-target-empty";
-                empty.textContent = "No target range – add one to check the heat input of selected files against it.";
+                empty.textContent = "No target range";
                 box.appendChild(empty);
             }
             const fileKeys = [...new Set(loadedFiles.map(fileTargetKey))];
@@ -11757,7 +11737,7 @@
     </section>
     <section class="block">
     ${results.length ? check : '<p class="muted">No loaded schedule is assigned to a WPS pass.</p>'}
-    <p class="legend">P = pulse, B = background. Outside: value outside the WPS. Override: value inside, but value ± override reaches outside.${unassigned.length ? ` Not assigned to a WPS pass: ${escapeHtml(unassigned.join(", "))}.` : ""}</p>
+    <p class="legend">P = pulse, B = background · Outside / Override: value (± override) outside the WPS.${unassigned.length ? ` Not assigned to a WPS pass: ${escapeHtml(unassigned.join(", "))}.` : ""}</p>
     </section>`;
         }
 
@@ -11960,12 +11940,12 @@ ${globalKeys.length ? `
     <section class="block">
     <h2>Overrides</h2>
     ${overviewMatrix(overrideKeys, fileColumns, (column, key) => directChildValue(column.file.sections.overrides, key), 10, percent)}
-    <p class="legend">Range the welder may change the value by (±). Used for the heat input range; wire_max for the WPS check of the wire feed.</p>
+    <p class="legend">± range for the welder</p>
     </section>
 
     <section class="block">
     <h2>Heat input</h2>
-    <div class="muted">Bar: min–max with the overrides, dot: nominal. ${escapeHtml(targetText)}.${readHeatMargin().value ? ` Yellow lines: safety margin ${escapeHtml(describeHeatMargin())} (must not be exceeded).` : ""}</div>
+    <div class="muted">Bar: min–max, dot: nominal. ${escapeHtml(targetText)}.${readHeatMargin().value ? ` Yellow lines: safety margin ${escapeHtml(describeHeatMargin())}.` : ""}</div>
     <div class="chart">${buildOverviewHeatChart(entriesByFile)}</div>
     ${buildOverviewHeatTable(entriesByFile)}
     </section>
@@ -13639,7 +13619,7 @@ ${globalKeys.length ? `
                     Object.entries(units).forEach(([field, unit]) => {
                         if (unit && WPS_FIELDS[field].units[unit] !== 1) notes.push(`${WPS_FIELDS[field].label}: converted from ${unit} to ${WPS_FIELDS[field].unit}.`);
                     });
-                    if (rows.some(row => row.current.pri || row.wire.pri)) notes.push("Current and wire feed have separate ranges for pulse (P) and background (B): pri values are checked against P, bkg values against B.");
+                    if (rows.some(row => row.current.pri || row.wire.pri)) notes.push("Separate P/B ranges.");
                     forms.push({ page: pageNumber, wpsNumber, rows, notes });
                 });
             });
@@ -13772,7 +13752,7 @@ ${globalKeys.length ? `
                 if (units[key] && WPS_FIELDS[key].units[units[key]] !== 1) notes.push(`${WPS_FIELDS[key].label}: converted from ${units[key]} to ${WPS_FIELDS[key].unit}.`);
             });
             rows.filter(row => WPS_FIELD_KEYS.some(key => row[key].min !== null && row[key].min === row[key].max))
-                .slice(0, 1).forEach(() => notes.push("Some values are single values (min = max). Please check them against the document."));
+                .slice(0, 1).forEach(() => notes.push("Single values (min = max): check against the document."));
             return { wpsNumber, rows, notes };
         }
 
@@ -14215,9 +14195,10 @@ ${globalKeys.length ? `
             pick.className = "btn-primary";
             pick.textContent = "Load WPS (PDF)…";
             pick.onclick = () => input.click();
+            pick.title = "Digital PDF (text can be selected). The parameter table is read per pass; the values are shown below for checking before they are applied.";
             const hint = document.createElement("span");
             hint.className = "wps-hint";
-            hint.textContent = "Digital PDF (text can be selected). The parameter table is read per pass; the values are shown below for checking before they are applied.";
+            hint.textContent = "Digital PDF";
             const status = document.createElement("span");
             status.className = "wps-status";
             status.id = "wpsStatus";
@@ -14499,10 +14480,10 @@ ${globalKeys.length ? `
                 fitValues.textContent = "Fit Values";
                 fitValues.title = "Set current, voltage, wire, dwell and excursion of the selected files to the nearest WPS limit; then correct the heat input with the current (within the WPS current range). The travel speed is never changed.";
                 fitValues.onclick = confirmWpsFitValues;
-                const fitHint = document.createElement("span");
-                fitHint.className = "wps-hint";
-                fitHint.textContent = "Applies to the selected files with a WPS row · undo with Ctrl+Z · listed in the change log";
-                fitActions.append(fitOverrides, fitValues, fitHint);
+                const scope = " Applies to the selected files with a WPS row; undo with Ctrl+Z; listed in the change log.";
+                fitOverrides.title += scope;
+                fitValues.title += scope;
+                fitActions.append(fitOverrides, fitValues);
                 checkPanel.appendChild(fitActions);
                 const fitResult = document.createElement("div");
                 fitResult.className = "wps-fit-result";
@@ -14635,7 +14616,8 @@ ${globalKeys.length ? `
                 checkPanel.appendChild(checkWrap);
                 const legend = document.createElement("p");
                 legend.className = "wps-hint";
-                legend.textContent = "P = pulse (pri), B = background (bkg). Outside: value outside the WPS. Override: value inside, but value ± override (pri/bkg_amp_max, avc_override_max, travel_max, wire_max, dwell_max, excursion_max; heat input min/max) reaches outside. Dwell: In = indwell, Out = outdwell. Travel and wire converted from in/min. Click a row to open the segment; hover a value for details.";
+                legend.textContent = "P = pulse, B = background · Outside: value outside the WPS · Override: value ± override reaches outside";
+                legend.title = "P = pulse (pri), B = background (bkg). Override: value inside, but value ± override (pri/bkg_amp_max, avc_override_max, travel_max, wire_max, dwell_max, excursion_max; heat input min/max) reaches outside. Dwell: In = indwell, Out = outdwell. Travel and wire converted from in/min. Click a row to open the segment; hover a value for details.";
                 checkPanel.appendChild(legend);
             }
             content.appendChild(checkPanel);
@@ -15127,12 +15109,10 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                     <p>Drop files/folders here or use the buttons</p>
                     <div class="selection-options">
                         <button type="button" id="browse-files">Select files...</button>
-                        <button type="button" class="btn-secondary" id="browse-folder">Select folder...</button>
+                        <button type="button" class="btn-secondary" id="browse-folder" title="Multiple folders can be selected one after another and are added to the list.">Select folder...</button>
                         <button type="button" class="btn-danger" id="clear-selection">Clear selection</button>
                     </div>
                     <span id="file-count-label">No files selected</span>
-                    <span class="hint" style="margin-top:4px;">Multiple folders can be selected one after another
-                        and are added to the list.</span>
 
                     <input type="file" id="file-input" multiple accept=".csv,.xml">
                     <input type="file" id="folder-input" webkitdirectory mozdirectory msdirectory odirectory directory
@@ -15150,14 +15130,10 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                     <label class="radio-label">Process factor k
                         <input type="number" class="eval-number" id="eval-factor" min="0.1" max="1.5" step="0.05" value="0.6">
                     </label>
-                    <span class="hint">0.6 = heat input for TIG (EN ISO 1011-1), as used by the machine and the Schedule Editor;
-                        1 = arc energy.</span>
+                    <span class="hint" title="0.6 = heat input for TIG (EN ISO 1011-1), as used by the machine and the Schedule Editor; 1 = arc energy.">0.6 = TIG (EN ISO 1011-1)</span>
                 </div>
                 <div class="eval-group">
-                    <span class="eval-title">Evaluation range and rolling averages</span>
-                    <span class="hint">Statistics cover the steady state from the set points of the log (without up- and down-slope).
-                        The rolling averages "per period" / "per 10 periods" use the oscillation period from the log
-                        (In-Dwell + Out-Dwell + 2 × Excursion). All values are converted to metric units.</span>
+                    <span class="eval-title" title="Statistics cover the steady state from the set points of the log (without up- and down-slope). The rolling averages &quot;per period&quot; / &quot;per 10 periods&quot; use the oscillation period from the log (In-Dwell + Out-Dwell + 2 × Excursion). All values are converted to metric units.">Evaluation range and rolling averages</span>
                     <label class="radio-label">Oscillation period if the log has none
                         <input type="number" class="eval-number" id="eval-period" min="0.1" step="0.1" value="1.0"> s
                     </label>
@@ -15179,7 +15155,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         </div>
 
         <div class="panel">
-            <div class="panel-header">3. Output format</div>
+            <div class="panel-header" title="On start you will be asked for a target folder (Chrome/Edge). The Excel files are saved there directly. Other browsers download a ZIP archive (split into several parts for large batches). XML files are copied unchanged. CSV files that are not Liburdi data logs are written as raw data.">3. Output format</div>
             <div class="panel-body">
                 <div class="radio-stack">
                     <label class="radio-label">
@@ -15189,9 +15165,6 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                         <input type="radio" name="format" value="Excel"> Raw data only: Excel (.xlsx) per CSV file
                     </label>
                 </div>
-                <span class="hint">On start you will be asked for a target folder (Chrome/Edge). The Excel files are
-                    saved there directly. Other browsers download a ZIP archive (split into several parts for large
-                    batches). XML files are copied unchanged. CSV files that are not Liburdi data logs are written as raw data.</span>
             </div>
         </div>
 
@@ -17009,7 +16982,6 @@ input, select, textarea { font: inherit; }
                     Pendant Key Layout Editor
                     <span class="simplified-badge">Simplified</span>
                 </h1>
-                <p class="mt-1" style="color: var(--text-secondary);">Edit JOG, WELD, and WELD2 only — all other modes are written with defaults.</p>
             </div>
             <button id="help-button" class="btn-icon font-bold p-2 rounded-full h-10 w-10 flex items-center justify-center" title="Help">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -17022,18 +16994,10 @@ input, select, textarea { font: inherit; }
 
             <!-- Scope banner -->
             <div class="scope-banner text-sm p-3 rounded-lg mb-6" data-lang="en">
-                This simplified editor only shows the three most-used pages:
-                <strong>JOG</strong>, <strong>WELD</strong>, and <strong>WELD2</strong>.
-                The generated XML still contains all nine modes — the others
-                (NUMPAD, AUXJOG, MENU, INPUT, VIEW, EDIT) are written using factory defaults
-                or, if a file is loaded, the values from that file.
+                Only <strong>JOG</strong>, <strong>WELD</strong> and <strong>WELD2</strong> are editable; the other modes are written unchanged.
             </div>
             <div class="scope-banner text-sm p-3 rounded-lg mb-6" data-lang="de">
-                Dieser vereinfachte Editor zeigt nur die drei meistgenutzten Seiten:
-                <strong>JOG</strong>, <strong>WELD</strong> und <strong>WELD2</strong>.
-                Das erzeugte XML enthält trotzdem alle neun Modi – die übrigen
-                (NUMPAD, AUXJOG, MENU, INPUT, VIEW, EDIT) werden mit Werkseinstellungen geschrieben
-                oder, wenn eine Datei geladen ist, mit den Werten aus dieser Datei.
+                Nur <strong>JOG</strong>, <strong>WELD</strong> und <strong>WELD2</strong> sind bearbeitbar; die übrigen Modi werden unverändert geschrieben.
             </div>
 
             <!-- File Loader Section -->

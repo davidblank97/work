@@ -124,7 +124,7 @@
     </section>
     <section class="block">
     ${results.length ? check : '<p class="muted">No loaded schedule is assigned to a WPS pass.</p>'}
-    <p class="legend">P = pulse, B = background. Outside: value outside the WPS. Override: value inside, but value ± override reaches outside.${unassigned.length ? ` Not assigned to a WPS pass: ${escapeHtml(unassigned.join(", "))}.` : ""}</p>
+    <p class="legend">P = pulse, B = background · Outside / Override: value (± override) outside the WPS.${unassigned.length ? ` Not assigned to a WPS pass: ${escapeHtml(unassigned.join(", "))}.` : ""}</p>
     </section>`;
         }
 
@@ -327,12 +327,12 @@ ${globalKeys.length ? `
     <section class="block">
     <h2>Overrides</h2>
     ${overviewMatrix(overrideKeys, fileColumns, (column, key) => directChildValue(column.file.sections.overrides, key), 10, percent)}
-    <p class="legend">Range the welder may change the value by (±). Used for the heat input range; wire_max for the WPS check of the wire feed.</p>
+    <p class="legend">± range for the welder</p>
     </section>
 
     <section class="block">
     <h2>Heat input</h2>
-    <div class="muted">Bar: min–max with the overrides, dot: nominal. ${escapeHtml(targetText)}.${readHeatMargin().value ? ` Yellow lines: safety margin ${escapeHtml(describeHeatMargin())} (must not be exceeded).` : ""}</div>
+    <div class="muted">Bar: min–max, dot: nominal. ${escapeHtml(targetText)}.${readHeatMargin().value ? ` Yellow lines: safety margin ${escapeHtml(describeHeatMargin())}.` : ""}</div>
     <div class="chart">${buildOverviewHeatChart(entriesByFile)}</div>
     ${buildOverviewHeatTable(entriesByFile)}
     </section>

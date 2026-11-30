@@ -444,7 +444,7 @@
                     Object.entries(units).forEach(([field, unit]) => {
                         if (unit && WPS_FIELDS[field].units[unit] !== 1) notes.push(`${WPS_FIELDS[field].label}: converted from ${unit} to ${WPS_FIELDS[field].unit}.`);
                     });
-                    if (rows.some(row => row.current.pri || row.wire.pri)) notes.push("Current and wire feed have separate ranges for pulse (P) and background (B): pri values are checked against P, bkg values against B.");
+                    if (rows.some(row => row.current.pri || row.wire.pri)) notes.push("Separate P/B ranges.");
                     forms.push({ page: pageNumber, wpsNumber, rows, notes });
                 });
             });
@@ -577,7 +577,7 @@
                 if (units[key] && WPS_FIELDS[key].units[units[key]] !== 1) notes.push(`${WPS_FIELDS[key].label}: converted from ${units[key]} to ${WPS_FIELDS[key].unit}.`);
             });
             rows.filter(row => WPS_FIELD_KEYS.some(key => row[key].min !== null && row[key].min === row[key].max))
-                .slice(0, 1).forEach(() => notes.push("Some values are single values (min = max). Please check them against the document."));
+                .slice(0, 1).forEach(() => notes.push("Single values (min = max): check against the document."));
             return { wpsNumber, rows, notes };
         }
 
@@ -1020,9 +1020,10 @@
             pick.className = "btn-primary";
             pick.textContent = "Load WPS (PDF)…";
             pick.onclick = () => input.click();
+            pick.title = "Digital PDF (text can be selected). The parameter table is read per pass; the values are shown below for checking before they are applied.";
             const hint = document.createElement("span");
             hint.className = "wps-hint";
-            hint.textContent = "Digital PDF (text can be selected). The parameter table is read per pass; the values are shown below for checking before they are applied.";
+            hint.textContent = "Digital PDF";
             const status = document.createElement("span");
             status.className = "wps-status";
             status.id = "wpsStatus";
@@ -1304,10 +1305,10 @@
                 fitValues.textContent = "Fit Values";
                 fitValues.title = "Set current, voltage, wire, dwell and excursion of the selected files to the nearest WPS limit; then correct the heat input with the current (within the WPS current range). The travel speed is never changed.";
                 fitValues.onclick = confirmWpsFitValues;
-                const fitHint = document.createElement("span");
-                fitHint.className = "wps-hint";
-                fitHint.textContent = "Applies to the selected files with a WPS row · undo with Ctrl+Z · listed in the change log";
-                fitActions.append(fitOverrides, fitValues, fitHint);
+                const scope = " Applies to the selected files with a WPS row; undo with Ctrl+Z; listed in the change log.";
+                fitOverrides.title += scope;
+                fitValues.title += scope;
+                fitActions.append(fitOverrides, fitValues);
                 checkPanel.appendChild(fitActions);
                 const fitResult = document.createElement("div");
                 fitResult.className = "wps-fit-result";
@@ -1440,7 +1441,8 @@
                 checkPanel.appendChild(checkWrap);
                 const legend = document.createElement("p");
                 legend.className = "wps-hint";
-                legend.textContent = "P = pulse (pri), B = background (bkg). Outside: value outside the WPS. Override: value inside, but value ± override (pri/bkg_amp_max, avc_override_max, travel_max, wire_max, dwell_max, excursion_max; heat input min/max) reaches outside. Dwell: In = indwell, Out = outdwell. Travel and wire converted from in/min. Click a row to open the segment; hover a value for details.";
+                legend.textContent = "P = pulse, B = background · Outside: value outside the WPS · Override: value ± override reaches outside";
+                legend.title = "P = pulse (pri), B = background (bkg). Override: value inside, but value ± override (pri/bkg_amp_max, avc_override_max, travel_max, wire_max, dwell_max, excursion_max; heat input min/max) reaches outside. Dwell: In = indwell, Out = outdwell. Travel and wire converted from in/min. Click a row to open the segment; hover a value for details.";
                 checkPanel.appendChild(legend);
             }
             content.appendChild(checkPanel);

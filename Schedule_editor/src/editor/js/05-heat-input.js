@@ -261,10 +261,9 @@
             marginInput.onkeydown = event => { if (event.key === "Enter") { event.preventDefault(); applyMargin(); } };
             marginMode.onchange = applyMargin;
             marginSide.onchange = applyMargin;
-            const marginHint = document.createElement("span");
-            marginHint.className = "heat-margin-hint";
-            marginHint.textContent = "Narrows every target range at the chosen limit(s) (also the WPS check and Fit Overrides). The yellow lines must not be exceeded.";
-            marginRow.append(marginLabel, marginInput, marginMode, document.createTextNode("at"), marginSide, marginHint);
+            // Erklaerung nur als Tooltip
+            marginRow.title = "Narrows every target range at the chosen limit(s) (also the WPS check and Fit Overrides). The yellow lines must not be exceeded.";
+            marginRow.append(marginLabel, marginInput, marginMode, document.createTextNode("at"), marginSide);
             box.appendChild(marginRow);
             const narrow = margin.value && targets.find(target => {
                 const range = heatMarginRange(target, margin);
@@ -279,7 +278,7 @@
             if (!targets.length) {
                 const empty = document.createElement("div");
                 empty.className = "heat-target-empty";
-                empty.textContent = "No target range – add one to check the heat input of selected files against it.";
+                empty.textContent = "No target range";
                 box.appendChild(empty);
             }
             const fileKeys = [...new Set(loadedFiles.map(fileTargetKey))];

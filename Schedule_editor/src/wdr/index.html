@@ -41,12 +41,10 @@
                     <p>Drop files/folders here or use the buttons</p>
                     <div class="selection-options">
                         <button type="button" id="browse-files">Select files...</button>
-                        <button type="button" class="btn-secondary" id="browse-folder">Select folder...</button>
+                        <button type="button" class="btn-secondary" id="browse-folder" title="Multiple folders can be selected one after another and are added to the list.">Select folder...</button>
                         <button type="button" class="btn-danger" id="clear-selection">Clear selection</button>
                     </div>
                     <span id="file-count-label">No files selected</span>
-                    <span class="hint" style="margin-top:4px;">Multiple folders can be selected one after another
-                        and are added to the list.</span>
 
                     <input type="file" id="file-input" multiple accept=".csv,.xml">
                     <input type="file" id="folder-input" webkitdirectory mozdirectory msdirectory odirectory directory
@@ -64,14 +62,10 @@
                     <label class="radio-label">Process factor k
                         <input type="number" class="eval-number" id="eval-factor" min="0.1" max="1.5" step="0.05" value="0.6">
                     </label>
-                    <span class="hint">0.6 = heat input for TIG (EN ISO 1011-1), as used by the machine and the Schedule Editor;
-                        1 = arc energy.</span>
+                    <span class="hint" title="0.6 = heat input for TIG (EN ISO 1011-1), as used by the machine and the Schedule Editor; 1 = arc energy.">0.6 = TIG (EN ISO 1011-1)</span>
                 </div>
                 <div class="eval-group">
-                    <span class="eval-title">Evaluation range and rolling averages</span>
-                    <span class="hint">Statistics cover the steady state from the set points of the log (without up- and down-slope).
-                        The rolling averages "per period" / "per 10 periods" use the oscillation period from the log
-                        (In-Dwell + Out-Dwell + 2 × Excursion). All values are converted to metric units.</span>
+                    <span class="eval-title" title="Statistics cover the steady state from the set points of the log (without up- and down-slope). The rolling averages &quot;per period&quot; / &quot;per 10 periods&quot; use the oscillation period from the log (In-Dwell + Out-Dwell + 2 × Excursion). All values are converted to metric units.">Evaluation range and rolling averages</span>
                     <label class="radio-label">Oscillation period if the log has none
                         <input type="number" class="eval-number" id="eval-period" min="0.1" step="0.1" value="1.0"> s
                     </label>
@@ -93,7 +87,7 @@
         </div>
 
         <div class="panel">
-            <div class="panel-header">3. Output format</div>
+            <div class="panel-header" title="On start you will be asked for a target folder (Chrome/Edge). The Excel files are saved there directly. Other browsers download a ZIP archive (split into several parts for large batches). XML files are copied unchanged. CSV files that are not Liburdi data logs are written as raw data.">3. Output format</div>
             <div class="panel-body">
                 <div class="radio-stack">
                     <label class="radio-label">
@@ -103,9 +97,6 @@
                         <input type="radio" name="format" value="Excel"> Raw data only: Excel (.xlsx) per CSV file
                     </label>
                 </div>
-                <span class="hint">On start you will be asked for a target folder (Chrome/Edge). The Excel files are
-                    saved there directly. Other browsers download a ZIP archive (split into several parts for large
-                    batches). XML files are copied unchanged. CSV files that are not Liburdi data logs are written as raw data.</span>
             </div>
         </div>
 

@@ -4,6 +4,7 @@ Die Suite fasst den **Schedule Editor**, den **WDR Converter** (Welddata Convert
 
 ## Neu in Version 3.2
 
+- **Weniger Hilfetexte in der Oberflaeche:** Erklaerungen stehen als Tooltip am jeweiligen Feld oder Button und in der Hilfe (`?`); sichtbar bleiben Beschriftungen, Einheiten, Status- und Fehlermeldungen.
 - **Neues Logo:** Segment-Ring mit Brenner-Punkt als Favicon, auf der Startseite, im Kopf des Schedule Editors und in der Programmuebersicht; Dateien fuer Dokumente in `docs/pics/` (`logo-dark.svg`, `logo-light.svg`, `logo-app-icon.svg`).
 - **Sprache English | Deutsch:** Umschalter oben rechts auf der Startseite. Er gilt fuer die ganze Suite (Startseite, Schedule Editor, WDR Converter, Pendant Layout) inklusive Meldungen, Hilfe und Programmuebersicht (siehe „Sprache“).
 - **Safety Margin (gelbe Linien)** beim Heat Input: verengt die Target Ranges und die WPS-Heat-Input-Bereiche, prozentual oder absolut (kJ/mm), an beiden Grenzen, nur unten oder nur oben. Pruefung, Batch-Save-Warnung und Fit Overrides beachten die gelben Linien.
