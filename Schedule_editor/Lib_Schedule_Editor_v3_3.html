@@ -650,6 +650,17 @@
                 "Beads per layer: fill": "Raupen je Lage: Füllung",
                 "Beads per layer: compensation": "Raupen je Lage: Ausgleichslage",
                 "Layers": "Lagen",
+                "Return travel": "Rückfahrt",
+                "Create chainset": "Chainset erstellen",
+                "Create cap chainset": "Chainset Decklage erstellen",
+                "Chainset from the layout: hot pass 1 to cap, a return travel after every bead": "Chainset aus dem Lagenaufbau: Hot Pass 1 bis Decklage, nach jeder Raupe eine Rückfahrt",
+                "Chainset with the cap beads only, a return travel after every bead": "Chainset nur mit den Decklagenraupen, nach jeder Raupe eine Rückfahrt",
+                "No return travel schedule assigned (pass type „Return travel“).": "Kein Rückfahr-Schedule zugeordnet (Lagentyp „Rückfahrt“).",
+                "No beads to chain – load the schedules and assign the pass types first.": "Keine Raupen zum Verketten – zuerst Schedules laden und Lagentypen zuordnen.",
+                "The Chainset Editor is not available.": "Der Chainset Editor ist nicht verfügbar.",
+                "The Chainset Editor could not be started.": "Der Chainset Editor konnte nicht gestartet werden.",
+                "Chainset not created.": "Chainset nicht erstellt.",
+                "Replace the current chainset?": "Aktuelles Chainset ersetzen?",
                 "Cap direction": "Richtung Decklage",
                 "Left → right": "Links → rechts",
                 "Right → left": "Rechts → links",
@@ -967,6 +978,8 @@
                 [/(Root \(manual\)|Hot pass 1|Hot pass 2|Fill|Compensation|Cap) ?(\S*)( · bead (\d+)\/(\d+))? · (.+)/s, (match, type, number, bead, index, count, rest) => `${{ "Root (manual)": "Wurzel (Hand)", "Hot pass 1": "Hot Pass 1", "Hot pass 2": "Hot Pass 2", Fill: "Füllung", Compensation: "Ausgleichslage", Cap: "Decklage" }[type]} ${number}${bead ? ` · Raupe ${index}/${count}` : ""} · ${rest}`],
                 [/No compensation schedule assigned: (\S+) mm² up to the wall thickness remain open\./, "Kein Ausgleichslagen-Schedule zugeordnet: $1 mm² bis zur Wanddicke bleiben offen."],
                 [/SVG saved: (.+)/, "SVG gespeichert: $1"],
+                [/Chainset with (\d+) bead\(s\) and (\d+) return travel\(s\) created\./, "Chainset mit $1 Raupe(n) und $2 Rückfahrt(en) erstellt."],
+                [/Chainset created from the weld cross-section: (\d+) entries\./, "Chainset aus dem Nahtquerschnitt erstellt: $1 Einträge."],
                 [/Bevel (.+) imported \(wall thickness (\S+) mm\)\./, "Fuge $1 importiert (Wanddicke $2 mm)."],
                 [/DXF not imported: (.*)/, "DXF nicht importiert: $1"],
                 [/Delete bevel (.+)\?/, "Fuge $1 löschen?"],
@@ -14994,9 +15007,11 @@ ${globalKeys.length ? `
             });
         }
 
-        // Pass type from the file name (like the WDR pass detection), e.g. 0402-Hotpass1 -> hotpass1, 0404-Fill-OUT -> fill.
+        // Pass type from the file name (like the WDR pass detection), e.g. 0402-Hotpass1 -> hotpass1, 0404-Fill-OUT -> fill,
+        // 0009-Ruecklauf -> return.
         function suitePassType(name) {
             const text = String(name).toLowerCase().replace(/\.xml$/, "");
+            if (/r(ue|ü)ck|return/.test(text)) return "return";
             if (/root|wurzel/.test(text)) return "root";
             if (/hot[\s_-]*pass[\s_-]*2|hp[\s_-]*2\b/.test(text)) return "hotpass2";
             if (/hot[\s_-]*pass/.test(text)) return "hotpass1";
@@ -15057,7 +15072,8 @@ ${globalKeys.length ? `
                         arc: chainsetHasArc(file),
                         weldTimeSeconds: estimateWeldTimeSeconds(file),
                         segments: file.sections.segments.length,
-                        passType: suitePassType(file.name),
+                        // return travel: reverse_travel in all segments, or named like it
+                        passType: direction === "reverse" ? "return" : suitePassType(file.name),
                         ...suiteWireAndTravel(file),
                         unsaved: isFileDirty(file) || needsDownload(file),
                         trackDiameter: trackDiameterOf(file).label,
@@ -19293,8 +19309,21 @@ input, select, textarea { font: inherit; }
             window.addEventListener("suite-show", render);
             window.addEventListener("storage", event => { if (event.key === PATH_KEY) renderSettings(); });
 
+            // New chainset from a list of schedule file names (used by the Weld Cross-Section app).
+            function setSequence(fileNames, { note = "" } = {}) {
+                if (state.entries.length && !window.confirm("Replace the current chainset?")) return false;
+                Object.assign(state, {
+                    name: "", configVersion: "1.4.0.0", note, autorun: true, loopto: 0, loopcount: 0,
+                    entries: fileNames.map(fileName => ({ fileName, path: null, enabled: true }))
+                });
+                selected = -1;
+                render();
+                status(`Chainset created from the weld cross-section: ${fileNames.length} entries.`);
+                return true;
+            }
+
             // For tests and debugging
-            window.ChainsetEditor = { state, buildChainsetXml, loadChainset, render };
+            window.ChainsetEditor = { state, buildChainsetXml, loadChainset, render, setSequence };
             render();
         })();
     </script>
@@ -19406,6 +19435,8 @@ input, select, textarea { font: inherit; }
         <div class="xs-header-actions">
             <button type="button" id="xsImportBtn" class="btn-secondary">Import DXF…</button>
             <button type="button" id="xsDeleteBevelBtn" class="btn-secondary">Delete bevel</button>
+            <button type="button" id="xsChainsetBtn" class="btn-secondary" title="Chainset from the layout: hot pass 1 to cap, a return travel after every bead">Create chainset</button>
+            <button type="button" id="xsCapChainsetBtn" class="btn-secondary" title="Chainset with the cap beads only, a return travel after every bead">Create cap chainset</button>
             <button type="button" id="xsDownloadBtn" class="btn-primary">Download SVG</button>
         </div>
         <input type="file" id="xsDxfInput" accept=".dxf" hidden>
@@ -19475,6 +19506,8 @@ input, select, textarea { font: inherit; }
                 { key: "cap", label: "Cap", color: "#c4533a" }
             ];
             const TYPE = Object.fromEntries(PASS_TYPES.map(type => [type.key, type]));
+            // Return travel program: not part of the cross-section, put between the beads when a chainset is created
+            const RETURN_TYPE = { key: "return", label: "Return travel", color: "#6aa8e8" };
 
             // Original bevel (data/weld_crosssection/fuge orginal-Sketch.dxf): root gap 5 mm, 30° per side up to 10 mm,
             // then about 1° per side up to 41 mm.
@@ -19931,8 +19964,9 @@ input, select, textarea { font: inherit; }
                     row.className = "xs-row";
                     const swatch = document.createElement("span");
                     swatch.className = "xs-swatch";
-                    swatch.style.background = TYPE[item.type]?.color || "transparent";
-                    swatch.style.border = TYPE[item.type] ? "none" : "1px solid #6b5d52";
+                    const typeInfo = item.type === "return" ? RETURN_TYPE : TYPE[item.type];
+                    swatch.style.background = typeInfo?.color || "transparent";
+                    swatch.style.border = typeInfo ? "none" : "1px solid #6b5d52";
                     const name = document.createElement("span");
                     name.className = "xs-row-name";
                     name.textContent = item.label;
@@ -19944,7 +19978,7 @@ input, select, textarea { font: inherit; }
                     const select = document.createElement("select");
                     select.className = "xs-input";
                     select.setAttribute("aria-label", `Pass type of ${item.name}`);
-                    [...PASS_TYPES.filter(type => type.key !== "root"), { key: "other", label: "Not used" }].forEach(type =>
+                    [...PASS_TYPES.filter(type => type.key !== "root"), RETURN_TYPE, { key: "other", label: "Not used" }].forEach(type =>
                         select.appendChild(new Option(type.label, type.key, false, type.key === item.type)));
                     select.onchange = () => {
                         const types = readJson(TYPES_KEY, {});
@@ -20074,6 +20108,42 @@ input, select, textarea { font: inherit; }
                 return { id: `dxf-${Date.now().toString(36)}`, name: String(name).replace(/\.dxf$/i, ""), left: shiftedLeft, right: shiftedRight, thickness };
             }
 
+            // ---- Chainset from the layout ---------------------------------------------------------
+            // Beads in welding order (hot pass 1 … compensation layer by layer, bead by bead, then the cap beads in
+            // the cap direction), each followed by the return travel program, also after the last bead. The hand
+            // root is not a schedule and is left out. capOnly: only the cap beads.
+            function chainsetSequence({ capOnly = false } = {}) {
+                const list = schedules();
+                const result = layout(list);
+                const returnTravel = list.find(item => item.type === "return");
+                if (!returnTravel) return { error: "No return travel schedule assigned (pass type „Return travel“)." };
+                const beads = [];
+                if (!capOnly) result.passes.filter(pass => pass.type !== "root").forEach(pass => pass.beads.forEach(bead => beads.push(bead.schedule)));
+                const capBeads = result.beads.map(bead => bead.schedule);
+                if (settings.capDirection === "rtl") capBeads.reverse();
+                beads.push(...capBeads);
+                if (!beads.length) return { error: "No beads to chain – load the schedules and assign the pass types first." };
+                return { names: beads.flatMap(name => [name, returnTravel.name]), beads: beads.length, returnTravel: returnTravel.name, result };
+            }
+
+            async function createChainset(capOnly) {
+                const sequence = chainsetSequence({ capOnly });
+                if (sequence.error) { status(sequence.error); return false; }
+                const apps = window.parent.SuiteApps;
+                if (!apps) { status("The Chainset Editor is not available."); return false; }
+                apps.open("chainset");
+                let editor = null;
+                for (let attempt = 0; attempt < 60 && !editor; attempt++) {
+                    try { editor = apps.window("chainset")?.ChainsetEditor || null; } catch (error) { editor = null; }
+                    if (!editor) await new Promise(resolve => setTimeout(resolve, 100));
+                }
+                if (!editor) { status("The Chainset Editor could not be started."); return false; }
+                const note = `Weld Cross-Section: ${sequence.beads} bead(s)${capOnly ? " (cap only)" : ""}, T = ${round(sequence.result.T)} mm, ${currentBevel().name}`;
+                const done = editor.setSequence(sequence.names, { note });
+                status(done ? `Chainset with ${sequence.beads} bead(s) and ${sequence.beads} return travel(s) created.` : "Chainset not created.");
+                return done;
+            }
+
             // ---- SVG download -------------------------------------------------------------------
             function downloadSvg() {
                 if (!lastResult) return;
@@ -20166,10 +20236,12 @@ input, select, textarea { font: inherit; }
                 render();
             };
             $("xsDownloadBtn").onclick = downloadSvg;
+            $("xsChainsetBtn").onclick = () => createChainset(false);
+            $("xsCapChainsetBtn").onclick = () => createChainset(true);
             window.addEventListener("suite-show", () => render());
 
             // For tests and debugging
-            window.CrossSection = { settings, geometry, layout, parseDxf, schedules, render, PASS_TYPES, wireArea, shrinkTarget };
+            window.CrossSection = { settings, geometry, layout, parseDxf, schedules, render, PASS_TYPES, wireArea, shrinkTarget, chainsetSequence, createChainset };
             render();
         })();
     </script>

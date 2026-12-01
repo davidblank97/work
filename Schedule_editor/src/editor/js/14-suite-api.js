@@ -19,9 +19,11 @@
             });
         }
 
-        // Pass type from the file name (like the WDR pass detection), e.g. 0402-Hotpass1 -> hotpass1, 0404-Fill-OUT -> fill.
+        // Pass type from the file name (like the WDR pass detection), e.g. 0402-Hotpass1 -> hotpass1, 0404-Fill-OUT -> fill,
+        // 0009-Ruecklauf -> return.
         function suitePassType(name) {
             const text = String(name).toLowerCase().replace(/\.xml$/, "");
+            if (/r(ue|ü)ck|return/.test(text)) return "return";
             if (/root|wurzel/.test(text)) return "root";
             if (/hot[\s_-]*pass[\s_-]*2|hp[\s_-]*2\b/.test(text)) return "hotpass2";
             if (/hot[\s_-]*pass/.test(text)) return "hotpass1";
@@ -82,7 +84,8 @@
                         arc: chainsetHasArc(file),
                         weldTimeSeconds: estimateWeldTimeSeconds(file),
                         segments: file.sections.segments.length,
-                        passType: suitePassType(file.name),
+                        // return travel: reverse_travel in all segments, or named like it
+                        passType: direction === "reverse" ? "return" : suitePassType(file.name),
                         ...suiteWireAndTravel(file),
                         unsaved: isFileDirty(file) || needsDownload(file),
                         trackDiameter: trackDiameterOf(file).label,

@@ -19,6 +19,8 @@
                 { key: "cap", label: "Cap", color: "#c4533a" }
             ];
             const TYPE = Object.fromEntries(PASS_TYPES.map(type => [type.key, type]));
+            // Return travel program: not part of the cross-section, put between the beads when a chainset is created
+            const RETURN_TYPE = { key: "return", label: "Return travel", color: "#6aa8e8" };
 
             // Original bevel (data/weld_crosssection/fuge orginal-Sketch.dxf): root gap 5 mm, 30° per side up to 10 mm,
             // then about 1° per side up to 41 mm.
@@ -475,8 +477,9 @@
                     row.className = "xs-row";
                     const swatch = document.createElement("span");
                     swatch.className = "xs-swatch";
-                    swatch.style.background = TYPE[item.type]?.color || "transparent";
-                    swatch.style.border = TYPE[item.type] ? "none" : "1px solid #6b5d52";
+                    const typeInfo = item.type === "return" ? RETURN_TYPE : TYPE[item.type];
+                    swatch.style.background = typeInfo?.color || "transparent";
+                    swatch.style.border = typeInfo ? "none" : "1px solid #6b5d52";
                     const name = document.createElement("span");
                     name.className = "xs-row-name";
                     name.textContent = item.label;
@@ -488,7 +491,7 @@
                     const select = document.createElement("select");
                     select.className = "xs-input";
                     select.setAttribute("aria-label", `Pass type of ${item.name}`);
-                    [...PASS_TYPES.filter(type => type.key !== "root"), { key: "other", label: "Not used" }].forEach(type =>
+                    [...PASS_TYPES.filter(type => type.key !== "root"), RETURN_TYPE, { key: "other", label: "Not used" }].forEach(type =>
                         select.appendChild(new Option(type.label, type.key, false, type.key === item.type)));
                     select.onchange = () => {
                         const types = readJson(TYPES_KEY, {});
@@ -618,6 +621,42 @@
                 return { id: `dxf-${Date.now().toString(36)}`, name: String(name).replace(/\.dxf$/i, ""), left: shiftedLeft, right: shiftedRight, thickness };
             }
 
+            // ---- Chainset from the layout ---------------------------------------------------------
+            // Beads in welding order (hot pass 1 … compensation layer by layer, bead by bead, then the cap beads in
+            // the cap direction), each followed by the return travel program, also after the last bead. The hand
+            // root is not a schedule and is left out. capOnly: only the cap beads.
+            function chainsetSequence({ capOnly = false } = {}) {
+                const list = schedules();
+                const result = layout(list);
+                const returnTravel = list.find(item => item.type === "return");
+                if (!returnTravel) return { error: "No return travel schedule assigned (pass type „Return travel“)." };
+                const beads = [];
+                if (!capOnly) result.passes.filter(pass => pass.type !== "root").forEach(pass => pass.beads.forEach(bead => beads.push(bead.schedule)));
+                const capBeads = result.beads.map(bead => bead.schedule);
+                if (settings.capDirection === "rtl") capBeads.reverse();
+                beads.push(...capBeads);
+                if (!beads.length) return { error: "No beads to chain – load the schedules and assign the pass types first." };
+                return { names: beads.flatMap(name => [name, returnTravel.name]), beads: beads.length, returnTravel: returnTravel.name, result };
+            }
+
+            async function createChainset(capOnly) {
+                const sequence = chainsetSequence({ capOnly });
+                if (sequence.error) { status(sequence.error); return false; }
+                const apps = window.parent.SuiteApps;
+                if (!apps) { status("The Chainset Editor is not available."); return false; }
+                apps.open("chainset");
+                let editor = null;
+                for (let attempt = 0; attempt < 60 && !editor; attempt++) {
+                    try { editor = apps.window("chainset")?.ChainsetEditor || null; } catch (error) { editor = null; }
+                    if (!editor) await new Promise(resolve => setTimeout(resolve, 100));
+                }
+                if (!editor) { status("The Chainset Editor could not be started."); return false; }
+                const note = `Weld Cross-Section: ${sequence.beads} bead(s)${capOnly ? " (cap only)" : ""}, T = ${round(sequence.result.T)} mm, ${currentBevel().name}`;
+                const done = editor.setSequence(sequence.names, { note });
+                status(done ? `Chainset with ${sequence.beads} bead(s) and ${sequence.beads} return travel(s) created.` : "Chainset not created.");
+                return done;
+            }
+
             // ---- SVG download -------------------------------------------------------------------
             function downloadSvg() {
                 if (!lastResult) return;
@@ -710,9 +749,11 @@
                 render();
             };
             $("xsDownloadBtn").onclick = downloadSvg;
+            $("xsChainsetBtn").onclick = () => createChainset(false);
+            $("xsCapChainsetBtn").onclick = () => createChainset(true);
             window.addEventListener("suite-show", () => render());
 
             // For tests and debugging
-            window.CrossSection = { settings, geometry, layout, parseDxf, schedules, render, PASS_TYPES, wireArea, shrinkTarget };
+            window.CrossSection = { settings, geometry, layout, parseDxf, schedules, render, PASS_TYPES, wireArea, shrinkTarget, chainsetSequence, createChainset };
             render();
         })();

@@ -123,5 +123,51 @@ module.exports = [
             t.check("imported bevel selected and stored", (await frame.textContent("#xsStatus")).includes("imported")
                 && await frame.evaluate(() => JSON.parse(localStorage.getItem("crossSectionBevels")).length) === 1);
         }
+    },
+    {
+        name: "create a chainset from the layout with a return travel after every bead",
+        async run(t) {
+            const ret = "Schedule_editor/data/cainset/0009-Ruecklauf_Rev1.xml";
+            const hasReturn = fs.existsSync(t.file(ret));
+            const { page, frame: editor } = await t.openApp("editor");
+            const files = fs.readdirSync(t.file(DIR)).filter(name => name.endsWith(".xml")).map(name => t.file(DIR + name));
+            await editor.setInputFiles("#fileInput", hasReturn ? [...files, t.file(ret)] : files);
+            await page.waitForTimeout(500);
+            await page.click("#suite-bar [data-route=crosssection]");
+            const xs = await waitForAppFrame(page, "crosssection");
+            const returnName = hasReturn ? "0009-Ruecklauf_Rev1.xml" : "0409-Cap-LOW _W.xml";
+            if (hasReturn) {
+                t.check("return program detected (reverse_travel)", await xs.evaluate(() => CrossSection.schedules().find(item => item.name.startsWith("0009")).type) === "return");
+            } else {
+                await xs.selectOption(`select[aria-label='Pass type of ${returnName}']`, "return");
+            }
+            // ohne Rueckfahrt: Fehlermeldung
+            await xs.selectOption(`select[aria-label='Pass type of ${returnName}']`, "other");
+            t.check("no return travel: error", (await xs.evaluate(() => CrossSection.chainsetSequence())).error.includes("No return travel"));
+            await xs.selectOption(`select[aria-label='Pass type of ${returnName}']`, "return");
+
+            const expected = await xs.evaluate(() => {
+                const r = CrossSection.layout();
+                return { beads: r.passes.filter(pass => pass.type !== "root").flatMap(pass => pass.beads.map(bead => bead.schedule)).concat(r.beads.map(bead => bead.schedule)), cap: r.beads.length };
+            });
+            await xs.click("#xsChainsetBtn");
+            const cs = await waitForAppFrame(page, "chainset");
+            await cs.waitForFunction(() => ChainsetEditor.state.entries.length > 0);
+            const entries = await cs.evaluate(() => ChainsetEditor.state.entries.map(entry => entry.fileName));
+            t.check("bead / return alternating, also after the last bead", entries.length === 2 * expected.beads.length
+                && entries.every((name, i) => (i % 2 ? name === returnName : name === expected.beads[i / 2])), JSON.stringify(entries.slice(0, 8)));
+            t.check("first bead hot pass 1, no hand root", entries[0].startsWith("0402") && !entries.includes("manual"));
+            t.check("return tiles blue", hasReturn ? await cs.locator(".cs-tile.is-reverse").count() === expected.beads.length : true);
+            t.check("note from the cross-section", (await cs.evaluate(() => ChainsetEditor.state.note)).startsWith("Weld Cross-Section:"));
+
+            // nur Decklage (ersetzt nach Rueckfrage)
+            page.on("dialog", dialog => dialog.accept());
+            await page.click("#suite-bar [data-route=crosssection]");
+            await xs.click("#xsCapChainsetBtn");
+            await cs.waitForFunction(count => ChainsetEditor.state.entries.length === count, 2 * expected.cap);
+            const capEntries = await cs.evaluate(() => ChainsetEditor.state.entries.map(entry => entry.fileName));
+            t.check("cap chainset: cap beads with return travels", capEntries.length === 2 * expected.cap
+                && capEntries.every((name, i) => (i % 2 ? name === returnName : name.startsWith("0408"))), JSON.stringify(capEntries));
+        }
     }
 ];

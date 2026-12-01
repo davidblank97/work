@@ -237,6 +237,11 @@ Zeigt die Fuge und den Lagenaufbau im Querschnitt. Die Lagengroessen kommen aus 
   - Anzahl = (Breite − Raupenbreite) / Versatz + 1.
   - **Richtung („Cap direction“):** Die Decklage wird von einer Seite aufgebaut, links → rechts (Standard) oder rechts → links. Jede Raupe liegt teilweise auf der vorigen.
 - **Zuordnung:** Die Lagentypen werden aus dem Dateinamen erkannt (Hotpass1, Hotpass2, Fill, Comp, Cap) und lassen sich je Schedule aendern („Not used“ blendet eines aus).
+- **Chainset erstellen:**
+  - `Create chainset` erzeugt aus dem Lagenaufbau ein Chainset: alle Raupen von Hot Pass 1 bis zur Decklage in Schweissreihenfolge (Lage fuer Lage, Raupe fuer Raupe, die Decklage in der eingestellten Richtung). Nach **jeder** Raupe, auch der letzten, steht das Rueckfahr-Programm. Die Handwurzel ist kein Schedule und kommt nicht vor.
+  - `Create cap chainset` erzeugt ein Chainset nur mit den Decklagenraupen, ebenfalls mit Rueckfahrt nach jeder Raupe.
+  - **Rueckfahr-Programm:** Schedule mit dem Lagentyp „Return travel“. Er wird automatisch erkannt, wenn alle Segmente `reverse_travel` = 1 haben (z. B. `0009-Ruecklauf_Rev1.xml`) oder der Name „Rueck…“/„Return“ enthaelt; sonst in der Liste auswaehlen. Ohne Rueckfahr-Programm erscheint eine Meldung.
+  - Das Chainset oeffnet sich im **Chainset Editor** (vorhandene Eintraege werden nach Rueckfrage ersetzt). Dort Namen eintragen, pruefen und mit `Save chainset…` speichern.
 - **Ausgabe:**
   - Tabelle mit Anzahl, Flaeche je Lage, Gesamtflaeche und Hoehe je Lagentyp.
   - Tooltip je Lage.

@@ -464,7 +464,20 @@
             window.addEventListener("suite-show", render);
             window.addEventListener("storage", event => { if (event.key === PATH_KEY) renderSettings(); });
 
+            // New chainset from a list of schedule file names (used by the Weld Cross-Section app).
+            function setSequence(fileNames, { note = "" } = {}) {
+                if (state.entries.length && !window.confirm("Replace the current chainset?")) return false;
+                Object.assign(state, {
+                    name: "", configVersion: "1.4.0.0", note, autorun: true, loopto: 0, loopcount: 0,
+                    entries: fileNames.map(fileName => ({ fileName, path: null, enabled: true }))
+                });
+                selected = -1;
+                render();
+                status(`Chainset created from the weld cross-section: ${fileNames.length} entries.`);
+                return true;
+            }
+
             // For tests and debugging
-            window.ChainsetEditor = { state, buildChainsetXml, loadChainset, render };
+            window.ChainsetEditor = { state, buildChainsetXml, loadChainset, render, setSequence };
             render();
         })();

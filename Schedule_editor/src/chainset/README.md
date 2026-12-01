@@ -11,4 +11,5 @@ Chains the schedules loaded in the Schedule Editor into a Liburdi chainset (`Cha
 - **Save warnings:** empty, loopto outside, not loaded entries, schedules not downloaded in the editor, different track diameters.
 - **Material:** user folder `data/cainset/` (CHAINSET.XDR, return program).
 - **Open:** the path format of real machine chainsets is not confirmed yet (the sample is empty); adjust the default once a filled example is available.
-- **Tests:** `tests/chainset.test.js`.
+- **`setSequence(fileNames, { note })`:** new chainset from a list of schedule names (used by the Weld Cross-Section „Create chainset“); asks before replacing existing entries.
+- **Tests:** `tests/chainset.test.js`, `tests/crosssection.test.js` (create chainset).
