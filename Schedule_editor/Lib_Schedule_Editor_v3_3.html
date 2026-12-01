@@ -600,9 +600,15 @@
                 "reverse": "Rückfahrt",
                 "disabled": "deaktiviert",
                 "not loaded": "nicht geladen",
+                "▶◀ mixed": "▶◀ gemischt",
+                "◀ reverse (reverse_travel)": "◀ Rückfahrt (reverse_travel)",
+                "no arc": "ohne Lichtbogen",
+                "pri_amp and bkg_amp are 0: travel only": "pri_amp und bkg_amp sind 0: nur Fahrt",
+                "Some segments travel in the opposite direction (reverse_travel)": "Einige Segmente fahren in die Gegenrichtung (reverse_travel)",
+                "Return travel: reverse_travel = 1 in all segments": "Rückfahrt: reverse_travel = 1 in allen Segmenten",
+                "Forward travel": "Vorwärtsfahrt",
                 "Direction unknown: the schedule is not loaded": "Richtung unbekannt: das Schedule ist nicht geladen",
                 "unsaved": "ungespeichert",
-                "Switch the travel direction of this schedule (sets travel_direction in the Schedule Editor)": "Fahrtrichtung dieses Schedules umschalten (setzt travel_direction im Schedule Editor)",
                 "Changed in the Schedule Editor and not downloaded yet – save it there with Batch Save": "Im Schedule Editor geändert und noch nicht heruntergeladen – dort mit Batch-Speichern speichern",
                 "This schedule is not loaded in the Schedule Editor; the entry is kept unchanged": "Dieses Schedule ist im Schedule Editor nicht geladen; der Eintrag bleibt unverändert",
                 "Autorun (next schedule starts automatically)": "Autorun (nächstes Schedule startet automatisch)",
@@ -873,11 +879,9 @@
                 // Chainset Editor
                 [/Total weld time (.+?)( \(incl\. (\d+) × loop\))?/, (match, time, loop, count) => `Gesamte Schweißzeit ${time}${loop ? ` (inkl. ${count} × Schleife)` : ""}`],
                 [/(\d+) schedule\(s\)/, "$1 Schedule(s)"],
+                [/(.+) · no arc/, "$1 · ohne Lichtbogen"],
                 [/Enable (.+)/, "$1 aktivieren"],
                 [/× (\d+) \(loop to (\d+)\)/, "× $1 (Schleife zu $2)"],
-                [/(.+): (reverse|forward) \(travel_direction (-?\d+); undo in the Schedule Editor with Ctrl\+Z\)\./, "$1: $2 (travel_direction $3; rückgängig im Schedule Editor mit Strg+Z)."],
-                [/(.+): no travel_direction field in the schedule\./, "$1: kein Feld travel_direction im Schedule."],
-                [/travel_direction of (.+) set to (-?\d+) \((reverse|forward)\)\./, "travel_direction von $1 auf $2 gesetzt ($3)."],
                 [/Chainset (.+) saved \((\d+) schedule\(s\)\)\./, "Chainset $1 gespeichert ($2 Schedule(s))."],
                 [/Chainset (.+) loaded: (\d+) schedule\(s\)(, (\d+) not loaded in the Schedule Editor)?\./, (match, name, count, missing, missingCount) => `Chainset ${name} geladen: ${count} Schedule(s)${missing ? `, ${missingCount} im Schedule Editor nicht geladen` : ""}.`],
                 [/Chainset not loaded: (.*)/, "Chainset nicht geladen: $1"],
@@ -8254,11 +8258,12 @@
             return { key: mm.toFixed(1), label: mm.toFixed(DISPLAY_DECIMALS) };
         }
 
-        // Kontrolle: alle geladenen Schedules muessen denselben Track diameter haben. Referenz ist der haeufigste Wert;
-        // liefert null, wenn alle gleich sind.
+        // Kontrolle: alle geladenen Schedules mit outer_diameter muessen denselben Track diameter haben. Referenz ist
+        // der haeufigste Wert; liefert null, wenn alle gleich sind.
         function trackDiameterMismatch(files = loadedFiles) {
-            if (files.length < 2) return null;
-            const entries = files.map(file => ({ file, ...trackDiameterOf(file) }));
+            // Schedules without outer_diameter (e.g. a travel-only return program with 0) are not compared.
+            const entries = files.map(file => ({ file, ...trackDiameterOf(file) })).filter(entry => entry.key !== "–");
+            if (entries.length < 2) return null;
             const counts = new Map();
             entries.forEach(entry => counts.set(entry.key, (counts.get(entry.key) || 0) + 1));
             if (counts.size < 2) return null;
@@ -8946,14 +8951,17 @@
                 const singleSegmentTravel = segments.length === 1 && diameter !== null && primaryTravel !== null
                     ? diameter * Math.PI / primaryTravel * 60
                     : null;
+                const lengthTravel = hasLength && averageTravelMmPerMinute > 0 ? lengthIn * 25.4 / averageTravelMmPerMinute * 60 : null;
+                // One segment: one turn of the layer diameter; without layer_diameter (e.g. travel-only return program)
+                // the segment length is used.
                 const weldTimeSeconds = !enabled
                     ? null
                     : segments.length === 1
-                        ? singleSegmentTravel
-                        : hasLength && averageTravelMmPerMinute > 0
-                            ? lengthIn * 25.4 / averageTravelMmPerMinute * 60
-                            : null;
-                return { lengthIn, angle, enabled, weldTimeSeconds, averageTravelMmPerMinute };
+                        ? singleSegmentTravel ?? lengthTravel
+                        : lengthTravel;
+                // reverse_travel = 1: the segment travels in the opposite direction (return travel)
+                const reverse = segment.querySelector("reverse_travel")?.textContent.trim() === "1";
+                return { lengthIn, angle, enabled, weldTimeSeconds, averageTravelMmPerMinute, reverse };
             });
             const totalDegrees = segmentData.reduce((sum, segment) => sum + segment.angle, 0);
             const totalLengthIn = segmentData.reduce((sum, segment) => sum + segment.lengthIn, 0);
@@ -14875,44 +14883,44 @@ ${globalKeys.length ? `
 
         // Interface for the Chainset Editor app (src/chainset/): it runs in its own iframe and reads the loaded
         // schedules through window.ChainsetApi of this editor window (same origin).
-        // travel_direction (<global>): -1 = reverse (return travel), 0 / 1 = forward.
-        function chainsetTravelDirection(file) {
-            const node = file.sections.global && [...file.sections.global.children].find(child => child.tagName === "travel_direction");
-            const value = node ? Number(node.textContent.trim()) : 0;
-            return Number.isFinite(value) ? value : 0;
+        // Travel direction per segment: reverse_travel = 1 means return travel. The Chainset Editor only shows it;
+        // nothing in the schedule is changed from there.
+        function chainsetDirection(file) {
+            const data = segmentWeldData(file).segmentData.filter(segment => segment.enabled);
+            const parts = data.map(segment => ({ reverse: segment.reverse, seconds: segment.weldTimeSeconds, lengthIn: segment.lengthIn }));
+            const reverseCount = parts.filter(part => part.reverse).length;
+            const direction = !parts.length || reverseCount === 0 ? "forward" : reverseCount === parts.length ? "reverse" : "mixed";
+            return { direction, parts };
+        }
+
+        // No arc: all enabled segments with pri_amp and bkg_amp 0 (travel only).
+        function chainsetHasArc(file) {
+            return file.sections.segments.some(segment => {
+                const read = name => Number(segment.querySelector(name)?.textContent.trim() || 0);
+                return segment.querySelector("enable")?.textContent.trim() !== "0" && (read("pri_amp") > 0 || read("bkg_amp") > 0);
+            });
         }
 
         window.ChainsetApi = {
             list() {
                 const mismatch = trackDiameterMismatch();
-                return loadedFiles.map(file => ({
-                    id: file.id,
-                    name: file.name,
-                    label: fileShortLabel(file),
-                    key: fileTargetKey(file),
-                    travelDirection: chainsetTravelDirection(file),
-                    weldTimeSeconds: estimateWeldTimeSeconds(file),
-                    segments: file.sections.segments.length,
-                    unsaved: isFileDirty(file) || needsDownload(file),
-                    trackDiameter: trackDiameterOf(file).label,
-                    trackDeviates: Boolean(mismatch?.deviating.some(entry => entry.file === file))
-                }));
-            },
-            // Sets <global><travel_direction> (undo and change log in the editor). Returns false if the field is missing.
-            setTravelDirection(id, value) {
-                const file = loadedFiles.find(item => item.id === id);
-                const node = file?.sections.global && [...file.sections.global.children].find(child => child.tagName === "travel_direction");
-                if (!node) return false;
-                const text = String(value);
-                if (node.textContent.trim() === text) return true;
-                recordHistoryAction("Travel direction", () => {
-                    const oldValue = node.textContent;
-                    node.textContent = text;
-                    updateChangeLogEntry({ fileIndex: loadedFiles.indexOf(file), fileName: file.name, sectionName: "global", key: "travel_direction", segmentIndex: "", oldValue, newValue: text });
+                return loadedFiles.map(file => {
+                    const { direction, parts } = chainsetDirection(file);
+                    return {
+                        id: file.id,
+                        name: file.name,
+                        label: fileShortLabel(file),
+                        key: fileTargetKey(file),
+                        direction,
+                        parts,
+                        arc: chainsetHasArc(file),
+                        weldTimeSeconds: estimateWeldTimeSeconds(file),
+                        segments: file.sections.segments.length,
+                        unsaved: isFileDirty(file) || needsDownload(file),
+                        trackDiameter: trackDiameterOf(file).label,
+                        trackDeviates: Boolean(mismatch?.deviating.some(entry => entry.file === file))
+                    };
                 });
-                updateUI();
-                document.getElementById("status").textContent = `travel_direction of ${file.name} set to ${text} (${value === -1 ? "reverse" : "forward"}).`;
-                return true;
             },
             trackDiameterMismatch() {
                 const mismatch = trackDiameterMismatch();
@@ -18501,6 +18509,11 @@ input, select, textarea { font: inherit; }
         .cs-tile rect { stroke-width: 1.5; }
         .cs-tile.is-forward rect { fill: var(--accent-soft); stroke: var(--accent); }
         .cs-tile.is-reverse rect { fill: var(--reverse-soft); stroke: var(--reverse); }
+        .cs-tile.is-mixed > rect { fill: rgba(167, 154, 144, 0.10); stroke: var(--reverse); stroke-dasharray: 10 4; }
+        .cs-tile .cs-part { stroke: none; stroke-dasharray: none; }
+        .cs-tile .cs-part.is-forward { fill: var(--accent); }
+        .cs-tile .cs-part.is-reverse { fill: var(--reverse); }
+        .cs-tile.is-mixed .cs-tile-dir { fill: var(--reverse); }
         .cs-tile.is-disabled rect { fill: none; stroke: var(--text-muted); stroke-dasharray: 4 3; }
         .cs-tile.is-missing rect { fill: rgba(167, 154, 144, 0.12); stroke: var(--text-muted); }
         .cs-tile.is-selected rect { stroke-width: 3; }
@@ -18520,6 +18533,7 @@ input, select, textarea { font: inherit; }
         .cs-swatch { display: inline-block; width: 18px; height: 10px; border-radius: 3px; border: 1.5px solid; }
         .cs-swatch.is-forward { border-color: var(--accent); background: var(--accent-soft); }
         .cs-swatch.is-reverse { border-color: var(--reverse); background: var(--reverse-soft); }
+        .cs-swatch.is-mixed { border-color: var(--reverse); border-style: dashed; background: linear-gradient(90deg, var(--accent-soft) 50%, var(--reverse-soft) 50%); }
         .cs-swatch.is-disabled { border-color: var(--text-muted); border-style: dashed; }
         .cs-swatch.is-missing { border-color: var(--text-muted); background: rgba(167, 154, 144, 0.12); }
 
@@ -18561,7 +18575,8 @@ input, select, textarea { font: inherit; }
 
         .cs-dir.is-forward { color: var(--accent); border-color: var(--accent); }
         .cs-dir.is-reverse { color: var(--reverse); border-color: var(--reverse); background: var(--reverse-soft); }
-        .cs-dir:disabled { cursor: default; opacity: 0.6; }
+        .cs-dir { cursor: default; }
+        .cs-dir.is-mixed { color: var(--reverse); border-color: var(--reverse); border-style: dashed; }
 
         .cs-icon-btn {
             width: 26px;
@@ -18613,7 +18628,8 @@ input, select, textarea { font: inherit; }
             <div id="csFlow" class="cs-flow"></div>
             <div class="cs-legend">
                 <span><i class="cs-swatch is-forward"></i>▶ forward</span>
-                <span><i class="cs-swatch is-reverse"></i>◀ reverse</span>
+                <span><i class="cs-swatch is-reverse"></i>◀ reverse (reverse_travel)</span>
+                <span><i class="cs-swatch is-mixed"></i>▶◀ mixed</span>
                 <span><i class="cs-swatch is-disabled"></i>disabled</span>
                 <span><i class="cs-swatch is-missing"></i>not loaded</span>
             </div>
@@ -18670,7 +18686,8 @@ input, select, textarea { font: inherit; }
     <script>
         // Chainset Editor: chains the schedules loaded in the Schedule Editor into a Liburdi chainset
         // (CHAINSET.XDR 1.5.0.0). The schedules come from window.ChainsetApi of the editor iframe (same origin),
-        // see src/editor/js/14-chainset-api.js. travel_direction -1 = reverse (return travel), otherwise forward.
+        // see src/editor/js/14-chainset-api.js. Direction per segment (reverse_travel = 1 = return travel); the
+        // Chainset Editor only shows it and never changes a schedule.
         (() => {
             const AUTHOR_KEY = "chainsetEditorAuthor";
             const PATH_KEY = "chainsetEditorPathFormat";
@@ -18712,7 +18729,7 @@ input, select, textarea { font: inherit; }
                 if (minutes) return `${minutes} min ${rest} s`;
                 return `${rest} s`;
             }
-            const isReverse = schedule => schedule && schedule.travelDirection === -1;
+            const DIRECTION_TEXT = { forward: "▶ forward", reverse: "◀ reverse", mixed: "▶◀ mixed" };
 
             // ---- Editing -----------------------------------------------------------------------
             function addEntry(schedule) {
@@ -18737,14 +18754,6 @@ input, select, textarea { font: inherit; }
                 selected = -1;
                 render();
             }
-            function toggleDirection(schedule) {
-                const api = editorApi();
-                if (!api || !schedule) return;
-                const next = isReverse(schedule) ? 0 : -1;
-                if (!api.setTravelDirection(schedule.id, next)) status(`${schedule.name}: no travel_direction field in the schedule.`);
-                else status(`${schedule.name}: ${next === -1 ? "reverse" : "forward"} (travel_direction ${next}; undo in the Schedule Editor with Ctrl+Z).`);
-                render();
-            }
 
             // ---- Rendering ---------------------------------------------------------------------
             function render() {
@@ -18765,12 +18774,13 @@ input, select, textarea { font: inherit; }
                 return element;
             }
 
-            function directionButton(schedule) {
+            // Richtung nur anzeigen (reverse_travel der Segmente); wird hier nie geaendert.
+            function directionTag(schedule) {
                 if (!schedule) return tag("–", "is-missing", "Direction unknown: the schedule is not loaded");
-                const reverse = isReverse(schedule);
-                const element = button(reverse ? "◀ reverse" : "▶ forward", `cs-dir ${reverse ? "is-reverse" : "is-forward"}`,
-                    "Switch the travel direction of this schedule (sets travel_direction in the Schedule Editor)", () => toggleDirection(schedule));
-                return element;
+                const title = schedule.direction === "mixed"
+                    ? "Some segments travel in the opposite direction (reverse_travel)"
+                    : schedule.direction === "reverse" ? "Return travel: reverse_travel = 1 in all segments" : "Forward travel";
+                return tag(DIRECTION_TEXT[schedule.direction], `cs-dir is-${schedule.direction}`, title);
             }
 
             function renderSource(list) {
@@ -18798,8 +18808,9 @@ input, select, textarea { font: inherit; }
                     time.textContent = formatDuration(schedule.weldTimeSeconds);
                     row.append(name);
                     if (schedule.unsaved) row.append(tag("unsaved", "is-warning", "Changed in the Schedule Editor and not downloaded yet – save it there with Batch Save"));
+                    if (!schedule.arc) row.append(tag("no arc", "is-missing", "pri_amp and bkg_amp are 0: travel only"));
                     if (schedule.trackDeviates) row.append(tag("Ø", "is-warning", `Track diameter ${schedule.trackDiameter} differs from the other schedules`));
-                    row.append(directionButton(schedule), time, button("+", "cs-icon-btn", "Append to the chainset", () => addEntry(schedule)));
+                    row.append(directionTag(schedule), time, button("+", "cs-icon-btn", "Append to the chainset", () => addEntry(schedule)));
                     box.appendChild(row);
                 });
             }
@@ -18858,7 +18869,8 @@ input, select, textarea { font: inherit; }
                     time.textContent = schedule ? formatDuration(schedule.weldTimeSeconds) : "–";
                     row.append(handle, number, enabled, name);
                     if (!schedule) row.append(tag("not loaded", "is-missing", "This schedule is not loaded in the Schedule Editor; the entry is kept unchanged"));
-                    row.append(directionButton(schedule), time,
+                    if (schedule && !schedule.arc) row.append(tag("no arc", "is-missing", "pri_amp and bkg_amp are 0: travel only"));
+                    row.append(directionTag(schedule), time,
                         button("↑", "cs-icon-btn", "Move up", () => moveEntry(index, index - 1)),
                         button("↓", "cs-icon-btn", "Move down", () => moveEntry(index, index + 1)),
                         button("×", "cs-icon-btn", "Remove from the chainset", () => removeEntry(index)));
@@ -18887,7 +18899,7 @@ input, select, textarea { font: inherit; }
                 const box = $("csFlow");
                 const items = state.entries.map((entry, index) => {
                     const schedule = findSchedule(list, entry.fileName);
-                    const kind = !schedule ? "is-missing" : !entry.enabled ? "is-disabled" : isReverse(schedule) ? "is-reverse" : "is-forward";
+                    const kind = !schedule ? "is-missing" : !entry.enabled ? "is-disabled" : `is-${schedule.direction}`;
                     return { entry, index, schedule, kind, seconds: schedule && entry.enabled ? schedule.weldTimeSeconds : null };
                 });
                 const counted = items.filter(item => Number.isFinite(item.seconds));
@@ -18915,13 +18927,14 @@ input, select, textarea { font: inherit; }
                 };
                 const width = 1000;
                 const gap = 26;
-                const minWidth = 70;
+                const minWidth = 120;
                 const tileY = 14;
                 const tileHeight = 54;
                 const loop = state.loopcount > 0;
                 const height = tileY + tileHeight + (loop ? 46 : 12);
                 const average = counted.length ? counted.reduce((sum, item) => sum + item.seconds, 0) / counted.length : 1;
-                const weights = items.map(item => Number.isFinite(item.seconds) ? item.seconds : average || 1);
+                // Breite nach der Wurzel der Schweisszeit: lange Schedules dominieren nicht, kurze bleiben lesbar
+                const weights = items.map(item => Math.sqrt(Number.isFinite(item.seconds) ? item.seconds : average || 1));
                 const free = Math.max(0, width - gap * (items.length - 1) - minWidth * items.length);
                 const weightSum = weights.reduce((sum, value) => sum + value, 0) || 1;
                 let x = 0;
@@ -18948,15 +18961,29 @@ input, select, textarea { font: inherit; }
                     const { x: tileX, width: tileWidth } = boxes[index];
                     const group = make("g", { class: `cs-tile ${item.kind}${index === selected ? " is-selected" : ""}`, "data-index": index }, svg);
                     make("rect", { x: tileX, y: tileY, width: tileWidth, height: tileHeight, rx: 7 }, group);
-                    const arrow = item.kind === "is-reverse" ? "◀" : item.kind === "is-missing" ? "?" : "▶";
+                    // Gemischt: Streifen je Segment in dessen Richtung (Breite nach Schweisszeit bzw. Laenge)
+                    if (item.kind === "is-mixed") {
+                        const parts = item.schedule.parts;
+                        const size = part => Number.isFinite(part.seconds) ? part.seconds : part.lengthIn || 1;
+                        const sum = parts.reduce((total, part) => total + size(part), 0) || 1;
+                        let partX = tileX + 2;
+                        parts.forEach(part => {
+                            const partWidth = (tileWidth - 4) * size(part) / sum;
+                            make("rect", { x: partX, y: tileY + tileHeight - 9, width: Math.max(1, partWidth - 1), height: 6, rx: 2,
+                                class: part.reverse ? "cs-part is-reverse" : "cs-part is-forward" }, group);
+                            partX += partWidth;
+                        });
+                    }
+                    const arrow = { "is-reverse": "◀", "is-mixed": "▶◀", "is-missing": "?" }[item.kind] || "▶";
                     make("text", { x: tileX + 8, y: tileY + 20, class: "cs-tile-dir" }, group, `${index} ${arrow}`);
                     const label = item.schedule ? item.schedule.label : item.entry.fileName;
-                    const maxChars = Math.max(3, Math.floor((tileWidth - 46) / 7));
-                    make("text", { x: tileX + 40, y: tileY + 20, class: "cs-tile-name" }, group, label.length > maxChars ? `${label.slice(0, maxChars - 1)}…` : label);
+                    const maxChars = Math.max(4, Math.floor((tileWidth - 50) / 7.5));
+                    make("text", { x: tileX + (item.kind === "is-mixed" ? 50 : 40), y: tileY + 20, class: "cs-tile-name" }, group, label.length > maxChars ? `${label.slice(0, maxChars - 1)}…` : label);
                     make("text", { x: tileX + 8, y: tileY + 40, class: "cs-tile-time" }, group,
-                        item.kind === "is-missing" ? "not loaded" : item.kind === "is-disabled" ? "disabled" : formatDuration(item.seconds));
+                        item.kind === "is-missing" ? "not loaded" : item.kind === "is-disabled" ? "disabled"
+                            : `${formatDuration(item.seconds)}${item.schedule.arc ? "" : " · no arc"}`);
                     make("title", {}, group, [item.entry.fileName,
-                        item.kind === "is-reverse" ? "reverse (travel_direction -1)" : item.kind === "is-missing" ? "not loaded" : item.kind === "is-disabled" ? "disabled" : "forward",
+                        item.kind === "is-missing" ? "not loaded" : item.kind === "is-disabled" ? "disabled" : DIRECTION_TEXT[item.schedule.direction],
                         item.schedule ? `${formatDuration(item.schedule.weldTimeSeconds)} · ${item.schedule.segments} segment(s)` : item.entry.path || ""].filter(Boolean).join("\n"));
                     group.addEventListener("click", () => { selected = index; render(); });
                 });

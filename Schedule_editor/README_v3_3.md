@@ -173,9 +173,10 @@ Reiht die im Schedule Editor geladenen Schedules zu einem **Chainset** aneinande
   - Reihenfolge per Ziehen am Griff `⠿` oder mit ↑/↓, Entfernen mit ×.
   - Die Checkbox schaltet `isEnabled`.
   - Ein Schedule darf mehrmals vorkommen.
-- **Fahrtrichtung:** Ein Rueckfahr-Schedule hat `travel_direction` = −1 (Bereich `Global`). Es erscheint **blau mit ◀**, normale Schedules orange mit ▶.
-  - Der Schalter „▶ forward / ◀ reverse“ setzt `travel_direction` direkt im Schedule Editor (−1 bzw. 0).
-  - Die Aenderung steht dort im Aenderungsprotokoll und laesst sich mit Strg+Z zuruecknehmen; danach das Schedule mit Batch Save speichern.
+- **Fahrtrichtung (nur Anzeige):** Die Richtung kommt aus `reverse_travel` der Segmente (1 = Rueckfahrt). Der Chainset Editor aendert die Schedules nie.
+  - Rueckfahr-Schedules (alle Segmente `reverse_travel` = 1) erscheinen **blau mit ◀**, normale orange mit ▶.
+  - Schedules mit Segmenten in beiden Richtungen sind „gemischt“ (▶◀) und zeigen je Segment einen farbigen Streifen.
+  - Programme ohne Strom (`pri_amp`/`bkg_amp` 0, z. B. das Ruecklaufprogramm) sind mit „no arc“ gekennzeichnet.
 - **Ablauf-Grafik:**
   - Die Schedules erscheinen als Kacheln in Reihenfolge, die Breite entspricht der Schweisszeit.
   - Darstellung: deaktiviert grau gestrichelt, nicht geladen grau mit „?“.
@@ -302,7 +303,7 @@ Aenderungen werden direkt im geladenen XML-DOM gespeichert. Die urspruengliche D
 
 **Laufring:** Neben `outer_diameter` (Bereich `Description`) gibt es ein Auswahlfeld mit den Laufringen (Track) G10 bis G38 (330, 381, 514, 565, 615, 666, 717, 768, 819, 920, 971, 1022 mm, wie im `batch_editor`). Die Auswahl schreibt den Durchmesser in Zoll (mm / 25,4, sechs Nachkommastellen) ins XML. Passt der aktuelle Wert zu einem Laufring (±0,5 mm), ist sie vorausgewaehlt, sonst steht dort `Custom`. Die Aenderung laesst sich rueckgaengig machen, wird wie andere Description-Werte auf markierte Dateien uebertragen und ist bei gesperrtem `outer_diameter` (🔒) deaktiviert.
 
-**Kontrolle Laufring-Durchmesser:** Alle geladenen Schedules muessen denselben `outer_diameter` haben. Weicht eine Datei ab, erscheint oben eine gelbe Warnleiste („Track diameter differs: … in most files; …“), die Datei bekommt in der Dateiliste das Zeichen `Ø`, Batch Save fragt vor dem Download nach (Trotzdem speichern / Abbrechen) und die Programmuebersicht markiert den Wert rot. Referenz ist der Wert, den die meisten Dateien haben.
+**Kontrolle Laufring-Durchmesser:** Alle geladenen Schedules mit `outer_diameter` muessen denselben Wert haben; Programme ohne Durchmesser (0, z. B. ein Ruecklaufprogramm) werden nicht verglichen. Weicht eine Datei ab, erscheint oben eine gelbe Warnleiste („Track diameter differs: … in most files; …“), die Datei bekommt in der Dateiliste das Zeichen `Ø`, Batch Save fragt vor dem Download nach (Trotzdem speichern / Abbrechen) und die Programmuebersicht markiert den Wert rot. Referenz ist der Wert, den die meisten Dateien haben.
 
 Beim Wechsel des Heads werden die Jog-Parameter fuer `NGRT + H-HEAD` (auch `NGRT-Head`) oder `H2-FV-100S` automatisch auf die jeweiligen Standardwerte gesetzt. Andere Head-Namen veraendern diese Parameter nicht.
 

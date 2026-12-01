@@ -74,14 +74,17 @@
                 const singleSegmentTravel = segments.length === 1 && diameter !== null && primaryTravel !== null
                     ? diameter * Math.PI / primaryTravel * 60
                     : null;
+                const lengthTravel = hasLength && averageTravelMmPerMinute > 0 ? lengthIn * 25.4 / averageTravelMmPerMinute * 60 : null;
+                // One segment: one turn of the layer diameter; without layer_diameter (e.g. travel-only return program)
+                // the segment length is used.
                 const weldTimeSeconds = !enabled
                     ? null
                     : segments.length === 1
-                        ? singleSegmentTravel
-                        : hasLength && averageTravelMmPerMinute > 0
-                            ? lengthIn * 25.4 / averageTravelMmPerMinute * 60
-                            : null;
-                return { lengthIn, angle, enabled, weldTimeSeconds, averageTravelMmPerMinute };
+                        ? singleSegmentTravel ?? lengthTravel
+                        : lengthTravel;
+                // reverse_travel = 1: the segment travels in the opposite direction (return travel)
+                const reverse = segment.querySelector("reverse_travel")?.textContent.trim() === "1";
+                return { lengthIn, angle, enabled, weldTimeSeconds, averageTravelMmPerMinute, reverse };
             });
             const totalDegrees = segmentData.reduce((sum, segment) => sum + segment.angle, 0);
             const totalLengthIn = segmentData.reduce((sum, segment) => sum + segment.lengthIn, 0);

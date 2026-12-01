@@ -119,7 +119,6 @@ module.exports = [
                     // Chainset mit Eintraegen, Rueckfahrt und Schleife, damit alle Texte erscheinen
                     const chainset = await require("./lib").waitForAppFrame(page, "chainset");
                     await chainset.click("#csAddAllBtn");
-                    await chainset.locator("#csEntries .cs-row").nth(1).locator(".cs-dir").click();
                     await chainset.locator("#csEntries .cs-row").nth(2).locator("input[type=checkbox]").uncheck();
                     await chainset.fill("#csLoopCount", "2");
                     await chainset.dispatchEvent("#csLoopCount", "change");

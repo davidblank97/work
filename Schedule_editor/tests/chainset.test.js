@@ -31,13 +31,9 @@ module.exports = [
             t.check("reordered", order.join() === "0402-Hotpass1.xml,0404-Fill-OUT.xml,0403-Hotpass2.xml", order.join());
             await cs.locator("#csEntries .cs-row").nth(2).locator("input[type=checkbox]").uncheck();
 
-            // Richtung: 0404 auf Rueckfahrt -> travel_direction -1 im Editor
-            await cs.locator("#csEntries .cs-row").nth(1).locator(".cs-dir").click();
-            const direction = await editor.evaluate(() => [...loadedFiles[2].sections.global.children].find(child => child.tagName === "travel_direction").textContent);
-            t.check("travel_direction -1 written in the editor", direction === "-1", direction);
-            t.check("reverse tile blue with ◀", await cs.locator(".cs-tile.is-reverse").count() === 1
-                && (await cs.textContent(".cs-tile.is-reverse .cs-tile-dir")).includes("◀"));
-            t.check("disabled tile", await cs.locator(".cs-tile.is-disabled").count() === 1 && await cs.locator(".cs-tile.is-forward").count() === 1);
+            // Richtung wird nur angezeigt: kein Schalter, Schedules unveraendert
+            t.check("no direction switch", await cs.locator("button.cs-dir").count() === 0 && await cs.locator("#csEntries .cs-tag.cs-dir.is-forward").count() === 3);
+            t.check("forward tiles and disabled tile", await cs.locator(".cs-tile.is-forward").count() === 2 && await cs.locator(".cs-tile.is-disabled").count() === 1);
 
             // Schleife und manueller Start
             await cs.selectOption("#csLoopTo", "1");
@@ -56,6 +52,7 @@ module.exports = [
             const [download] = await Promise.all([page.waitForEvent("download"), cs.click("#csSaveBtn")]);
             const xml = fs.readFileSync(await download.path(), "utf8");
             t.check("file name", download.suggestedFilename() === "0002-Test.xml", download.suggestedFilename());
+            t.check("editor schedules unchanged", await editor.evaluate(() => loadedFiles.every(file => !isFileDirty(file))));
             t.check("schedules in order with isEnabled and path", xml.includes('\t\t<schedule isEnabled="true">04_HIC_PK_764_CS_NGRT\\0402-Hotpass1.xml</schedule>\n\t\t<schedule isEnabled="true">04_HIC_PK_764_CS_NGRT\\0404-Fill-OUT.xml</schedule>\n\t\t<schedule isEnabled="false">04_HIC_PK_764_CS_NGRT\\0403-Hotpass2.xml</schedule>'), xml);
             t.check("desc", xml.includes("<autorun>false</autorun>") && xml.includes("<loopto>1</loopto>") && xml.includes("<loopcount>2</loopcount>"), xml);
             t.check("metadata", /<author>Tester<\/author>/.test(xml) && /<date>\d{4}\/\d{2}\/\d{2} \d{2}:\d{2}:\d{2}<\/date>/.test(xml) && xml.includes("<config_version>1.4.0.0</config_version>"), xml);
@@ -75,11 +72,44 @@ module.exports = [
             const again = await cs.evaluate(() => ChainsetEditor.buildChainsetXml(new Date(2026, 0, 2, 3, 4, 5)));
             t.check("missing entry written back unchanged", again.includes("OTHER\\9999-Missing.xml") && again.includes("<date>2026/01/02 03:04:05</date>"), again);
 
-            // Undo im Editor stellt die Richtung zurueck
-            await page.click("#suite-bar [data-route=editor]");
-            await editor.click("#returnBtn");
-            const undone = await editor.evaluate(() => [...loadedFiles[2].sections.global.children].find(child => child.tagName === "travel_direction").textContent);
-            t.check("undo in the editor restores travel_direction", undone === "0", undone);
+        }
+    },
+    {
+        name: "return program (reverse_travel) shown in blue, mixed schedule, no change to the schedules",
+        async run(t) {
+            const ret = "Schedule_editor/data/cainset/0009-Ruecklauf_Rev1.xml";
+            if (!fs.existsSync(t.file(ret))) { t.check("return program missing (skipped)", true); return; }
+            const { page, frame: editor } = await t.openApp("editor");
+            await editor.setInputFiles("#fileInput", [t.file(DIR + "0402-Hotpass1.xml"), t.file(ret), t.file("Schedule_editor/data/samples/Test 2 Segmente.xml")]);
+            await page.waitForTimeout(400);
+            const before = await editor.evaluate(() => loadedFiles.map(file => new XMLSerializer().serializeToString(file.xml)).join("|"));
+            // outer_diameter 0 des Ruecklaufs zaehlt nicht als Abweichung (nur 0402 und Ruecklauf vergleichen)
+            t.check("return program without outer_diameter is not a track diameter mismatch",
+                await editor.evaluate(() => trackDiameterMismatch(loadedFiles.filter(file => !file.name.startsWith("Test 2"))) === null));
+            // zweites Segment der Testdatei faehrt zurueck -> gemischt
+            await editor.evaluate(() => {
+                const file = loadedFiles.find(item => item.name.startsWith("Test 2"));
+                [...file.sections.segments[1].children].find(child => child.tagName === "reverse_travel").textContent = "1";
+                updateUI();
+            });
+            await page.click("#suite-bar [data-route=chainset]");
+            const cs = await waitForAppFrame(page, "chainset");
+            await cs.click("#csAddAllBtn");
+            t.check("return program: reverse tile ◀ and blue tag", await cs.locator(".cs-tile.is-reverse").count() === 1
+                && (await cs.textContent(".cs-tile.is-reverse .cs-tile-dir")).includes("◀")
+                && await cs.locator("#csEntries .cs-tag.cs-dir.is-reverse").count() === 1);
+            t.check("return program: no arc", (await cs.textContent(".cs-tile.is-reverse")).includes("no arc")
+                && await cs.locator("#csEntries .cs-tag", { hasText: "no arc" }).count() === 1);
+            const reverseTime = await cs.textContent(".cs-tile.is-reverse .cs-tile-time");
+            t.check("return program: weld time from the segment length", /\d/.test(reverseTime), reverseTime);
+            t.check("mixed schedule with stripes per segment", await cs.locator(".cs-tile.is-mixed").count() === 1
+                && await cs.locator(".cs-tile.is-mixed .cs-part.is-reverse").count() === 1 && await cs.locator(".cs-tile.is-mixed .cs-part.is-forward").count() === 1);
+            const after = await editor.evaluate(() => {
+                const file = loadedFiles.find(item => item.name.startsWith("Test 2"));
+                [...file.sections.segments[1].children].find(child => child.tagName === "reverse_travel").textContent = "0";
+                return loadedFiles.map(item => new XMLSerializer().serializeToString(item.xml)).join("|");
+            });
+            t.check("chainset editor does not change the schedules", after === before);
         }
     },
     {

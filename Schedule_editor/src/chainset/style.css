@@ -92,6 +92,11 @@
         .cs-tile rect { stroke-width: 1.5; }
         .cs-tile.is-forward rect { fill: var(--accent-soft); stroke: var(--accent); }
         .cs-tile.is-reverse rect { fill: var(--reverse-soft); stroke: var(--reverse); }
+        .cs-tile.is-mixed > rect { fill: rgba(167, 154, 144, 0.10); stroke: var(--reverse); stroke-dasharray: 10 4; }
+        .cs-tile .cs-part { stroke: none; stroke-dasharray: none; }
+        .cs-tile .cs-part.is-forward { fill: var(--accent); }
+        .cs-tile .cs-part.is-reverse { fill: var(--reverse); }
+        .cs-tile.is-mixed .cs-tile-dir { fill: var(--reverse); }
         .cs-tile.is-disabled rect { fill: none; stroke: var(--text-muted); stroke-dasharray: 4 3; }
         .cs-tile.is-missing rect { fill: rgba(167, 154, 144, 0.12); stroke: var(--text-muted); }
         .cs-tile.is-selected rect { stroke-width: 3; }
@@ -111,6 +116,7 @@
         .cs-swatch { display: inline-block; width: 18px; height: 10px; border-radius: 3px; border: 1.5px solid; }
         .cs-swatch.is-forward { border-color: var(--accent); background: var(--accent-soft); }
         .cs-swatch.is-reverse { border-color: var(--reverse); background: var(--reverse-soft); }
+        .cs-swatch.is-mixed { border-color: var(--reverse); border-style: dashed; background: linear-gradient(90deg, var(--accent-soft) 50%, var(--reverse-soft) 50%); }
         .cs-swatch.is-disabled { border-color: var(--text-muted); border-style: dashed; }
         .cs-swatch.is-missing { border-color: var(--text-muted); background: rgba(167, 154, 144, 0.12); }
 
@@ -152,7 +158,8 @@
 
         .cs-dir.is-forward { color: var(--accent); border-color: var(--accent); }
         .cs-dir.is-reverse { color: var(--reverse); border-color: var(--reverse); background: var(--reverse-soft); }
-        .cs-dir:disabled { cursor: default; opacity: 0.6; }
+        .cs-dir { cursor: default; }
+        .cs-dir.is-mixed { color: var(--reverse); border-color: var(--reverse); border-style: dashed; }
 
         .cs-icon-btn {
             width: 26px;

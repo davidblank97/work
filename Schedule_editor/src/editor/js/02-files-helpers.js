@@ -450,11 +450,12 @@
             return { key: mm.toFixed(1), label: mm.toFixed(DISPLAY_DECIMALS) };
         }
 
-        // Kontrolle: alle geladenen Schedules muessen denselben Track diameter haben. Referenz ist der haeufigste Wert;
-        // liefert null, wenn alle gleich sind.
+        // Kontrolle: alle geladenen Schedules mit outer_diameter muessen denselben Track diameter haben. Referenz ist
+        // der haeufigste Wert; liefert null, wenn alle gleich sind.
         function trackDiameterMismatch(files = loadedFiles) {
-            if (files.length < 2) return null;
-            const entries = files.map(file => ({ file, ...trackDiameterOf(file) }));
+            // Schedules without outer_diameter (e.g. a travel-only return program with 0) are not compared.
+            const entries = files.map(file => ({ file, ...trackDiameterOf(file) })).filter(entry => entry.key !== "–");
+            if (entries.length < 2) return null;
             const counts = new Map();
             entries.forEach(entry => counts.set(entry.key, (counts.get(entry.key) || 0) + 1));
             if (counts.size < 2) return null;
