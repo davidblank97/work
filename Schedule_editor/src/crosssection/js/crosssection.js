@@ -412,8 +412,8 @@
                     const xl = geo.left(0) - 1; const xr = geo.right(0) + 1;
                     make("path", { d: `M${fmt(xl)} 0 Q${fmt((xl + xr) / 2)} ${fmt(2 * reinf)} ${fmt(xr)} 0 Z`, fill: TYPE.root.color, stroke: "#1d1a17", "stroke-width": 1, class: "xs-pass is-root", ...stroke }, passGroup);
                 }
-                // Cap beads above T, laid from one side (setting „Cap direction“): convex domes, each lying partly on the
-                // previous one (the dome is raised there). The wing cap is a second row on top
+                // Cap beads above T, laid from one side (setting „Cap direction“): each bead lies partly on the previous
+                // one, its top is lifted by the bead below on the overlapping side. The wing cap is a second row on top
                 // of the first cap, laid the same way. Visual only.
                 const allCap = [...beads, ...wingBeads];
                 const capLeft = allCap.length ? Math.min(...allCap.map(bead => bead.x - bead.width / 2)) - 1 : 0;
@@ -433,13 +433,12 @@
                         const bead = row[index];
                         const x0 = bead.x - bead.width / 2;
                         const x1 = bead.x + bead.width / 2;
-                        // convex dome on the base surface; where it lies on the previous bead, the whole dome is raised
-                        // (by 60 % of the previous bead's height at this bead's centre), so it stays convex
-                        const lift = 0.6 * Math.max(0, capSurfaceAt(bead.x) - capSurfaceAt(bead.x, base));
+                        // parabola on the base surface, lifted by 60 % of the bead below where they overlap
                         const topAt = x => {
                             const u = (x - bead.x) / (bead.width / 2);
+                            const own = Math.abs(u) >= 1 ? 0 : bead.height * (1 - u * u);
                             const floor = capSurfaceAt(x, base);
-                            return Math.abs(u) >= 1 ? floor : floor + (bead.height + lift) * (1 - u * u);
+                            return floor + own + 0.6 * (capSurfaceAt(x) - floor);
                         };
                         const sample = Array.from({ length: 41 }, (_, i) => x0 + (x1 - x0) * i / 40);
                         const tops = sample.map(x => Math.max(topAt(x), capSurfaceAt(x)));
