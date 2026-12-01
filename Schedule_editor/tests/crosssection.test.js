@@ -83,6 +83,16 @@ module.exports = [
             await xs.fill("#xsCapWidth", "40");
             await xs.dispatchEvent("#xsCapWidth", "change");
             t.check("cap 40 mm, bead 10, offset 5 -> 7 beads", await xs.evaluate(() => CrossSection.layout().beads.length) === 7);
+            // Decklage von links: die erste gezeichnete Raupe ist die linke (Tooltip 1/7 ganz links)
+            const firstCap = async () => xs.evaluate(() => {
+                const shapes = [...document.querySelectorAll("svg .xs-pass.is-cap")];
+                const box = shapes[0].getBBox();
+                const all = shapes.map(shape => shape.getBBox().x);
+                return box.x === Math.min(...all) ? "left" : box.x === Math.max(...all) ? "right" : "middle";
+            });
+            t.check("cap laid from the left", await firstCap() === "left");
+            await xs.selectOption("#xsCapDirection", "rtl");
+            t.check("cap laid from the right", await firstCap() === "right");
 
             // Wandstaerke aendern
             await xs.fill("#xsThickness", "30");

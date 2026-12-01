@@ -235,6 +235,7 @@ Zeigt die Fuge und den Lagenaufbau im Querschnitt. Die Lagengroessen kommen aus 
   - Gesamtbreite einstellbar (leer = Fugenbreite oben + 10 mm).
   - Raupenbreite 10 mm und Versatz 5 mm (beides einstellbar).
   - Anzahl = (Breite − Raupenbreite) / Versatz + 1.
+  - **Richtung („Cap direction“):** Die Decklage wird von einer Seite aufgebaut, links → rechts (Standard) oder rechts → links. Jede Raupe liegt teilweise auf der vorigen.
 - **Zuordnung:** Die Lagentypen werden aus dem Dateinamen erkannt (Hotpass1, Hotpass2, Fill, Comp, Cap) und lassen sich je Schedule aendern („Not used“ blendet eines aus).
 - **Ausgabe:**
   - Tabelle mit Anzahl, Flaeche je Lage, Gesamtflaeche und Hoehe je Lagentyp.

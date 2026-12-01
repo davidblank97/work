@@ -38,7 +38,9 @@
                 // beads side by side in one layer
                 beads: { hotpass1: 1, hotpass2: 1, fill: 2, compensation: 2 },
                 // drawing: each bead of a multi-bead layer covers this share of the groove width from its wall (%)
-                beadCoverage: 75
+                beadCoverage: 75,
+                // cap beads laid from the left („ltr“) or from the right („rtl“)
+                capDirection: "ltr"
             };
             // Measured: the original bevel shrinks at the top from about 17.5 mm to 12 mm during welding.
             const DEFAULT_SHRINK = { "builtin-original": 12 };
@@ -247,7 +249,7 @@
 
             function drawing(result) {
                 const { T, passes, beads, geo } = result;
-                const capHeight = beads.length ? Math.max(...beads.map(bead => bead.height)) : 0;
+                const capHeight = beads.length ? 1.6 * Math.max(...beads.map(bead => bead.height)) : 0;
                 const reinf = Math.max(0, Number(settings.rootReinforcement) || 0);
                 const half = Math.max(result.capWidth / 2 + 10, result.topWidth / 2 + 14, 25);
                 const top = -(T + capHeight + 9);
@@ -369,15 +371,38 @@
                     const xl = geo.left(0) - 1; const xr = geo.right(0) + 1;
                     make("path", { d: `M${fmt(xl)} 0 Q${fmt((xl + xr) / 2)} ${fmt(2 * reinf)} ${fmt(xr)} 0 Z`, fill: TYPE.root.color, stroke: "#1d1a17", "stroke-width": 1, class: "xs-pass is-root", ...stroke }, passGroup);
                 }
-                // Cap beads above T (drawn from the outside in, the middle bead on top)
-                const order = beads.map((bead, index) => index).sort((a, b) => Math.abs(beads[b].x) - Math.abs(beads[a].x));
-                order.forEach(index => {
+                // Cap beads above T, laid from one side (setting „Cap direction“): each bead lies partly on the previous
+                // one, its top is lifted by the bead below on the overlapping side. Visual only.
+                const capOrder = beads.map((bead, index) => index);
+                if (settings.capDirection === "rtl") capOrder.reverse();
+                const capLeft = beads.length ? Math.min(...beads.map(bead => bead.x - bead.width / 2)) - 1 : 0;
+                const capRight = beads.length ? Math.max(...beads.map(bead => bead.x + bead.width / 2)) + 1 : 0;
+                const capXs = Array.from({ length: 241 }, (_, i) => capLeft + (capRight - capLeft) * i / 240);
+                const capSurface = capXs.map(() => T);
+                const capSurfaceAt = x => {
+                    const t = (x - capLeft) / (capRight - capLeft) * (capXs.length - 1);
+                    const i = Math.max(0, Math.min(capXs.length - 2, Math.floor(t)));
+                    return capSurface[i] + (capSurface[i + 1] - capSurface[i]) * (t - i);
+                };
+                capOrder.forEach((index, step) => {
                     const bead = beads[index];
                     const x0 = bead.x - bead.width / 2;
                     const x1 = bead.x + bead.width / 2;
-                    const shape = make("path", { d: `M${fmt(x0)} ${fmt(Y(T))} Q${fmt(bead.x)} ${fmt(Y(T + 2 * bead.height))} ${fmt(x1)} ${fmt(Y(T))} Z`,
-                        fill: TYPE.cap.color, stroke: "#1d1a17", "stroke-width": 1, class: "xs-pass is-cap", ...stroke }, passGroup);
-                    make("title", {}, shape, `${TYPE.cap.label} ${index + 1}/${beads.length} · ${bead.schedule}\n${round(bead.area)} mm² · ${round(bead.width)} × ${round(bead.height)} mm`);
+                    // parabola on the base plate, lifted by 60 % of the bead below where they overlap
+                    const topAt = x => {
+                        const u = (x - bead.x) / (bead.width / 2);
+                        const own = Math.abs(u) >= 1 ? 0 : bead.height * (1 - u * u);
+                        return T + own + 0.6 * (capSurfaceAt(x) - T);
+                    };
+                    const sample = Array.from({ length: 41 }, (_, i) => x0 + (x1 - x0) * i / 40);
+                    const tops = sample.map(x => Math.max(topAt(x), capSurfaceAt(x)));
+                    const d = `M${sample.map(x => `${fmt(x)} ${fmt(Y(capSurfaceAt(x)))}`).join(" L")}`
+                        + ` L${[...sample].reverse().map((x, i) => `${fmt(x)} ${fmt(Y(tops[40 - i]))}`).join(" L")} Z`;
+                    const shape = make("path", { d, fill: TYPE.cap.color, stroke: "none", class: "xs-pass is-cap" }, passGroup);
+                    make("title", {}, shape, `${TYPE.cap.label} ${step + 1}/${beads.length} · ${bead.schedule}\n${round(bead.area)} mm² · ${round(bead.width)} × ${round(bead.height)} mm`);
+                    make("path", { d: `M${sample.map((x, i) => `${fmt(x)} ${fmt(Y(tops[i]))}`).join(" L")}`, fill: "none", stroke: "#1d1a17",
+                        "stroke-width": 1, "pointer-events": "none", ...stroke }, passGroup);
+                    capXs.forEach((x, i) => { if (x >= x0 && x <= x1) capSurface[i] = Math.max(capSurface[i], topAt(x)); });
                 });
                 // Groove outline (inside of the pipe and walls)
                 make("line", { x1: fmt(-half), y1: 0, x2: fmt(half), y2: 0, stroke: "#8a7a6e", "stroke-width": 1, ...stroke }, svg);
@@ -498,6 +523,7 @@
                 select.replaceChildren(...bevels.map(bevel => new Option(bevel.name, bevel.id, false, bevel.id === currentBevel().id)));
                 $("xsDeleteBevelBtn").disabled = !storedBevels().some(bevel => bevel.id === settings.bevel);
                 $("xsParametric").hidden = settings.bevel !== "parametric";
+                $("xsCapDirection").value = settings.capDirection === "rtl" ? "rtl" : "ltr";
                 const fields = { xsCoverage: "beadCoverage", xsThickness: "thickness", xsWire: "wireDiameter", xsRootHeight: "rootHeight", xsRootReinf: "rootReinforcement",
                     xsCapBead: "capBeadWidth", xsCapOffset: "capOffset", xsGap: "gap", xsAngle1: "angle1", xsHeight1: "height1", xsAngle2: "angle2" };
                 Object.entries(fields).forEach(([id, key]) => { if (document.activeElement !== $(id)) $(id).value = settings[key]; });
@@ -632,6 +658,7 @@
             numberField("xsHeight1", "height1");
             numberField("xsAngle2", "angle2");
             numberField("xsCoverage", "beadCoverage");
+            $("xsCapDirection").onchange = () => { settings.capDirection = $("xsCapDirection").value; saveSettings(); render(); };
             // Shrinkage per bevel: empty = no shrinkage (also for the built-in bevel)
             $("xsShrink").onchange = () => {
                 const text = $("xsShrink").value.trim().replace(",", ".");

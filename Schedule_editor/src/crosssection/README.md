@@ -20,6 +20,6 @@ Draws the bevel and the pass layout (hand root, hot pass 1/2, fill, compensation
   2. Hot pass 1, hot pass 2: one layer each with n beads (`layerTop` = height at which the groove area equals the pass area, bisection on `areaBetween`; exact trapezoids between the wall break points).
   3. Fill layers (beads from the fill schedules in turn) until the rest would give the compensation layer less than half its area.
   4. Compensation layers share the rest equally and end exactly at T. A deviation > 5 % per bead from the schedule is noted.
-  5. Cap above T: n = ceil((W − bead width) / offset) + 1 beads, centred, parabolic segments with height = 1.5 × area / bead width. W = cap width setting (empty = groove top width + 10, rounded up).
+  5. Cap above T (drawn from one side, `settings.capDirection` „ltr“/„rtl“: each bead lies on the previous one, lifted by 60 % of the bead below where they overlap): n = ceil((W − bead width) / offset) + 1 beads, centred, parabolic segments with height = 1.5 × area / bead width. W = cap width setting (empty = groove top width + 10, rounded up).
 - **Drawing:** SVG in mm (y flipped). Bead shapes are visual only; the areas use straight layers. Fill layers alternate between two orange shades. „Download SVG“ saves the drawing.
 - **Tests:** `tests/crosssection.test.js`.
