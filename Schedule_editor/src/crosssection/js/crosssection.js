@@ -16,7 +16,8 @@
                 { key: "hotpass2", label: "Hot pass 2", color: "#5b8fd9" },
                 { key: "fill", label: "Fill", color: "#f28a3d" },
                 { key: "compensation", label: "Compensation", color: "#e3c84a" },
-                { key: "cap", label: "Cap", color: "#c4533a" }
+                { key: "cap", label: "Cap", color: "#c4533a" },
+                { key: "wingcap", label: "Wing cap", color: "#b0457a" }
             ];
             const TYPE = Object.fromEntries(PASS_TYPES.map(type => [type.key, type]));
             // Return travel program: not part of the cross-section, put between the beads when a chainset is created
@@ -45,7 +46,10 @@
                 capDirection: "ltr",
                 // chainset from the layout: scope and loop for a repeated end
                 chainsetScope: "full",
-                useLoop: true
+                useLoop: true,
+                // second cap layer over the first, wider by this much on each side
+                wingCap: false,
+                wingExtra: 5
             };
             // Measured: the original bevel shrinks at the top from about 17.5 mm to 12 mm during welding.
             const DEFAULT_SHRINK = { "builtin-original": 12 };
@@ -169,9 +173,17 @@
                     return y1;
                 };
                 let y = 0;
-                // 1. Hand-welded root: fixed height
-                const rootTop = Math.min(T, Math.max(0, Number(settings.rootHeight) || 0));
-                if (rootTop > 0) y = addLayer("root", 0, 0, [{ schedule: "manual", planned: geo.areaBetween(0, rootTop) }], rootTop);
+                // 1. Root: orbital (a schedule with pass type „Root (orbital)“, area from the schedule) or hand-welded
+                //    (fixed height, no schedule)
+                const rootSchedule = usable("root")[0];
+                if (rootSchedule) {
+                    const beads = Array.from({ length: beadsPerLayer("root") }, () => ({ schedule: rootSchedule.name, planned: rootSchedule.area }));
+                    y = addLayer("root", 0, rootSchedule.area * beads.length, beads);
+                    layers[layers.length - 1].orbital = true;
+                } else {
+                    const rootTop = Math.min(T, Math.max(0, Number(settings.rootHeight) || 0));
+                    if (rootTop > 0) y = addLayer("root", 0, 0, [{ schedule: "manual", planned: geo.areaBetween(0, rootTop) }], rootTop);
+                }
                 // 2. Hot pass 1 and 2: one layer each with n beads
                 for (const type of ["hotpass1", "hotpass2"]) {
                     const schedule = usable(type)[0];
@@ -232,12 +244,30 @@
                 } else {
                     notes.push("No cap schedule assigned.");
                 }
+                // 6. Wing cap: second cap layer over the first, wider on each side (own schedule, otherwise the cap schedule)
+                const wingBeads = [];
+                const firstCapWidth = capBeads.length ? (capBeads.length - 1) * offset + beadWidth : capWidth;
+                const wingWidth = firstCapWidth + 2 * Math.max(0, Number(settings.wingExtra) || 0);
+                if (settings.wingCap) {
+                    const wing = usable("wingcap")[0] || cap;
+                    if (wing) {
+                        const number = Math.ceil((wingWidth - beadWidth) / offset - 1e-9) + 1;
+                        const height = 1.5 * wing.area / beadWidth;
+                        const span = (number - 1) * offset;
+                        for (let i = 0; i < number; i++) {
+                            wingBeads.push({ type: "wingcap", schedule: wing.name, x: -span / 2 + i * offset, width: beadWidth, height, area: wing.area, planned: wing.area });
+                        }
+                    } else {
+                        notes.push("No schedule for the wing cap (wing cap or cap).");
+                    }
+                }
                 const grooveArea = geo.areaBetween(0, T);
                 const originalArea = geometry(geo.bevel, { shrink: false, T }).areaBetween(0, T);
                 const filled = layers.reduce((sum, layer) => sum + layer.area, 0);
                 return {
-                    T, passes: layers, layers, beads: capBeads, notes, topWidth, grooveArea, originalArea, filled, geo,
-                    capWidth: capBeads.length ? (capBeads.length - 1) * offset + beadWidth : capWidth
+                    T, passes: layers, layers, beads: capBeads, wingBeads, notes, topWidth, grooveArea, originalArea, filled, geo,
+                    capWidth: firstCapWidth,
+                    wingWidth: wingBeads.length ? (wingBeads.length - 1) * offset + beadWidth : null
                 };
             }
 
@@ -254,9 +284,11 @@
 
             function drawing(result) {
                 const { T, passes, beads, geo } = result;
-                const capHeight = beads.length ? 1.6 * Math.max(...beads.map(bead => bead.height)) : 0;
+                const wingBeads = result.wingBeads || [];
+                const capHeight = (beads.length ? 1.6 * Math.max(...beads.map(bead => bead.height)) : 0)
+                    + (wingBeads.length ? 1.6 * Math.max(...wingBeads.map(bead => bead.height)) : 0);
                 const reinf = Math.max(0, Number(settings.rootReinforcement) || 0);
-                const half = Math.max(result.capWidth / 2 + 10, result.topWidth / 2 + 14, 25);
+                const half = Math.max(result.capWidth / 2 + 10, (result.wingWidth || 0) / 2 + 10, result.topWidth / 2 + 14, 25);
                 const top = -(T + capHeight + 9);
                 const bottom = reinf + 9;
                 const svg = make("svg", { xmlns: ns, viewBox: `${fmt(-half)} ${fmt(top)} ${fmt(2 * half)} ${fmt(bottom - top)}`, role: "img", "aria-label": "Weld cross-section" });
@@ -350,7 +382,7 @@
                         const d = `M${sample.map((x, i) => `${fmt(x)} ${fmt(Y(bottoms[i]))}`).join(" L")}`
                             + ` L${[...sample].reverse().map((x, i) => `${fmt(x)} ${fmt(Y(tops[SAMPLES - i]))}`).join(" L")} Z`;
                         const shape = make("path", { d, fill: fillColor, stroke: "none", class: `xs-pass is-${pass.type}` }, layerGroup);
-                        make("title", {}, shape, `${TYPE[pass.type].label} ${passNumber(passes, index)}${n > 1 ? ` · bead ${k + 1}/${n}` : ""} · ${bead.schedule}\n`
+                        make("title", {}, shape, `${pass.orbital ? "Root (orbital)" : TYPE[pass.type].label} ${passNumber(passes, index)}${n > 1 ? ` · bead ${k + 1}/${n}` : ""} · ${bead.schedule}\n`
                             + `${round(bead.area)} mm² · ${round(pass.y0)}–${round(pass.y1)} mm`);
                         lines.push(`M${sample.map((x, i) => `${fmt(x)} ${fmt(Y(tops[i]))}`).join(" L")}`);
                         // the surface grows by this bead
@@ -377,38 +409,46 @@
                     make("path", { d: `M${fmt(xl)} 0 Q${fmt((xl + xr) / 2)} ${fmt(2 * reinf)} ${fmt(xr)} 0 Z`, fill: TYPE.root.color, stroke: "#1d1a17", "stroke-width": 1, class: "xs-pass is-root", ...stroke }, passGroup);
                 }
                 // Cap beads above T, laid from one side (setting „Cap direction“): each bead lies partly on the previous
-                // one, its top is lifted by the bead below on the overlapping side. Visual only.
-                const capOrder = beads.map((bead, index) => index);
-                if (settings.capDirection === "rtl") capOrder.reverse();
-                const capLeft = beads.length ? Math.min(...beads.map(bead => bead.x - bead.width / 2)) - 1 : 0;
-                const capRight = beads.length ? Math.max(...beads.map(bead => bead.x + bead.width / 2)) + 1 : 0;
-                const capXs = Array.from({ length: 241 }, (_, i) => capLeft + (capRight - capLeft) * i / 240);
+                // one, its top is lifted by the bead below on the overlapping side. The wing cap is a second row on top
+                // of the first cap, laid the same way. Visual only.
+                const allCap = [...beads, ...wingBeads];
+                const capLeft = allCap.length ? Math.min(...allCap.map(bead => bead.x - bead.width / 2)) - 1 : 0;
+                const capRight = allCap.length ? Math.max(...allCap.map(bead => bead.x + bead.width / 2)) + 1 : 0;
+                const capXs = Array.from({ length: 321 }, (_, i) => capLeft + (capRight - capLeft) * i / 320);
                 const capSurface = capXs.map(() => T);
-                const capSurfaceAt = x => {
+                const capSurfaceAt = (x, surface = capSurface) => {
                     const t = (x - capLeft) / (capRight - capLeft) * (capXs.length - 1);
                     const i = Math.max(0, Math.min(capXs.length - 2, Math.floor(t)));
-                    return capSurface[i] + (capSurface[i + 1] - capSurface[i]) * (t - i);
+                    return surface[i] + (surface[i + 1] - surface[i]) * (t - i);
                 };
-                capOrder.forEach((index, step) => {
-                    const bead = beads[index];
-                    const x0 = bead.x - bead.width / 2;
-                    const x1 = bead.x + bead.width / 2;
-                    // parabola on the base plate, lifted by 60 % of the bead below where they overlap
-                    const topAt = x => {
-                        const u = (x - bead.x) / (bead.width / 2);
-                        const own = Math.abs(u) >= 1 ? 0 : bead.height * (1 - u * u);
-                        return T + own + 0.6 * (capSurfaceAt(x) - T);
-                    };
-                    const sample = Array.from({ length: 41 }, (_, i) => x0 + (x1 - x0) * i / 40);
-                    const tops = sample.map(x => Math.max(topAt(x), capSurfaceAt(x)));
-                    const d = `M${sample.map(x => `${fmt(x)} ${fmt(Y(capSurfaceAt(x)))}`).join(" L")}`
-                        + ` L${[...sample].reverse().map((x, i) => `${fmt(x)} ${fmt(Y(tops[40 - i]))}`).join(" L")} Z`;
-                    const shape = make("path", { d, fill: TYPE.cap.color, stroke: "none", class: "xs-pass is-cap" }, passGroup);
-                    make("title", {}, shape, `${TYPE.cap.label} ${step + 1}/${beads.length} · ${bead.schedule}\n${round(bead.area)} mm² · ${round(bead.width)} × ${round(bead.height)} mm`);
-                    make("path", { d: `M${sample.map((x, i) => `${fmt(x)} ${fmt(Y(tops[i]))}`).join(" L")}`, fill: "none", stroke: "#1d1a17",
-                        "stroke-width": 1, "pointer-events": "none", ...stroke }, passGroup);
-                    capXs.forEach((x, i) => { if (x >= x0 && x <= x1) capSurface[i] = Math.max(capSurface[i], topAt(x)); });
-                });
+                const drawCapRow = (row, type) => {
+                    const base = [...capSurface]; // the row lies on this surface
+                    const order = row.map((bead, index) => index);
+                    if (settings.capDirection === "rtl") order.reverse();
+                    order.forEach((index, step) => {
+                        const bead = row[index];
+                        const x0 = bead.x - bead.width / 2;
+                        const x1 = bead.x + bead.width / 2;
+                        // parabola on the base surface, lifted by 60 % of the bead below where they overlap
+                        const topAt = x => {
+                            const u = (x - bead.x) / (bead.width / 2);
+                            const own = Math.abs(u) >= 1 ? 0 : bead.height * (1 - u * u);
+                            const floor = capSurfaceAt(x, base);
+                            return floor + own + 0.6 * (capSurfaceAt(x) - floor);
+                        };
+                        const sample = Array.from({ length: 41 }, (_, i) => x0 + (x1 - x0) * i / 40);
+                        const tops = sample.map(x => Math.max(topAt(x), capSurfaceAt(x)));
+                        const d = `M${sample.map(x => `${fmt(x)} ${fmt(Y(capSurfaceAt(x)))}`).join(" L")}`
+                            + ` L${[...sample].reverse().map((x, i) => `${fmt(x)} ${fmt(Y(tops[40 - i]))}`).join(" L")} Z`;
+                        const shape = make("path", { d, fill: TYPE[type].color, stroke: "none", class: `xs-pass is-${type}` }, passGroup);
+                        make("title", {}, shape, `${TYPE[type].label} ${step + 1}/${row.length} · ${bead.schedule}\n${round(bead.area)} mm² · ${round(bead.width)} × ${round(bead.height)} mm`);
+                        make("path", { d: `M${sample.map((x, i) => `${fmt(x)} ${fmt(Y(tops[i]))}`).join(" L")}`, fill: "none", stroke: "#1d1a17",
+                            "stroke-width": 1, "pointer-events": "none", ...stroke }, passGroup);
+                        capXs.forEach((x, i) => { if (x >= x0 && x <= x1) capSurface[i] = Math.max(capSurface[i], topAt(x)); });
+                    });
+                };
+                drawCapRow(beads, "cap");
+                if (wingBeads.length) drawCapRow(wingBeads, "wingcap");
                 // Groove outline (inside of the pipe and walls)
                 make("line", { x1: fmt(-half), y1: 0, x2: fmt(half), y2: 0, stroke: "#8a7a6e", "stroke-width": 1, ...stroke }, svg);
 
@@ -420,8 +460,9 @@
                 make("text", { x: 0, y: fmt(reinf + 4), "text-anchor": "middle", stroke: "none" }, dim, `root gap ${round(geo.widthAt(0))} mm`);
                 if (beads.length) {
                     const capY = Y(T + capHeight + 3);
-                    make("line", { x1: fmt(-result.capWidth / 2), y1: fmt(capY), x2: fmt(result.capWidth / 2), y2: fmt(capY), "stroke-width": 1, ...stroke }, dim);
-                    make("text", { x: 0, y: fmt(capY - 1.2), "text-anchor": "middle", stroke: "none" }, dim, `cap ${round(result.capWidth)} mm`);
+                    make("line", { x1: fmt(-(result.wingWidth || result.capWidth) / 2), y1: fmt(capY), x2: fmt((result.wingWidth || result.capWidth) / 2), y2: fmt(capY), "stroke-width": 1, ...stroke }, dim);
+                    make("text", { x: 0, y: fmt(capY - 1.2), "text-anchor": "middle", stroke: "none" }, dim,
+                        result.wingWidth ? `cap ${round(result.capWidth)} mm · wing cap ${round(result.wingWidth)} mm` : `cap ${round(result.capWidth)} mm`);
                 }
                 return svg;
             }
@@ -434,14 +475,16 @@
 
             function legend(result) {
                 const rows = PASS_TYPES.map(type => {
-                    const layers = type.key === "cap" ? [] : result.passes.filter(pass => pass.type === type.key);
-                    const beads = type.key === "cap" ? result.beads : layers.flatMap(layer => layer.beads);
+                    const capRow = type.key === "cap" ? result.beads : type.key === "wingcap" ? (result.wingBeads || []) : null;
+                    const layers = capRow ? [] : result.passes.filter(pass => pass.type === type.key);
+                    const beads = capRow || layers.flatMap(layer => layer.beads);
                     if (!beads.length) return null;
                     const names = [...new Set(beads.map(item => item.schedule))].join(", ");
                     const total = beads.reduce((sum, item) => sum + item.area, 0);
-                    const height = type.key === "cap" ? Math.max(...beads.map(item => item.height)) : layers.reduce((sum, item) => sum + item.y1 - item.y0, 0);
-                    const layerCount = type.key === "cap" ? 1 : layers.length;
-                    return `<tr><td><span class="xs-swatch" style="background:${type.color}"></span>${type.label}</td><td>${escapeHtml(names)}</td>`
+                    const height = capRow ? Math.max(...beads.map(item => item.height)) : layers.reduce((sum, item) => sum + item.y1 - item.y0, 0);
+                    const layerCount = capRow ? 1 : layers.length;
+                    const label = type.key === "root" && layers.some(layer => layer.orbital) ? "Root (orbital)" : type.label;
+                    return `<tr><td><span class="xs-swatch" style="background:${type.color}"></span>${label}</td><td>${escapeHtml(names)}</td>`
                         + `<td class="num">${layerCount}</td><td class="num">${beads.length}</td><td class="num">${perPass(beads)}</td><td class="num">${round(total)}</td><td class="num">${round(height)}</td></tr>`;
                 }).filter(Boolean).join("");
                 const shrink = result.geo.reduction > 0
@@ -494,7 +537,7 @@
                     const select = document.createElement("select");
                     select.className = "xs-input";
                     select.setAttribute("aria-label", `Pass type of ${item.name}`);
-                    [...PASS_TYPES.filter(type => type.key !== "root"), RETURN_TYPE, { key: "other", label: "Not used" }].forEach(type =>
+                    [{ key: "root", label: "Root (orbital)" }, ...PASS_TYPES.filter(type => type.key !== "root"), RETURN_TYPE, { key: "other", label: "Not used" }].forEach(type =>
                         select.appendChild(new Option(type.label, type.key, false, type.key === item.type)));
                     select.onchange = () => {
                         const types = readJson(TYPES_KEY, {});
@@ -530,7 +573,9 @@
                 $("xsDeleteBevelBtn").disabled = !storedBevels().some(bevel => bevel.id === settings.bevel);
                 $("xsParametric").hidden = settings.bevel !== "parametric";
                 $("xsCapDirection").value = settings.capDirection === "rtl" ? "rtl" : "ltr";
-                const fields = { xsCoverage: "beadCoverage", xsThickness: "thickness", xsWire: "wireDiameter", xsRootHeight: "rootHeight", xsRootReinf: "rootReinforcement",
+                $("xsWingCap").checked = Boolean(settings.wingCap);
+                $("xsWingExtra").disabled = !settings.wingCap;
+                const fields = { xsWingExtra: "wingExtra", xsCoverage: "beadCoverage", xsThickness: "thickness", xsWire: "wireDiameter", xsRootHeight: "rootHeight", xsRootReinf: "rootReinforcement",
                     xsCapBead: "capBeadWidth", xsCapOffset: "capOffset", xsGap: "gap", xsAngle1: "angle1", xsHeight1: "height1", xsAngle2: "angle2" };
                 Object.entries(fields).forEach(([id, key]) => { if (document.activeElement !== $(id)) $(id).value = settings[key]; });
                 if (document.activeElement !== $("xsCapWidth")) $("xsCapWidth").value = settings.capWidth ?? "";
@@ -638,13 +683,16 @@
                 if (!returnTravel) return { error: "No return travel schedule assigned (pass type „Return travel“)." };
                 const beads = [];
                 if (scope !== "cap") {
-                    result.passes.filter(pass => pass.type !== "root" && (scope === "full" || pass.type !== "compensation"))
+                    result.passes.filter(pass => (pass.type !== "root" || pass.orbital) && (scope === "full" || pass.type !== "compensation"))
                         .forEach(pass => pass.beads.forEach(bead => beads.push(bead.schedule)));
                 }
                 if (scope !== "fill") {
-                    const capBeads = result.beads.map(bead => bead.schedule);
-                    if (settings.capDirection === "rtl") capBeads.reverse();
-                    beads.push(...capBeads);
+                    // cap, then the wing cap, each in the cap direction
+                    [result.beads, result.wingBeads || []].forEach(row => {
+                        const names = row.map(bead => bead.schedule);
+                        if (settings.capDirection === "rtl") names.reverse();
+                        beads.push(...names);
+                    });
                 }
                 if (!beads.length) return { error: "No beads to chain – load the schedules and assign the pass types first." };
                 return { names: beads.flatMap(name => [name, returnTravel.name]), beads: beads.length, returnTravel: returnTravel.name, result };
@@ -751,6 +799,8 @@
             numberField("xsHeight1", "height1");
             numberField("xsAngle2", "angle2");
             numberField("xsCoverage", "beadCoverage");
+            numberField("xsWingExtra", "wingExtra");
+            $("xsWingCap").onchange = () => { settings.wingCap = $("xsWingCap").checked; saveSettings(); render(); };
             $("xsCapDirection").onchange = () => { settings.capDirection = $("xsCapDirection").value; saveSettings(); render(); };
             // Shrinkage per bevel: empty = no shrinkage (also for the built-in bevel)
             $("xsShrink").onchange = () => {

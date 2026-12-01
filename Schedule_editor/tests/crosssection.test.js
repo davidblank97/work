@@ -255,5 +255,40 @@ module.exports = [
             t.check("editor stays visible", await page.evaluate(() => location.hash) === "#editor"
                 && await page.evaluate(() => [...document.querySelectorAll("#app-host iframe")].filter(frame => !frame.hidden).length) === 1);
         }
+    },
+    {
+        name: "orbital root from a schedule and wing cap",
+        async run(t) {
+            const { page, frame: editor } = await t.openApp("editor");
+            const files = fs.readdirSync(t.file(DIR)).filter(name => name.endsWith(".xml")).map(name => t.file(DIR + name));
+            await editor.setInputFiles("#fileInput", files);
+            await page.waitForTimeout(400);
+            await page.click("#suite-bar [data-route=crosssection]");
+            const xs = await waitForAppFrame(page, "crosssection");
+            // Hand root: fixed 4 mm
+            t.check("hand root by default", await xs.evaluate(() => { const r = CrossSection.layout().passes[0]; return r.type === "root" && !r.orbital && r.y1 === 4; }));
+            // 0402 as orbital root -> area from the schedule, first bead of the chainset
+            await xs.selectOption("select[aria-label='Pass type of 0402-Hotpass1.xml']", "root");
+            const root = await xs.evaluate(() => {
+                const r = CrossSection.layout().passes[0];
+                const area = CrossSection.schedules().find(item => item.name.startsWith("0402")).area;
+                return { orbital: r.orbital, schedule: r.beads[0].schedule, area: r.area, planned: area };
+            });
+            t.check("orbital root from the schedule", root.orbital && root.schedule.startsWith("0402") && Math.abs(root.area - root.planned) < 1e-6, JSON.stringify(root));
+            t.check("legend says orbital", (await xs.textContent("#xsLegend")).includes("Root (orbital)"));
+            // Wing cap: cap 25 mm (4 beads), +5 mm per side = 35 mm -> 6 beads
+            await xs.fill("#xsCapWidth", "25");
+            await xs.dispatchEvent("#xsCapWidth", "change");
+            await xs.check("#xsWingCap");
+            const wing = await xs.evaluate(() => { const r = CrossSection.layout(); return { cap: r.beads.length, wing: r.wingBeads.length, width: r.wingWidth, schedule: r.wingBeads[0]?.schedule }; });
+            t.check("wing cap: 2 × 5 mm wider, 6 beads, cap schedule", wing.cap === 4 && wing.wing === 6 && wing.width === 35 && wing.schedule.startsWith("0408"), JSON.stringify(wing));
+            t.check("wing cap drawn", await xs.locator("svg .xs-pass.is-wingcap").count() === 6);
+            // Chainset (nur Decklage, ohne Schleife): erst Decklage, dann Wing Cap; Rueckfahrt: 0409 als Rueckfahrt markieren
+            await xs.selectOption("select[aria-label='Pass type of 0409-Cap-LOW _W.xml']", "return");
+            const seq = await xs.evaluate(() => CrossSection.chainsetSequence({ scope: "cap" }));
+            t.check("cap chainset: cap beads then wing cap beads", seq.beads === 10);
+            const full = await xs.evaluate(() => CrossSection.chainsetSequence({ scope: "full" }).names[0]);
+            t.check("full chainset starts with the orbital root", full.startsWith("0402"), full);
+        }
     }
 ];

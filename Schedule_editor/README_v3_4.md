@@ -246,11 +246,13 @@ Zeigt die Fuge und den Lagenaufbau im Querschnitt. Die Lagengroessen kommen aus 
   - Bei der Fuellung werden die Fuell-Schedules Raupe fuer Raupe abwechselnd verwendet, z. B. Fill-OUT und Fill-IN in einer Lage.
   - Die Tabelle zeigt Lagen und Raupen getrennt.
   - **Darstellung:** Die Raupen einer Lage sind geschichtet. Jede Raupe beginnt dick an ihrer Flanke und laeuft mit hohler Oberseite ueber einen Teil der Fugenbreite aus („Bead width (% of groove width)“, Standard 75 %). Die naechste Raupe liegt in der Mitte auf der vorigen. Das ist reine Darstellung; die Flaechen bleiben unveraendert.
+- **Wurzel orbital oder von Hand:** Ist einem Schedule der Lagentyp „Root (orbital)“ zugeordnet (oder heisst es „Root“/„Wurzel“), wird die Wurzel aus diesem Schedule berechnet und ist die erste Raupe im Chainset. Sonst gilt die Handwurzel mit fester Hoehe; sie steht nicht im Chainset.
 - **Ausgleichslage:** fuellt bis zur Wanddicke. Weicht die noetige Flaeche um mehr als 5 % vom Schedule ab, steht ein Hinweis unter der Grafik.
 - **Decklage:**
   - Gesamtbreite einstellbar (leer = Fugenbreite oben + 10 mm).
   - Raupenbreite 10 mm und Versatz 5 mm (beides einstellbar).
   - Anzahl = (Breite − Raupenbreite) / Versatz + 1.
+  - **Wing Cap:** optionale zweite Decklage ueber der ersten (Haekchen „Wing cap“), je Seite um „Wing cap wider per side“ breiter (Standard 5 mm). Sie verwendet ein Schedule mit Lagentyp „Wing cap“ (Name mit „Wing“) oder sonst das Decklagen-Schedule, wird in derselben Richtung aufgebaut, magenta dargestellt und steht im Chainset nach der ersten Decklage.
   - **Richtung („Cap direction“):** Die Decklage wird von einer Seite aufgebaut, links → rechts (Standard) oder rechts → links. Jede Raupe liegt teilweise auf der vorigen.
 - **Zuordnung:** Die Lagentypen werden aus dem Dateinamen erkannt (Hotpass1, Hotpass2, Fill, Comp, Cap) und lassen sich je Schedule aendern („Not used“ blendet eines aus).
 - **Chainset erstellen:**

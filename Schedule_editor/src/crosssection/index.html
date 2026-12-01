@@ -51,6 +51,8 @@
                     <label title="Drawing only: each bead of a layer runs from its groove wall over this share of the width; the next bead lies on top.">Bead width (% of groove width) <input type="number" id="xsCoverage" class="xs-input xs-number" min="10" max="100" step="5"></label>
                     <label>Cap width (mm) <input type="number" id="xsCapWidth" class="xs-input xs-number" min="1" step="1"></label>
                     <label>Cap bead width (mm) <input type="number" id="xsCapBead" class="xs-input xs-number" min="1" step="0.5"></label>
+                    <label class="xs-check-row" title="Second cap layer over the first, wider on each side"><span>Wing cap</span> <input type="checkbox" id="xsWingCap"></label>
+                    <label>Wing cap wider per side (mm) <input type="number" id="xsWingExtra" class="xs-input xs-number" min="0" step="0.5"></label>
                     <label>Cap direction <select id="xsCapDirection" class="xs-input"><option value="ltr">Left → right</option><option value="rtl">Right → left</option></select></label>
                     <label>Cap bead offset (mm) <input type="number" id="xsCapOffset" class="xs-input xs-number" min="0.5" step="0.5"></label>
                 </div>

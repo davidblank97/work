@@ -28,6 +28,7 @@
             if (/hot[\s_-]*pass[\s_-]*2|hp[\s_-]*2\b/.test(text)) return "hotpass2";
             if (/hot[\s_-]*pass/.test(text)) return "hotpass1";
             if (/comp/.test(text)) return "compensation";
+            if (/wing/.test(text)) return "wingcap";
             if (/cap|deck/.test(text)) return "cap";
             if (/fill|f(ue|ü)ll/.test(text)) return "fill";
             return "other";
