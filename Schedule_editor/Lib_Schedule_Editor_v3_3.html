@@ -650,6 +650,8 @@
                 "Beads per layer: fill": "Raupen je Lage: Füllung",
                 "Beads per layer: compensation": "Raupen je Lage: Ausgleichslage",
                 "Layers": "Lagen",
+                "Bead width (% of groove width)": "Raupenbreite (% der Fugenbreite)",
+                "Drawing only: each bead of a layer runs from its groove wall over this share of the width; the next bead lies on top.": "Nur Darstellung: jede Raupe einer Lage läuft von ihrer Flanke über diesen Anteil der Breite; die nächste Raupe liegt darauf.",
                 "Beads": "Raupen",
                 "mm² / bead": "mm² / Raupe",
                 "Please enter a number > 0.": "Bitte eine Zahl > 0 eingeben.",
@@ -19426,6 +19428,7 @@ input, select, textarea { font: inherit; }
                     <label>Beads per layer: hot pass 2 <input type="number" id="xsBeadsHotpass2" class="xs-input xs-number" min="1" step="1"></label>
                     <label>Beads per layer: fill <input type="number" id="xsBeadsFill" class="xs-input xs-number" min="1" step="1"></label>
                     <label>Beads per layer: compensation <input type="number" id="xsBeadsCompensation" class="xs-input xs-number" min="1" step="1"></label>
+                    <label title="Drawing only: each bead of a layer runs from its groove wall over this share of the width; the next bead lies on top.">Bead width (% of groove width) <input type="number" id="xsCoverage" class="xs-input xs-number" min="10" max="100" step="5"></label>
                     <label>Cap width (mm) <input type="number" id="xsCapWidth" class="xs-input xs-number" min="1" step="1"></label>
                     <label>Cap bead width (mm) <input type="number" id="xsCapBead" class="xs-input xs-number" min="1" step="0.5"></label>
                     <label>Cap bead offset (mm) <input type="number" id="xsCapOffset" class="xs-input xs-number" min="0.5" step="0.5"></label>
@@ -19485,7 +19488,9 @@ input, select, textarea { font: inherit; }
                 // groove top width after welding per bevel (shrinkage); null = no shrinkage
                 shrink: {},
                 // beads side by side in one layer
-                beads: { hotpass1: 1, hotpass2: 1, fill: 2, compensation: 2 }
+                beads: { hotpass1: 1, hotpass2: 1, fill: 2, compensation: 2 },
+                // drawing: each bead of a multi-bead layer covers this share of the groove width from its wall (%)
+                beadCoverage: 75
             };
             // Measured: the original bevel shrinks at the top from about 17.5 mm to 12 mm during welding.
             const DEFAULT_SHRINK = { "builtin-original": 12 };
@@ -19715,22 +19720,23 @@ input, select, textarea { font: inherit; }
                 [leftPath, rightPath].forEach(points => make("polygon", { points: points.map(([x, y]) => `${fmt(x)},${fmt(Y(y))}`).join(" "),
                     fill: "url(#xsHatch)", stroke: "#8a7a6e", "stroke-width": 1, ...stroke }, svg));
 
-                // Beads with a concave (hollow) top like the photo: high at the groove wall, falling in a hollow curve to
-                // the joint in the middle, so two beads of a layer form a "V"; their top lines cross slightly at the joint.
-                // Layers are drawn from the top down and reach below their own bottom, so the hollow top of the layer below
-                // is the visible boundary. Clipped to the groove walls.
+                // Stacked beads like the photo: every bead starts thick at its groove wall and runs out with a hollow
+                // top over a part of the groove width (setting „Bead width“, e.g. 75 %). The next bead lies on top of the
+                // previous one where they overlap (its bottom follows the surface below), so the layer looks piled up.
+                // Single-bead layers have a hollow top across the full width. Visual only: the areas use straight layers.
+                // Layers are drawn from the top down and reach below their bottom, so the top of the layer below stays
+                // visible. Clipped to the groove walls.
                 const passGroup = make("g", {}, svg);
                 const fillLayers = passes.filter(item => item.type === "fill");
-                const reach = 2.2; // a layer reaches this far below its bottom (more than the deepest hollow)
+                const reach = 2.2;
+                const coverage = Math.min(100, Math.max(10, Number(settings.beadCoverage) || DEFAULTS.beadCoverage)) / 100;
+                const SAMPLES = 40;
                 [...passes.keys()].reverse().forEach(index => {
                     const pass = passes[index];
                     const h = pass.y1 - pass.y0;
                     const atSurface = pass.y1 >= T - 1e-6;
-                    const several = pass.beads.length > 1;
-                    // hollow depth below y1 at the joint / middle and height above y1 at the walls
-                    // the top layer ends flat at the surface, the cap sits on it
-                    const dip = atSurface ? 0 : several ? Math.min(0.6 * h, 1.6) : Math.min(0.35 * h, 1.0);
-                    const rise = atSurface ? 0 : several ? Math.min(0.35 * h, 0.9) : Math.min(0.3 * h, 0.8);
+                    const rise = atSurface ? 0 : Math.min(0.35 * h, 0.9);   // height above y1 at the wall
+                    const dip = Math.min(0.35 * h, 1.0);                     // single bead: hollow below y1 in the middle
                     const yBottom = pass.type === "root" ? pass.y0 : pass.y0 - reach;
                     const yTop = pass.y1 + rise + 0.5;
                     const clipPoints = [[geo.left(yBottom), yBottom], ...wallPoints("left", yBottom, yTop), [geo.left(yTop), yTop],
@@ -19739,47 +19745,67 @@ input, select, textarea { font: inherit; }
                     make("polygon", { points: clipPoints.map(([x, y]) => `${fmt(x)},${fmt(Y(y))}`).join(" ") }, make("clipPath", { id: clipId }, defs));
                     const layerGroup = make("g", { "clip-path": `url(#${clipId})` }, passGroup);
                     const fillColor = pass.type === "fill" && fillLayers.indexOf(pass) % 2 ? "#d9752c" : TYPE[pass.type].color;
-                    // joints in proportion to the bead areas (at mid height)
-                    const ym = (pass.y0 + pass.y1) / 2;
-                    const total = pass.beads.reduce((sum, bead) => sum + bead.area, 0) || 1;
-                    const joints = [];
-                    let acc = geo.left(ym);
-                    pass.beads.slice(0, -1).forEach(bead => { acc += geo.widthAt(ym) * bead.area / total; joints.push(acc); });
-                    const outerLeft = Math.min(geo.left(yBottom), geo.left(pass.y1)) - 3;
-                    const outerRight = Math.max(geo.right(yBottom), geo.right(pass.y1)) + 3;
-                    // the top lines run past the joint into the neighbouring bead and cross there
-                    const overlap = Math.min(2.5, 0.3 * geo.widthAt(pass.y1) / pass.beads.length);
+                    const xl = geo.left(pass.y1);
+                    const xr = geo.right(pass.y1);
+                    const W = xr - xl;
+                    const outerLeft = Math.min(geo.left(yBottom), xl) - 3;
+                    const outerRight = Math.max(geo.right(yBottom), xr) + 3;
+                    // current surface of the layer (beads drawn so far), sampled over [outerLeft, outerRight]
+                    const xs = Array.from({ length: SAMPLES * 3 + 1 }, (_, i) => outerLeft + (outerRight - outerLeft) * i / (SAMPLES * 3));
+                    const surface = xs.map(() => yBottom);
+                    const surfaceAt = x => {
+                        const t = (x - outerLeft) / (outerRight - outerLeft) * (xs.length - 1);
+                        const i = Math.max(0, Math.min(xs.length - 2, Math.floor(t)));
+                        return surface[i] + (surface[i + 1] - surface[i]) * (t - i);
+                    };
                     const lines = [];
+                    const n = pass.beads.length;
                     pass.beads.forEach((bead, k) => {
-                        const first = k === 0;
-                        const last = k === pass.beads.length - 1;
-                        const leftJoint = first ? null : joints[k - 1];
-                        const rightJoint = last ? null : joints[k];
-                        // top ends: high at a wall, low at a joint; at a joint the top runs a little past it (overlap)
-                        const start = first ? [geo.left(pass.y1 + rise), pass.y1 + rise] : [leftJoint - overlap, pass.y1 - dip];
-                        const end = last ? [geo.right(pass.y1 + rise), pass.y1 + rise] : [rightJoint + overlap, pass.y1 - dip];
-                        // hollow curve: control point below the chord (single bead: deepest in the middle)
-                        const control = pass.beads.length === 1
-                            ? [(start[0] + end[0]) / 2, pass.y1 - 3 * dip]
-                            : [(start[0] + end[0]) / 2, (start[1] + end[1]) / 2 - 0.6 * dip];
-                        const bottomLeft = first ? outerLeft : leftJoint;
-                        // the bead reaches under its right neighbour (drawn later), so no seam is visible at the joint
-                        const bottomRight = last ? outerRight : end[0];
-                        const d = [
-                            `M${fmt(bottomLeft)} ${fmt(Y(yBottom))}`,
-                            `L${fmt(bottomRight)} ${fmt(Y(yBottom))}`,
-                            last ? `L${fmt(outerRight)} ${fmt(Y(end[1]))}` : "",
-                            `L${fmt(end[0])} ${fmt(Y(end[1]))}`,
-                            `Q${fmt(control[0])} ${fmt(Y(control[1]))} ${fmt(start[0])} ${fmt(Y(start[1]))}`,
-                            first ? `L${fmt(outerLeft)} ${fmt(Y(start[1]))}` : `L${fmt(leftJoint)} ${fmt(Y(pass.y1 - dip))}`,
-                            "Z"
-                        ].join(" ");
+                        let topAt;
+                        let from;
+                        let to;
+                        if (n === 1) {
+                            // hollow across the full width: high at both walls, low in the middle
+                            from = outerLeft; to = outerRight;
+                            topAt = x => pass.y1 - dip + (dip + rise) * Math.min(1, Math.abs(x - (xl + xr) / 2) / (W / 2)) ** 1.6;
+                        } else {
+                            // bead k covers „coverage“ of the width (shared out for more than two beads), starting at its wall
+                            const span = Math.min(1, coverage * 2 / n) * W;
+                            const fromLeft = k < n / 2;
+                            const anchor = fromLeft ? xl + (k / n) * W * (n === 2 ? 0 : 1) : xr - ((n - 1 - k) / n) * W * (n === 2 ? 0 : 1);
+                            const tipX = fromLeft ? anchor + span : anchor - span;
+                            const highY = pass.y1 + rise;
+                            const tipY = Math.max(pass.y0 + 0.15 * h, k === 0 ? pass.y0 + 0.15 * h : surfaceAt(tipX));
+                            const wallSide = fromLeft ? outerLeft : outerRight;
+                            from = fromLeft ? (k === 0 ? outerLeft : anchor) : tipX;
+                            to = fromLeft ? tipX : (k === n - 1 ? outerRight : anchor);
+                            topAt = x => {
+                                const u = Math.min(1, Math.max(0, Math.abs(x - tipX) / Math.abs(anchor - tipX)));
+                                return tipY + (highY - tipY) * u ** 1.6; // hollow (below the chord)
+                            };
+                            if (k === 0 || k === n - 1) {
+                                // reach to the wall (outside is clipped)
+                                if (fromLeft) from = wallSide; else to = wallSide;
+                            }
+                        }
+                        // bead region: between the current surface (below) and its own top, where the top is higher
+                        const sample = Array.from({ length: SAMPLES + 1 }, (_, i) => from + (to - from) * i / SAMPLES);
+                        const tops = sample.map(x => Math.max(topAt(x), surfaceAt(x)));
+                        const bottoms = sample.map(x => surfaceAt(x));
+                        const d = `M${sample.map((x, i) => `${fmt(x)} ${fmt(Y(bottoms[i]))}`).join(" L")}`
+                            + ` L${[...sample].reverse().map((x, i) => `${fmt(x)} ${fmt(Y(tops[SAMPLES - i]))}`).join(" L")} Z`;
                         const shape = make("path", { d, fill: fillColor, stroke: "none", class: `xs-pass is-${pass.type}` }, layerGroup);
-                        make("title", {}, shape, `${TYPE[pass.type].label} ${passNumber(passes, index)}${pass.beads.length > 1 ? ` · bead ${k + 1}/${pass.beads.length}` : ""} · ${bead.schedule}\n`
+                        make("title", {}, shape, `${TYPE[pass.type].label} ${passNumber(passes, index)}${n > 1 ? ` · bead ${k + 1}/${n}` : ""} · ${bead.schedule}\n`
                             + `${round(bead.area)} mm² · ${round(pass.y0)}–${round(pass.y1)} mm`);
-                        lines.push(`M${fmt(end[0])} ${fmt(Y(end[1]))} Q${fmt(control[0])} ${fmt(Y(control[1]))} ${fmt(start[0])} ${fmt(Y(start[1]))}`);
+                        lines.push(`M${sample.map((x, i) => `${fmt(x)} ${fmt(Y(tops[i]))}`).join(" L")}`);
+                        // the surface grows by this bead
+                        xs.forEach((x, i) => { if (x >= Math.min(from, to) && x <= Math.max(from, to)) surface[i] = Math.max(surface[i], topAt(x)); });
                     });
-                    // top lines of all beads on top, so they cross at the joints like in the photo
+                    // top layer: fill up to the surface, the cap sits on it
+                    if (atSurface) {
+                        const fillUp = `M${xs.map((x, i) => `${fmt(x)} ${fmt(Y(surface[i]))}`).join(" L")} L${fmt(outerRight)} ${fmt(Y(T))} L${fmt(outerLeft)} ${fmt(Y(T))} Z`;
+                        make("path", { d: fillUp, fill: fillColor, stroke: "none", "pointer-events": "none" }, layerGroup);
+                    }
                     make("path", { d: lines.join(" "), fill: "none", stroke: "#1d1a17", "stroke-width": 1, "pointer-events": "none", ...stroke }, layerGroup);
                 });
                 // Original groove before shrinkage (dashed)
@@ -19924,7 +19950,7 @@ input, select, textarea { font: inherit; }
                 select.replaceChildren(...bevels.map(bevel => new Option(bevel.name, bevel.id, false, bevel.id === currentBevel().id)));
                 $("xsDeleteBevelBtn").disabled = !storedBevels().some(bevel => bevel.id === settings.bevel);
                 $("xsParametric").hidden = settings.bevel !== "parametric";
-                const fields = { xsThickness: "thickness", xsWire: "wireDiameter", xsRootHeight: "rootHeight", xsRootReinf: "rootReinforcement",
+                const fields = { xsCoverage: "beadCoverage", xsThickness: "thickness", xsWire: "wireDiameter", xsRootHeight: "rootHeight", xsRootReinf: "rootReinforcement",
                     xsCapBead: "capBeadWidth", xsCapOffset: "capOffset", xsGap: "gap", xsAngle1: "angle1", xsHeight1: "height1", xsAngle2: "angle2" };
                 Object.entries(fields).forEach(([id, key]) => { if (document.activeElement !== $(id)) $(id).value = settings[key]; });
                 if (document.activeElement !== $("xsCapWidth")) $("xsCapWidth").value = settings.capWidth ?? "";
@@ -20057,6 +20083,7 @@ input, select, textarea { font: inherit; }
             numberField("xsAngle1", "angle1");
             numberField("xsHeight1", "height1");
             numberField("xsAngle2", "angle2");
+            numberField("xsCoverage", "beadCoverage");
             // Shrinkage per bevel: empty = no shrinkage (also for the built-in bevel)
             $("xsShrink").onchange = () => {
                 const text = $("xsShrink").value.trim().replace(",", ".");

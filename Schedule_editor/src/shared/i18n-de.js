@@ -641,6 +641,8 @@
                 "Beads per layer: fill": "Raupen je Lage: Füllung",
                 "Beads per layer: compensation": "Raupen je Lage: Ausgleichslage",
                 "Layers": "Lagen",
+                "Bead width (% of groove width)": "Raupenbreite (% der Fugenbreite)",
+                "Drawing only: each bead of a layer runs from its groove wall over this share of the width; the next bead lies on top.": "Nur Darstellung: jede Raupe einer Lage läuft von ihrer Flanke über diesen Anteil der Breite; die nächste Raupe liegt darauf.",
                 "Beads": "Raupen",
                 "mm² / bead": "mm² / Raupe",
                 "Please enter a number > 0.": "Bitte eine Zahl > 0 eingeben.",

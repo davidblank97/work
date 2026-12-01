@@ -229,6 +229,7 @@ Zeigt die Fuge und den Lagenaufbau im Querschnitt. Die Lagengroessen kommen aus 
   - Jede Raupe hat die Flaeche ihres Schedules.
   - Bei der Fuellung werden die Fuell-Schedules Raupe fuer Raupe abwechselnd verwendet, z. B. Fill-OUT und Fill-IN in einer Lage.
   - Die Tabelle zeigt Lagen und Raupen getrennt.
+  - **Darstellung:** Die Raupen einer Lage sind geschichtet. Jede Raupe beginnt dick an ihrer Flanke und laeuft mit hohler Oberseite ueber einen Teil der Fugenbreite aus („Bead width (% of groove width)“, Standard 75 %). Die naechste Raupe liegt in der Mitte auf der vorigen. Das ist reine Darstellung; die Flaechen bleiben unveraendert.
 - **Ausgleichslage:** fuellt bis zur Wanddicke. Weicht die noetige Flaeche um mehr als 5 % vom Schedule ab, steht ein Hinweis unter der Grafik.
 - **Decklage:**
   - Gesamtbreite einstellbar (leer = Fugenbreite oben + 10 mm).
