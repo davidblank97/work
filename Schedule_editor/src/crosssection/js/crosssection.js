@@ -266,61 +266,72 @@
                 [leftPath, rightPath].forEach(points => make("polygon", { points: points.map(([x, y]) => `${fmt(x)},${fmt(Y(y))}`).join(" "),
                     fill: "url(#xsHatch)", stroke: "#8a7a6e", "stroke-width": 1, ...stroke }, svg));
 
-                // Layers as single beads like the sketch: every bead has its own arched top; neighbouring beads meet in a
-                // slanted line and the next bead starts lower and overlaps the tip of the previous one. Drawn from the top
-                // layer downwards, so the arch of each layer reaches into the layer above. Clipped to the groove walls.
+                // Beads with a concave (hollow) top like the photo: high at the groove wall, falling in a hollow curve to
+                // the joint in the middle, so two beads of a layer form a "V"; their top lines cross slightly at the joint.
+                // Layers are drawn from the top down and reach below their own bottom, so the hollow top of the layer below
+                // is the visible boundary. Clipped to the groove walls.
                 const passGroup = make("g", {}, svg);
                 const fillLayers = passes.filter(item => item.type === "fill");
+                const reach = 2.2; // a layer reaches this far below its bottom (more than the deepest hollow)
                 [...passes.keys()].reverse().forEach(index => {
                     const pass = passes[index];
                     const h = pass.y1 - pass.y0;
-                    const bulge = pass.type === "root" ? Math.min(0.5 * h, 1.2) : Math.min(0.45 * h, 1.1);
-                    const yTop = pass.y1 + 2 * bulge + 0.5;
-                    // clip: groove walls between y0 and the top of the arches
-                    const clipPoints = [[geo.left(pass.y0), pass.y0], ...wallPoints("left", pass.y0, yTop), [geo.left(yTop), yTop],
-                        [geo.right(yTop), yTop], ...wallPoints("right", pass.y0, yTop).reverse(), [geo.right(pass.y0), pass.y0]];
+                    const atSurface = pass.y1 >= T - 1e-6;
+                    const several = pass.beads.length > 1;
+                    // hollow depth below y1 at the joint / middle and height above y1 at the walls
+                    // the top layer ends flat at the surface, the cap sits on it
+                    const dip = atSurface ? 0 : several ? Math.min(0.6 * h, 1.6) : Math.min(0.35 * h, 1.0);
+                    const rise = atSurface ? 0 : several ? Math.min(0.35 * h, 0.9) : Math.min(0.3 * h, 0.8);
+                    const yBottom = pass.type === "root" ? pass.y0 : pass.y0 - reach;
+                    const yTop = pass.y1 + rise + 0.5;
+                    const clipPoints = [[geo.left(yBottom), yBottom], ...wallPoints("left", yBottom, yTop), [geo.left(yTop), yTop],
+                        [geo.right(yTop), yTop], ...wallPoints("right", yBottom, yTop).reverse(), [geo.right(yBottom), yBottom]];
                     const clipId = `xsLayer${index}`;
                     make("polygon", { points: clipPoints.map(([x, y]) => `${fmt(x)},${fmt(Y(y))}`).join(" ") }, make("clipPath", { id: clipId }, defs));
                     const layerGroup = make("g", { "clip-path": `url(#${clipId})` }, passGroup);
                     const fillColor = pass.type === "fill" && fillLayers.indexOf(pass) % 2 ? "#d9752c" : TYPE[pass.type].color;
-                    // bottom cuts in proportion to the bead areas (at mid height), outer cuts beyond the walls
+                    // joints in proportion to the bead areas (at mid height)
                     const ym = (pass.y0 + pass.y1) / 2;
                     const total = pass.beads.reduce((sum, bead) => sum + bead.area, 0) || 1;
-                    const cuts = [Math.min(geo.left(pass.y0), geo.left(pass.y1)) - 3];
+                    const joints = [];
                     let acc = geo.left(ym);
-                    pass.beads.slice(0, -1).forEach(bead => { acc += geo.widthAt(ym) * bead.area / total; cuts.push(acc); });
-                    cuts.push(Math.max(geo.right(pass.y0), geo.right(pass.y1)) + 3);
-                    const slant = Math.min(0.7 * h, 1.6); // the joint leans to the left by this amount over the layer height
-                    const quad = (p0, c, p2, t) => [(1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * c[0] + t ** 2 * p2[0],
-                        (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * c[1] + t ** 2 * p2[1]];
-                    let previous = null; // { tip, start } of the bead to the left: its arc runs from tip (right) to start (left)
+                    pass.beads.slice(0, -1).forEach(bead => { acc += geo.widthAt(ym) * bead.area / total; joints.push(acc); });
+                    const outerLeft = Math.min(geo.left(yBottom), geo.left(pass.y1)) - 3;
+                    const outerRight = Math.max(geo.right(yBottom), geo.right(pass.y1)) + 3;
+                    // the top lines run past the joint into the neighbouring bead and cross there
+                    const overlap = Math.min(2.5, 0.3 * geo.widthAt(pass.y1) / pass.beads.length);
+                    const lines = [];
                     pass.beads.forEach((bead, k) => {
+                        const first = k === 0;
                         const last = k === pass.beads.length - 1;
-                        const bottomLeft = cuts[k];
-                        const bottomRight = cuts[k + 1];
-                        // tip = upper end of the joint to the right bead (or beyond the right wall for the last bead)
-                        const tip = last ? [bottomRight, pass.y1] : [bottomRight - slant, pass.y1];
-                        // start of the arch: on the left wall for the first bead; otherwise on the arch of the left bead,
-                        // a little inside its tip, so this bead overlaps it
-                        const start = previous ? quad(previous.tip, previous.control, previous.start, 0.22) : [bottomLeft, pass.y1];
-                        const leftX = previous ? start[0] : geo.left(pass.y1);
-                        const rightX = last ? geo.right(pass.y1) : tip[0];
-                        const control = [(leftX + rightX) / 2, pass.y1 + 2 * bulge];
+                        const leftJoint = first ? null : joints[k - 1];
+                        const rightJoint = last ? null : joints[k];
+                        // top ends: high at a wall, low at a joint; at a joint the top runs a little past it (overlap)
+                        const start = first ? [geo.left(pass.y1 + rise), pass.y1 + rise] : [leftJoint - overlap, pass.y1 - dip];
+                        const end = last ? [geo.right(pass.y1 + rise), pass.y1 + rise] : [rightJoint + overlap, pass.y1 - dip];
+                        // hollow curve: control point below the chord (single bead: deepest in the middle)
+                        const control = pass.beads.length === 1
+                            ? [(start[0] + end[0]) / 2, pass.y1 - 3 * dip]
+                            : [(start[0] + end[0]) / 2, (start[1] + end[1]) / 2 - 0.6 * dip];
+                        const bottomLeft = first ? outerLeft : leftJoint;
+                        // the bead reaches under its right neighbour (drawn later), so no seam is visible at the joint
+                        const bottomRight = last ? outerRight : end[0];
                         const d = [
-                            `M${fmt(bottomLeft)} ${fmt(Y(pass.y0))}`,
-                            `L${fmt(bottomRight)} ${fmt(Y(pass.y0))}`,
-                            `L${fmt(tip[0])} ${fmt(Y(tip[1]))}`,
+                            `M${fmt(bottomLeft)} ${fmt(Y(yBottom))}`,
+                            `L${fmt(bottomRight)} ${fmt(Y(yBottom))}`,
+                            last ? `L${fmt(outerRight)} ${fmt(Y(end[1]))}` : "",
+                            `L${fmt(end[0])} ${fmt(Y(end[1]))}`,
                             `Q${fmt(control[0])} ${fmt(Y(control[1]))} ${fmt(start[0])} ${fmt(Y(start[1]))}`,
-                            // back along the arch of the left bead to its tip, then down the joint
-                            ...(previous ? [`L${fmt(previous.tip[0])} ${fmt(Y(previous.tip[1]))}`] : []),
+                            first ? `L${fmt(outerLeft)} ${fmt(Y(start[1]))}` : `L${fmt(leftJoint)} ${fmt(Y(pass.y1 - dip))}`,
                             "Z"
                         ].join(" ");
-                        const shape = make("path", { d, fill: fillColor, stroke: "#1d1a17", "stroke-width": 1, "stroke-linejoin": "round",
-                            class: `xs-pass is-${pass.type}`, ...stroke }, layerGroup);
+                        const shape = make("path", { d, fill: fillColor, stroke: "none", class: `xs-pass is-${pass.type}` }, layerGroup);
                         make("title", {}, shape, `${TYPE[pass.type].label} ${passNumber(passes, index)}${pass.beads.length > 1 ? ` · bead ${k + 1}/${pass.beads.length}` : ""} · ${bead.schedule}\n`
                             + `${round(bead.area)} mm² · ${round(pass.y0)}–${round(pass.y1)} mm`);
-                        previous = { tip, control, start };
+                        lines.push(`M${fmt(end[0])} ${fmt(Y(end[1]))} Q${fmt(control[0])} ${fmt(Y(control[1]))} ${fmt(start[0])} ${fmt(Y(start[1]))}`);
                     });
+                    // top lines of all beads on top, so they cross at the joints like in the photo
+                    make("path", { d: lines.join(" "), fill: "none", stroke: "#1d1a17", "stroke-width": 1, "pointer-events": "none", ...stroke }, layerGroup);
                 });
                 // Original groove before shrinkage (dashed)
                 if (geo.reduction > 0) {
