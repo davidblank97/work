@@ -473,10 +473,11 @@
             window.addEventListener("storage", event => { if (event.key === PATH_KEY) renderSettings(); });
 
             // New chainset from a list of schedule file names (used by the Weld Cross-Section app).
-            function setSequence(fileNames, { note = "" } = {}) {
+            function setSequence(fileNames, { note = "", loopto = 0, loopcount = 0 } = {}) {
                 if (state.entries.length && !window.confirm("Replace the current chainset?")) return false;
                 Object.assign(state, {
-                    name: "", configVersion: "1.4.0.0", note, autorun: true, loopto: 0, loopcount: 0,
+                    name: "", configVersion: "1.4.0.0", note, autorun: true,
+                    loopto: Math.max(0, Math.min(fileNames.length - 1, loopto | 0)), loopcount: Math.max(0, loopcount | 0),
                     entries: fileNames.map(fileName => ({ fileName, path: null, enabled: true }))
                 });
                 selected = -1;

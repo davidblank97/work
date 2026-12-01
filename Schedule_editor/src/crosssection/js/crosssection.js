@@ -42,7 +42,10 @@
                 // drawing: each bead of a multi-bead layer covers this share of the groove width from its wall (%)
                 beadCoverage: 75,
                 // cap beads laid from the left („ltr“) or from the right („rtl“)
-                capDirection: "ltr"
+                capDirection: "ltr",
+                // chainset from the layout: scope and loop for a repeated end
+                chainsetScope: "full",
+                useLoop: true
             };
             // Measured: the original bevel shrinks at the top from about 17.5 mm to 12 mm during welding.
             const DEFAULT_SHRINK = { "builtin-original": 12 };
@@ -624,24 +627,54 @@
             // ---- Chainset from the layout ---------------------------------------------------------
             // Beads in welding order (hot pass 1 … compensation layer by layer, bead by bead, then the cap beads in
             // the cap direction), each followed by the return travel program, also after the last bead. The hand
-            // root is not a schedule and is left out. capOnly: only the cap beads.
-            function chainsetSequence({ capOnly = false } = {}) {
+            // root is not a schedule and is left out.
+            // scope: "full" (hot pass 1 – cap), "fill" (hot pass 1 – fill, the compensation is usually welded by hand),
+            // "cap" (cap beads only).
+            const SCOPES = ["full", "fill", "cap"];
+            function chainsetSequence({ scope = "full" } = {}) {
                 const list = schedules();
                 const result = layout(list);
                 const returnTravel = list.find(item => item.type === "return");
                 if (!returnTravel) return { error: "No return travel schedule assigned (pass type „Return travel“)." };
                 const beads = [];
-                if (!capOnly) result.passes.filter(pass => pass.type !== "root").forEach(pass => pass.beads.forEach(bead => beads.push(bead.schedule)));
-                const capBeads = result.beads.map(bead => bead.schedule);
-                if (settings.capDirection === "rtl") capBeads.reverse();
-                beads.push(...capBeads);
+                if (scope !== "cap") {
+                    result.passes.filter(pass => pass.type !== "root" && (scope === "full" || pass.type !== "compensation"))
+                        .forEach(pass => pass.beads.forEach(bead => beads.push(bead.schedule)));
+                }
+                if (scope !== "fill") {
+                    const capBeads = result.beads.map(bead => bead.schedule);
+                    if (settings.capDirection === "rtl") capBeads.reverse();
+                    beads.push(...capBeads);
+                }
                 if (!beads.length) return { error: "No beads to chain – load the schedules and assign the pass types first." };
                 return { names: beads.flatMap(name => [name, returnTravel.name]), beads: beads.length, returnTravel: returnTravel.name, result };
             }
 
-            async function createChainset(capOnly) {
-                const sequence = chainsetSequence({ capOnly });
+            // The machine loops back to „loopto“ after the last schedule, „loopcount“ times, so only the end of a
+            // chainset can repeat. Finds the repeating block at the end with the largest saving and writes it once.
+            function compressTailLoop(names) {
+                let best = { length: 0, repeats: 1, saving: 0 };
+                for (let length = 1; length <= names.length / 2; length++) {
+                    const block = names.slice(names.length - length);
+                    let repeats = 1;
+                    while ((repeats + 1) * length <= names.length) {
+                        const start = names.length - (repeats + 1) * length;
+                        if (!block.every((name, i) => names[start + i] === name)) break;
+                        repeats++;
+                    }
+                    const saving = length * (repeats - 1);
+                    if (repeats >= 2 && saving > best.saving) best = { length, repeats, saving };
+                }
+                if (!best.saving) return { entries: [...names], loopto: 0, loopcount: 0 };
+                const entries = names.slice(0, names.length - best.length * (best.repeats - 1));
+                return { entries, loopto: entries.length - best.length, loopcount: best.repeats - 1 };
+            }
+
+            async function createChainset(scope = settings.chainsetScope) {
+                if (!SCOPES.includes(scope)) scope = "full";
+                const sequence = chainsetSequence({ scope });
                 if (sequence.error) { status(sequence.error); return false; }
+                const loop = settings.useLoop ? compressTailLoop(sequence.names) : { entries: sequence.names, loopto: 0, loopcount: 0 };
                 const apps = window.parent.SuiteApps;
                 if (!apps) { status("The Chainset Editor is not available."); return false; }
                 apps.open("chainset");
@@ -651,9 +684,11 @@
                     if (!editor) await new Promise(resolve => setTimeout(resolve, 100));
                 }
                 if (!editor) { status("The Chainset Editor could not be started."); return false; }
-                const note = `Weld Cross-Section: ${sequence.beads} bead(s)${capOnly ? " (cap only)" : ""}, T = ${round(sequence.result.T)} mm, ${currentBevel().name}`;
-                const done = editor.setSequence(sequence.names, { note });
-                status(done ? `Chainset with ${sequence.beads} bead(s) and ${sequence.beads} return travel(s) created.` : "Chainset not created.");
+                const scopeText = { full: "", fill: " (up to fill, without compensation and cap)", cap: " (cap only)" }[scope];
+                const loopText = loop.loopcount ? `, loop to ${loop.loopto} × ${loop.loopcount}` : "";
+                const note = `Weld Cross-Section: ${sequence.beads} bead(s)${scopeText}${loopText}, T = ${round(sequence.result.T)} mm, ${currentBevel().name}`;
+                const done = editor.setSequence(loop.entries, { note, loopto: loop.loopto, loopcount: loop.loopcount });
+                status(done ? `Chainset with ${sequence.beads} bead(s) and ${sequence.beads} return travel(s) created${loopText ? ` (${loop.entries.length} entries${loopText})` : ""}.` : "Chainset not created.");
                 return done;
             }
 
@@ -773,11 +808,14 @@
                 try { localStorage.setItem(OVERVIEW_KEY, $("xsInOverview").checked ? "1" : "0"); } catch (error) { /* ignore */ }
                 status($("xsInOverview").checked ? "The weld cross-section is added to the program overview." : "The weld cross-section is not added to the program overview.");
             };
-            $("xsChainsetBtn").onclick = () => createChainset(false);
-            $("xsCapChainsetBtn").onclick = () => createChainset(true);
+            $("xsChainsetBtn").onclick = () => createChainset();
+            $("xsChainsetScope").value = SCOPES.includes(settings.chainsetScope) ? settings.chainsetScope : "full";
+            $("xsChainsetScope").onchange = () => { settings.chainsetScope = $("xsChainsetScope").value; saveSettings(); };
+            $("xsUseLoop").checked = settings.useLoop !== false;
+            $("xsUseLoop").onchange = () => { settings.useLoop = $("xsUseLoop").checked; saveSettings(); };
             window.addEventListener("suite-show", () => render());
 
             // For tests and debugging
-            window.CrossSection = { settings, geometry, layout, parseDxf, schedules, render, PASS_TYPES, wireArea, shrinkTarget, chainsetSequence, createChainset, overviewExport };
+            window.CrossSection = { settings, geometry, layout, parseDxf, schedules, render, PASS_TYPES, wireArea, shrinkTarget, chainsetSequence, createChainset, compressTailLoop, overviewExport };
             render();
         })();

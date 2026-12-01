@@ -15,8 +15,13 @@
         <div class="xs-header-actions">
             <button type="button" id="xsImportBtn" class="btn-secondary">Import DXF…</button>
             <button type="button" id="xsDeleteBevelBtn" class="btn-secondary">Delete bevel</button>
-            <button type="button" id="xsChainsetBtn" class="btn-secondary" title="Chainset from the layout: hot pass 1 to cap, a return travel after every bead">Create chainset</button>
-            <button type="button" id="xsCapChainsetBtn" class="btn-secondary" title="Chainset with the cap beads only, a return travel after every bead">Create cap chainset</button>
+            <select id="xsChainsetScope" class="xs-input" aria-label="Chainset scope" title="Which beads go into the chainset">
+                <option value="full">Hot pass 1 → cap</option>
+                <option value="fill">Hot pass 1 → fill (compensation by hand)</option>
+                <option value="cap">Cap only</option>
+            </select>
+            <label class="xs-inline" title="The machine repeats the end of a chainset (loop to / loop count): a repeating end is written once"><input type="checkbox" id="xsUseLoop"> Loop</label>
+            <button type="button" id="xsChainsetBtn" class="btn-secondary" title="Chainset from the layout, a return travel after every bead">Create chainset</button>
             <button type="button" id="xsDownloadBtn" class="btn-primary">Download SVG</button>
         </div>
         <input type="file" id="xsDxfInput" accept=".dxf" hidden>

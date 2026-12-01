@@ -255,7 +255,8 @@ Zeigt die Fuge und den Lagenaufbau im Querschnitt. Die Lagengroessen kommen aus 
 - **Zuordnung:** Die Lagentypen werden aus dem Dateinamen erkannt (Hotpass1, Hotpass2, Fill, Comp, Cap) und lassen sich je Schedule aendern („Not used“ blendet eines aus).
 - **Chainset erstellen:**
   - `Create chainset` erzeugt aus dem Lagenaufbau ein Chainset: alle Raupen von Hot Pass 1 bis zur Decklage in Schweissreihenfolge (Lage fuer Lage, Raupe fuer Raupe, die Decklage in der eingestellten Richtung). Nach **jeder** Raupe, auch der letzten, steht das Rueckfahr-Programm. Die Handwurzel ist kein Schedule und kommt nicht vor.
-  - `Create cap chainset` erzeugt ein Chainset nur mit den Decklagenraupen, ebenfalls mit Rueckfahrt nach jeder Raupe.
+  - **Umfang** (Auswahl neben dem Button): „Hot pass 1 → cap“ (alles), „Hot pass 1 → fill“ (ohne Ausgleichslage und Decklage, weil die Ausgleichslage meist von Hand geschweisst wird) oder „Cap only“ (nur Decklage). Auch hier steht nach jeder Raupe eine Rueckfahrt.
+  - **Schleife** (Haekchen „Loop“, Standard an): Die Maschine kann nur das Ende eines Chainsets wiederholen (nach dem letzten Schedule zurueck zu „Loop to“, „Loop count“-mal). Wiederholt sich am Ende dieselbe Folge, wird sie nur einmal geschrieben, z. B. die Decklage mit 4 Raupen als `Cap, Rueckfahrt` mit Loop to 0 und Loop count 3. Der Chainset Editor zeigt die Schleife als Bogen.
   - **Rueckfahr-Programm:** Schedule mit dem Lagentyp „Return travel“. Er wird automatisch erkannt, wenn alle Segmente `reverse_travel` = 1 haben (z. B. `0009-Ruecklauf_Rev1.xml`) oder der Name „Rueck…“/„Return“ enthaelt; sonst in der Liste auswaehlen. Ohne Rueckfahr-Programm erscheint eine Meldung.
   - Das Chainset oeffnet sich im **Chainset Editor** (vorhandene Eintraege werden nach Rueckfrage ersetzt). Dort Namen eintragen, pruefen und mit `Save chainset…` speichern.
 - **Ausgabe:**

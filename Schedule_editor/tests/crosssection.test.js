@@ -148,8 +148,12 @@ module.exports = [
 
             const expected = await xs.evaluate(() => {
                 const r = CrossSection.layout();
-                return { beads: r.passes.filter(pass => pass.type !== "root").flatMap(pass => pass.beads.map(bead => bead.schedule)).concat(r.beads.map(bead => bead.schedule)), cap: r.beads.length };
+                return { beads: r.passes.filter(pass => pass.type !== "root").flatMap(pass => pass.beads.map(bead => bead.schedule)).concat(r.beads.map(bead => bead.schedule)), cap: r.beads.length,
+                    fill: r.passes.filter(pass => pass.type !== "root" && pass.type !== "compensation").reduce((sum, pass) => sum + pass.beads.length, 0) };
             });
+            // ohne Schleife: alles ausgeschrieben
+            await xs.uncheck("#xsUseLoop");
+            await xs.selectOption("#xsChainsetScope", "full");
             await xs.click("#xsChainsetBtn");
             const cs = await waitForAppFrame(page, "chainset");
             await cs.waitForFunction(() => ChainsetEditor.state.entries.length > 0);
@@ -160,14 +164,47 @@ module.exports = [
             t.check("return tiles blue", hasReturn ? await cs.locator(".cs-tile.is-reverse").count() === expected.beads.length : true);
             t.check("note from the cross-section", (await cs.evaluate(() => ChainsetEditor.state.note)).startsWith("Weld Cross-Section:"));
 
-            // nur Decklage (ersetzt nach Rueckfrage)
+            // nur Decklage (ersetzt nach Rueckfrage), ohne Schleife
             page.on("dialog", dialog => dialog.accept());
-            await page.click("#suite-bar [data-route=crosssection]");
-            await xs.click("#xsCapChainsetBtn");
-            await cs.waitForFunction(count => ChainsetEditor.state.entries.length === count, 2 * expected.cap);
-            const capEntries = await cs.evaluate(() => ChainsetEditor.state.entries.map(entry => entry.fileName));
-            t.check("cap chainset: cap beads with return travels", capEntries.length === 2 * expected.cap
-                && capEntries.every((name, i) => (i % 2 ? name === returnName : name.startsWith("0408"))), JSON.stringify(capEntries));
+            const create = async (scope, loop) => {
+                await page.click("#suite-bar [data-route=crosssection]");
+                await xs.selectOption("#xsChainsetScope", scope);
+                if (loop) await xs.check("#xsUseLoop"); else await xs.uncheck("#xsUseLoop");
+                const before = await cs.evaluate(() => ChainsetEditor.state.note + ChainsetEditor.state.entries.length);
+                await xs.click("#xsChainsetBtn");
+                await cs.waitForFunction(old => ChainsetEditor.state.note + ChainsetEditor.state.entries.length !== old, before);
+                return cs.evaluate(() => ({ entries: ChainsetEditor.state.entries.map(entry => entry.fileName), loopto: ChainsetEditor.state.loopto, loopcount: ChainsetEditor.state.loopcount }));
+            };
+            let chain = await create("cap", false);
+            t.check("cap chainset: cap beads with return travels", chain.entries.length === 2 * expected.cap
+                && chain.entries.every((name, i) => (i % 2 ? name === returnName : name.startsWith("0408"))), JSON.stringify(chain));
+
+            // Decklage mit Schleife: [Cap, R] einmal, loop to 0, × (Raupen - 1)
+            chain = await create("cap", true);
+            t.check("cap chainset as loop", chain.entries.length === 2 && chain.loopto === 0 && chain.loopcount === expected.cap - 1, JSON.stringify(chain));
+            t.check("loop arc drawn", await cs.locator(".cs-loop").count() === 1);
+
+            // bis Fuellung: keine Ausgleichs- und Decklagenraupen
+            chain = await create("fill", false);
+            t.check("up to fill: no compensation, no cap", chain.entries.length === 2 * expected.fill
+                && !chain.entries.some(name => name.startsWith("0407") || name.startsWith("0408")) && chain.entries[chain.entries.length - 1] === returnName, JSON.stringify(chain.entries.slice(-6)));
+
+            // komplett mit Schleife: das Ende (Decklage) als Schleife
+            chain = await create("full", true);
+            t.check("full chainset: end as loop", chain.loopcount >= expected.cap - 1 && chain.entries.length < 2 * expected.beads.length
+                && chain.entries.length - chain.loopto >= 2, JSON.stringify({ length: chain.entries.length, loopto: chain.loopto, loopcount: chain.loopcount }));
+
+            // reine Funktion
+            const unit = await xs.evaluate(() => [
+                CrossSection.compressTailLoop(["A", "R", "A", "R", "A", "R"]),
+                CrossSection.compressTailLoop(["H", "R", "F", "R", "C", "R", "C", "R"]),
+                CrossSection.compressTailLoop(["H", "R", "F", "R"])
+            ]);
+            t.check("compressTailLoop", JSON.stringify(unit) === JSON.stringify([
+                { entries: ["A", "R"], loopto: 0, loopcount: 2 },
+                { entries: ["H", "R", "F", "R", "C", "R"], loopto: 4, loopcount: 1 },
+                { entries: ["H", "R", "F", "R"], loopto: 0, loopcount: 0 }
+            ]), JSON.stringify(unit));
         }
     },
     {
