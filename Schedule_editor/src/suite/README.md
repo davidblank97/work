@@ -7,7 +7,7 @@
   - `getFrame(route)` creates one iframe per app (`srcdoc` = template HTML with `<base href>` = suite URL, same origin). The iframe is kept alive when switching.
   - `showRoute()` handles the hash routes `#editor`, `#wdr` and `#pendant`; an empty hash shows the start page.
   - Same origin means the apps share localStorage: WDR reads the editor's heat input targets.
-  - `window.SuiteApps.window(route)` returns the window of a started app, `SuiteApps.open(route)` switches to it. The Chainset Editor and the Weld Cross-Section use it to read the editor's schedules. After showing an app the router dispatches `suite-show` in its window.
+  - `window.SuiteApps.window(route)` returns the window of a started app, `SuiteApps.open(route)` switches to it, `SuiteApps.start(route)` starts it hidden in the background. The Chainset Editor and the Weld Cross-Section use it to read the editor's schedules. After showing an app the router dispatches `suite-show` in its window.
   - Apps: `editor`, `wdr`, `pendant`, `chainset`, `crosssection`.
 - **Language (English | Deutsch):** `shared/i18n.js` (engine) and `shared/i18n-de.js` (dictionary) are included in the shell head; the switch `.language-option` is on the start page (handled in `router.js`).
   - The UI is written in English. `SuiteI18n.attach(win)` translates a same-origin window at runtime: text nodes and the attributes title/placeholder/aria-label/alt (and button `value`), through a MutationObserver; alert/confirm/prompt are wrapped and `window.open` children (program overview, XML viewer) are attached too. English originals are kept per node, so `setLanguage("en")` restores them.

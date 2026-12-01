@@ -657,6 +657,25 @@
                 return done;
             }
 
+            // ---- Program overview -----------------------------------------------------------------
+            // The Schedule Editor reads the flag (localStorage, shared by all apps) and asks for the drawing and the table.
+            const OVERVIEW_KEY = "crossSectionInOverview";
+            // dark drawing colours -> light colours for the printed overview
+            const PRINT_COLOURS = { "#2b2521": "#ffffff", "#5d5149": "#cfc4b9", "#8a7a6e": "#6b5f55", "#a79a90": "#4a4038", "#e4b363": "#b8860b" };
+            function overviewExport() {
+                const result = layout();
+                const svg = drawing(result);
+                svg.removeAttribute("width");
+                let markup = new XMLSerializer().serializeToString(svg);
+                Object.entries(PRINT_COLOURS).forEach(([dark, light]) => { markup = markup.split(dark).join(light); });
+                return {
+                    title: `${currentBevel().name} · T = ${round(result.T)} mm`,
+                    svg: markup,
+                    table: legend(result),
+                    notes: [...result.notes]
+                };
+            }
+
             // ---- SVG download -------------------------------------------------------------------
             function downloadSvg() {
                 if (!lastResult) return;
@@ -749,11 +768,16 @@
                 render();
             };
             $("xsDownloadBtn").onclick = downloadSvg;
+            try { $("xsInOverview").checked = localStorage.getItem(OVERVIEW_KEY) === "1"; } catch (error) { /* ignore */ }
+            $("xsInOverview").onchange = () => {
+                try { localStorage.setItem(OVERVIEW_KEY, $("xsInOverview").checked ? "1" : "0"); } catch (error) { /* ignore */ }
+                status($("xsInOverview").checked ? "The weld cross-section is added to the program overview." : "The weld cross-section is not added to the program overview.");
+            };
             $("xsChainsetBtn").onclick = () => createChainset(false);
             $("xsCapChainsetBtn").onclick = () => createChainset(true);
             window.addEventListener("suite-show", () => render());
 
             // For tests and debugging
-            window.CrossSection = { settings, geometry, layout, parseDxf, schedules, render, PASS_TYPES, wireArea, shrinkTarget, chainsetSequence, createChainset };
+            window.CrossSection = { settings, geometry, layout, parseDxf, schedules, render, PASS_TYPES, wireArea, shrinkTarget, chainsetSequence, createChainset, overviewExport };
             render();
         })();

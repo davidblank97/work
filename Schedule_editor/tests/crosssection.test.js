@@ -169,5 +169,54 @@ module.exports = [
             t.check("cap chainset: cap beads with return travels", capEntries.length === 2 * expected.cap
                 && capEntries.every((name, i) => (i % 2 ? name === returnName : name.startsWith("0408"))), JSON.stringify(capEntries));
         }
+    },
+    {
+        name: "cross-section in the program overview when the checkbox is set",
+        async run(t) {
+            const { page, frame: editor, context } = await t.openApp("editor");
+            const files = fs.readdirSync(t.file(DIR)).filter(name => name.endsWith(".xml")).map(name => t.file(DIR + name));
+            await editor.setInputFiles("#fileInput", files);
+            await page.waitForTimeout(400);
+            const openOverview = async () => {
+                await editor.click("#programOverviewBtn");
+                const [overview] = await Promise.all([context.waitForEvent("page"), editor.click("#overviewConfirmBtn")]);
+                await overview.waitForFunction(() => document.querySelector("h2"), null, { timeout: 15000 });
+                return overview;
+            };
+            // ohne Haekchen: kein Abschnitt
+            let overview = await openOverview();
+            t.check("unchecked: no cross-section in the overview", await overview.locator("h2", { hasText: "Weld cross-section" }).count() === 0);
+            await overview.close();
+            // Haekchen im Nahtquerschnitt setzen, dann Nahtquerschnitt wieder verlassen
+            await page.click("#suite-bar [data-route=crosssection]");
+            const xs = await waitForAppFrame(page, "crosssection");
+            await xs.check("#xsInOverview");
+            t.check("flag stored", await xs.evaluate(() => localStorage.getItem("crossSectionInOverview")) === "1");
+            await page.click("#suite-bar [data-route=editor]");
+            overview = await openOverview();
+            const section = overview.locator("section.cross-section");
+            t.check("checked: section with drawing and table", await section.count() === 1
+                && await section.locator(".xs-svg svg .xs-pass").count() > 10 && await section.locator("table tbody tr").count() >= 5);
+            t.check("print colours (no dark plate fill)", !(await section.innerHTML()).includes("#2b2521"));
+            const headings = await overview.$$eval("h2", items => items.map(item => item.textContent));
+            t.check("after the heat input", headings.indexOf("Weld cross-section") === headings.indexOf("Heat input") + 1, headings.join(" | "));
+            await overview.close();
+        }
+    },
+    {
+        name: "overview starts the cross-section app in the background",
+        async run(t) {
+            const { page, frame: editor, context } = await t.openApp("editor", {
+                beforeLoad: page => page.addInitScript(() => localStorage.setItem("crossSectionInOverview", "1"))
+            });
+            await editor.setInputFiles("#fileInput", [t.file(DIR + "0402-Hotpass1.xml"), t.file(DIR + "0404-Fill-OUT.xml")]);
+            await page.waitForTimeout(400);
+            await editor.click("#programOverviewBtn");
+            const [overview] = await Promise.all([context.waitForEvent("page"), editor.click("#overviewConfirmBtn")]);
+            await overview.waitForFunction(() => document.querySelector("h2"), null, { timeout: 15000 });
+            t.check("cross-section added without opening the app", await overview.locator("section.cross-section .xs-svg svg").count() === 1);
+            t.check("editor stays visible", await page.evaluate(() => location.hash) === "#editor"
+                && await page.evaluate(() => [...document.querySelectorAll("#app-host iframe")].filter(frame => !frame.hidden).length) === 1);
+        }
     }
 ];

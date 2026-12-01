@@ -185,7 +185,38 @@
         const HEAT_INPUT_OVERRIDE_KEYS = ["pri_amp_max", "bkg_amp_max", "avc_override_max", "travel_max", "dwell_max", "excursion_max"];
         const OVERVIEW_OVERRIDE_KEYS = [...HEAT_INPUT_OVERRIDE_KEYS, "wire_max"];
 
-        function buildProgramOverviewHtml(seamName = "", preparedBy = "") {
+        // Weld cross-section for the overview: drawing and table from the Weld Cross-Section app, when its checkbox
+        // „Show in program overview“ is set (localStorage crossSectionInOverview). The app is started in the background
+        // if needed. Returns null when not wanted or not available.
+        async function crossSectionForOverview() {
+            try { if (localStorage.getItem("crossSectionInOverview") !== "1") return null; } catch (error) { return null; }
+            let apps = null;
+            try { apps = window.parent?.SuiteApps || null; } catch (error) { apps = null; }
+            if (!apps) return null;
+            let win = apps.window("crosssection") || apps.start?.("crosssection");
+            for (let attempt = 0; attempt < 80; attempt++) {
+                try {
+                    const api = win?.CrossSection;
+                    if (api) return api.overviewExport();
+                } catch (error) { /* not ready */ }
+                await new Promise(resolve => setTimeout(resolve, 100));
+                win = apps.window("crosssection");
+            }
+            return null;
+        }
+
+        function buildOverviewCrossSection(cross) {
+            if (!cross) return "";
+            return `<section class="block cross-section">
+    <h2>Weld cross-section</h2>
+    <div class="muted">${escapeHtml(cross.title)}</div>
+    <div class="xs-svg">${cross.svg}</div>
+    ${cross.table}
+    ${cross.notes.length ? `<p class="legend">${cross.notes.map(escapeHtml).join("<br>")}</p>` : ""}
+    </section>`;
+        }
+
+        function buildProgramOverviewHtml(seamName = "", preparedBy = "", crossSection = null) {
             // Logo aus dem Kopf des Editors (shared/logo.svg), damit die Pfade nur einmal existieren
             const suiteLogo = document.querySelector(".editor-brand .suite-logo")?.outerHTML || "";
             const seam = String(seamName || "").trim();
@@ -258,6 +289,9 @@
     .toolbar button.primary { background: #f28a3d; border-color: #d9702c; color: #24150d; }
     header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #f28a3d; padding-bottom: 6px; margin-bottom: 12px; }
     .brand { display: flex; align-items: center; gap: 12px; }
+    .xs-svg svg { display: block; width: 100%; max-height: 120mm; height: auto; margin: 6px 0; background: #fff; }
+    .xs-swatch { display: inline-block; width: 12px; height: 9px; margin-right: 5px; border-radius: 2px; vertical-align: middle; }
+    .cross-section tfoot td { color: #6b5f55; }
     .brand .suite-logo { width: 34px; height: 34px; flex: none; color: #d96f22; --logo-dot: #24150d; }
     h1 { margin: 0; font-size: 20px; } h1 span, .subtitle span { color: #d9702c; }
     .subtitle { margin-top: 2px; font-size: 13px; font-weight: 700; color: #3a322c; }
@@ -340,6 +374,8 @@ ${globalKeys.length ? `
     ${buildOverviewHeatTable(entriesByFile)}
     </section>
 
+    ${buildOverviewCrossSection(crossSection)}
+
     ${buildOverviewWps(files)}
 </body></html>`;
         }
@@ -381,14 +417,16 @@ ${globalKeys.length ? `
         bindEnterToConfirm(seamNameInput, document.getElementById("overviewConfirmBtn"));
         bindEnterToConfirm(preparedByInput, document.getElementById("overviewConfirmBtn"));
 
-        function showProgramOverview(seamName, preparedBy) {
+        async function showProgramOverview(seamName, preparedBy) {
+            // open the window right away (pop-up blockers), fill it once the cross-section is ready
             const overviewWindow = window.open("", "_blank");
             if (!overviewWindow) {
                 document.getElementById("status").textContent = "Could not open the program overview. Please allow pop-ups for this page.";
                 return;
             }
+            const crossSection = await crossSectionForOverview();
             overviewWindow.document.open();
-            overviewWindow.document.write(buildProgramOverviewHtml(seamName, preparedBy));
+            overviewWindow.document.write(buildProgramOverviewHtml(seamName, preparedBy, crossSection));
             overviewWindow.document.close();
             overviewWindow.focus();
             document.getElementById("status").textContent = `Program overview of ${loadedFiles.length} file(s) opened – use "Print / Save as PDF".`;

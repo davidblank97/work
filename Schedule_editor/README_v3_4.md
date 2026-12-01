@@ -13,6 +13,7 @@ Die Suite fasst den **Schedule Editor**, den **WDR Converter** (Welddata Convert
   - Wurzel, Hot Pass 1/2, Fuellung, Ausgleichslage und Decklage in eigenen Farben; Flaeche je Raupe aus Drahtvorschub und Schweissgeschwindigkeit der Schedules.
   - Raupen je Lage einstellbar, geschichtet dargestellt; Decklage mit Breite, Raupenbreite, Versatz und Richtung.
   - **Chainset erstellen:** aus dem Lagenaufbau, mit Rueckfahr-Programm nach jeder Raupe (auch nur fuer die Decklage).
+  - Optional in der Programmuebersicht (Zeichnung und Tabelle).
 - **Kontrolle Laufring-Durchmesser:** Schedules ohne `outer_diameter` (z. B. Rueckfahr-Programme) werden nicht mehr verglichen.
 - **Schweisszeit:** bei einem Segment ohne `layer_diameter` aus der Segmentlaenge berechnet.
 
@@ -261,6 +262,7 @@ Zeigt die Fuge und den Lagenaufbau im Querschnitt. Die Lagengroessen kommen aus 
   - Tabelle mit Anzahl, Flaeche je Lage, Gesamtflaeche und Hoehe je Lagentyp.
   - Tooltip je Lage.
   - `Download SVG` speichert die Zeichnung.
+  - **In der Programmuebersicht anzeigen:** Ist das Haekchen „Show in program overview“ gesetzt, enthaelt die Programmuebersicht des Schedule Editors nach „Heat input“ den Abschnitt „Weld cross-section“ mit Zeichnung (helle Druckfarben) und Tabelle. Der Nahtquerschnitt muss dafuer nicht geoeffnet sein.
 
 ## Aufbau der Oberflaeche
 

@@ -84,3 +84,5 @@
         button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
         @media (max-width: 980px) { .xs-main { grid-template-columns: 1fr; } }
+
+        .xs-check-row input { justify-self: end; width: 18px; height: 18px; accent-color: var(--accent); }

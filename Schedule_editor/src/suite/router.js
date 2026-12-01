@@ -66,6 +66,15 @@
                 open(route) {
                     location.hash = route;
                     showRoute();
+                },
+                // Startet eine App im Hintergrund (ohne umzuschalten), z. B. den Nahtquerschnitt fuer die Programmuebersicht.
+                start(route) {
+                    if (!APPS[route]) return null;
+                    if (!frames[route]) {
+                        const frame = getFrame(route);
+                        frame.hidden = location.hash.slice(1) !== route;
+                    }
+                    try { return frames[route].contentWindow; } catch (error) { return null; }
                 }
             };
 
