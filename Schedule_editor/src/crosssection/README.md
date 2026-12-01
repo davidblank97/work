@@ -13,11 +13,13 @@ Draws the bevel and the pass layout (hand root, hot pass 1/2, fill, compensation
   - Wire and travel come from `ChainsetApi.list()` (`editor/js/14-suite-api.js`: `wireFeedAvg`, `travelAvg`, `wireToTravel`, time-weighted over pulse/background with `segmentPhaseTimes`, length-weighted over segments).
   - The weld length cancels out.
 - **Pass types:** from the file name (`passType`), changeable per schedule (localStorage `crossSectionPassTypes`). Order of the schedules (fill sequence) in `crossSectionOrder`.
-- **Layout (`layout`):**
+- **Shrinkage:** the groove narrows at the top during welding. Setting „Top width after welding“ per bevel (`settings.shrink[bevelId]`, default 12 mm for the original bevel = measured 17.5 → 12 mm; empty = none). `geometry()` reduces the width linearly with the height: 0 at the root (welded first), the full reduction at T. The layout uses the shrunk groove (final state, smaller area to fill); the original walls are drawn dashed. `geometry(bevel, { shrink: false })` gives the original.
+- **Beads per layer:** setting per pass type (`settings.beads`, default hot passes 1, fill 2, compensation 2). A layer holds n beads side by side, each with the area of its schedule; fill schedules are used bead by bead in turn (e.g. Fill-OUT + Fill-IN in one layer). The beads are drawn as stripes clipped to the layer, split in proportion to their areas.
+- **Layout (`layout`):** returns `passes` = layers `{ type, y0, y1, area, beads: [{ schedule, area, planned }] }`.
   1. Root of fixed height (hand-welded, no schedule), reinforcement drawn below the ID.
-  2. Hot pass 1, hot pass 2: one full-width layer each (`layerTop` = height at which the groove area equals the pass area, bisection on `areaBetween`; exact trapezoids between the wall break points).
-  3. Fill schedules in turn until the rest would give the compensation less than half its pass.
-  4. Compensation passes share the rest equally and end exactly at T. A deviation > 5 % from the schedule is noted.
+  2. Hot pass 1, hot pass 2: one layer each with n beads (`layerTop` = height at which the groove area equals the pass area, bisection on `areaBetween`; exact trapezoids between the wall break points).
+  3. Fill layers (beads from the fill schedules in turn) until the rest would give the compensation layer less than half its area.
+  4. Compensation layers share the rest equally and end exactly at T. A deviation > 5 % per bead from the schedule is noted.
   5. Cap above T: n = ceil((W − bead width) / offset) + 1 beads, centred, parabolic segments with height = 1.5 × area / bead width. W = cap width setting (empty = groove top width + 10, rounded up).
 - **Drawing:** SVG in mm (y flipped). Layer tops are slight arcs (visual only; areas use straight layers). Fill layers alternate between two orange shades. „Download SVG“ saves the drawing.
 - **Tests:** `tests/crosssection.test.js`.

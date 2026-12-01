@@ -17,7 +17,7 @@ module.exports = [
             const xs = await waitForAppFrame(page, "crosssection");
 
             const geo = await xs.evaluate(() => {
-                const g = CrossSection.geometry();
+                const g = CrossSection.geometry(undefined, { shrink: false });
                 return { top: g.widthAt(41), bottom: g.widthAt(0), at10: g.widthAt(10), area: g.areaBetween(0, 41), top50: g.widthAt(50) };
             });
             // Fuge: Spalt 5, bei 10 mm 2 × 8.2735, oben 8.8146 + 8.8146 (DXF), Flaeche als Trapeze
@@ -25,6 +25,16 @@ module.exports = [
             t.check("groove widths", Math.abs(geo.bottom - 5) < 1e-9 && Math.abs(geo.at10 - 16.547005384) < 1e-6 && Math.abs(geo.top - 17.629219) < 1e-6, JSON.stringify(geo));
             t.check("groove area", Math.abs(geo.area - expectedArea) < 1e-6, `${geo.area} vs ${expectedArea}`);
             t.check("upper flank extended above the DXF (wall thickness 50)", geo.top50 > geo.top && geo.top50 - geo.top < 0.5, JSON.stringify(geo));
+
+            // Schrumpfung: oben 17.6 -> 12 mm, an der Wurzel nichts, dazwischen linear
+            const shrunk = await xs.evaluate(() => {
+                const g = CrossSection.geometry();
+                const o = CrossSection.geometry(undefined, { shrink: false });
+                return { top: g.widthAt(41), root: g.widthAt(0), mid: g.widthAt(20.5), midOriginal: o.widthAt(20.5), area: g.areaBetween(0, 41), target: CrossSection.shrinkTarget() };
+            });
+            t.check("shrinkage: default 12 mm for the original bevel", shrunk.target === 12 && Math.abs(shrunk.top - 12) < 1e-9 && Math.abs(shrunk.root - 5) < 1e-9, JSON.stringify(shrunk));
+            t.check("shrinkage linear with the height", Math.abs(shrunk.midOriginal - shrunk.mid - (geo.top - 12) / 2) < 1e-9, JSON.stringify(shrunk));
+            t.check("shrinkage reduces the groove area", shrunk.area < geo.area - 50, JSON.stringify(shrunk));
 
             // Flaeche je Lage aus dem Schedule: Draht / Vorschub × π·0.8²/4
             const area0404 = await xs.evaluate(() => CrossSection.schedules().find(item => item.name.startsWith("0404")).area);
@@ -41,15 +51,33 @@ module.exports = [
 
             const result = await xs.evaluate(() => {
                 const r = CrossSection.layout();
-                return { types: r.passes.map(pass => pass.type), last: r.passes[r.passes.length - 1].y1, T: r.T, beads: r.beads.length,
+                const beadCounts = {};
+                r.passes.forEach(pass => { (beadCounts[pass.type] = beadCounts[pass.type] || []).push(pass.beads.length); });
+                return { types: r.passes.map(pass => pass.type), beadCounts, last: r.passes[r.passes.length - 1].y1, T: r.T, beads: r.beads.length,
                     filled: r.filled, groove: r.grooveArea, notes: r.notes };
             });
             t.check("order root → hot pass 1 → hot pass 2 → fill → compensation", result.types.slice(0, 4).join() === "root,hotpass1,hotpass2,fill"
-                && result.types[result.types.length - 1] === "compensation" && result.types.filter(type => type === "fill").length > 20, result.types.join());
+                && result.types[result.types.length - 1] === "compensation", result.types.join());
+            t.check("2 beads per fill and compensation layer, 1 per hot pass", result.beadCounts.fill.every(count => count === 2)
+                && result.beadCounts.compensation.every(count => count === 2) && result.beadCounts.hotpass1.join() === "1" && result.beadCounts.fill.length > 10, JSON.stringify(result.beadCounts));
             t.check("compensation ends at the wall thickness, groove filled", Math.abs(result.last - result.T) < 1e-9 && Math.abs(result.filled - result.groove) < 1e-6, JSON.stringify(result));
             t.check("drawing: one colour class per pass type", await xs.locator("svg .xs-pass.is-root").count() >= 1
                 && await xs.locator("svg .xs-pass.is-hotpass1").count() === 1 && await xs.locator("svg .xs-pass.is-hotpass2").count() === 1
                 && await xs.locator("svg .xs-pass.is-compensation").count() >= 1 && await xs.locator("svg .xs-pass.is-cap").count() === result.beads);
+
+            // Fuellung mit 1 Raupe je Lage: doppelt so viele Lagen; Schrumpfung aus: groessere Fuge, mehr Raupen
+            const fillLayers = async () => xs.evaluate(() => CrossSection.layout().passes.filter(pass => pass.type === "fill").length);
+            const twoBeads = await fillLayers();
+            await xs.fill("#xsBeadsFill", "1");
+            await xs.dispatchEvent("#xsBeadsFill", "change");
+            const oneBead = await fillLayers();
+            t.check("beads per layer setting", oneBead >= 2 * twoBeads - 2 && oneBead <= 2 * twoBeads + 2, `${twoBeads} -> ${oneBead}`);
+            const beadsShrunk = await xs.evaluate(() => CrossSection.layout().passes.filter(pass => pass.type === "fill").length);
+            await xs.fill("#xsShrink", "");
+            await xs.dispatchEvent("#xsShrink", "change");
+            const beadsOriginal = await xs.evaluate(() => CrossSection.layout().passes.filter(pass => pass.type === "fill").length);
+            t.check("without shrinkage more fill passes", beadsOriginal > beadsShrunk && await xs.evaluate(() => CrossSection.shrinkTarget()) === null, `${beadsShrunk} -> ${beadsOriginal}`);
+            t.check("dashed original outline only with shrinkage", await xs.locator("svg polyline[stroke-dasharray]").count() === 0);
 
             // Decklage: Breite 40, Raupe 10, Versatz 5 -> 7 Raupen
             await xs.fill("#xsCapWidth", "40");

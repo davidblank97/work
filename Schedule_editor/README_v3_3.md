@@ -206,6 +206,10 @@ Zeigt die Fuge und den Lagenaufbau im Querschnitt. Die Lagengroessen kommen aus 
   - Eingebaut ist „Original (DXF)“, die Fuge aus `data/weld_crosssection/fuge orginal-Sketch.dxf`: Spalt 5 mm, 30° je Seite bis 10 mm, dann ca. 1° je Seite.
   - Weitere Fugen ueber `Import DXF…` (LINE/LWPOLYLINE; die Fugenflanken sind die inneren, nicht waagerechten Kanten) oder als „Parametric“ (Spalt, unterer Winkel und Hoehe, oberer Winkel). Importierte Fugen bleiben im Browser gespeichert, `Delete bevel` entfernt sie.
   - Die **Wanddicke** ist frei einstellbar; die obere Flanke wird dazu verlaengert bzw. gekuerzt.
+  - **Schrumpfung:** Die Fuge wird beim Schweissen oben schmaler (gemessen 17,5 → 12 mm). „Top width after welding“ gibt die Breite oben nach dem Schweissen an (je Fuge gespeichert, fuer die Original-Fuge 12 mm; leer = keine Schrumpfung).
+    - Die Verengung waechst linear mit der Hoehe: 0 an der Wurzel, voll bei der Wanddicke.
+    - Die Lagen werden in der geschrumpften Fuge berechnet, die Fuellflaeche wird dadurch kleiner.
+    - Die urspruengliche Fuge ist gelb gestrichelt eingezeichnet, die Tabelle nennt die Verkleinerung des Querschnitts.
 - **Lagen und Farben:**
 
   | Lage | Farbe | Groesse |
@@ -221,6 +225,10 @@ Zeigt die Fuge und den Lagenaufbau im Querschnitt. Die Lagengroessen kommen aus 
   - Vorschub und Geschwindigkeit sind zeitgewichtet ueber Puls/Grund.
   - Die Nahtlaenge kuerzt sich heraus.
   - Daraus folgen Hoehe und **Anzahl der Fuelllagen**. Mehrere Fuell-Schedules (z. B. Fill-OUT/IN/MID) werden der Reihe nach verwendet, die Reihenfolge laesst sich mit ↑/↓ aendern.
+- **Raupen je Lage:** einstellbar fuer Hot Pass 1, Hot Pass 2, Fuellung und Ausgleichslage (Standard: Hot Passes 1, Fuellung und Ausgleichslage 2).
+  - Jede Raupe hat die Flaeche ihres Schedules.
+  - Bei der Fuellung werden die Fuell-Schedules Raupe fuer Raupe abwechselnd verwendet, z. B. Fill-OUT und Fill-IN in einer Lage.
+  - Die Tabelle zeigt Lagen und Raupen getrennt.
 - **Ausgleichslage:** fuellt bis zur Wanddicke. Weicht die noetige Flaeche um mehr als 5 % vom Schedule ab, steht ein Hinweis unter der Grafik.
 - **Decklage:**
   - Gesamtbreite einstellbar (leer = Fugenbreite oben + 10 mm).

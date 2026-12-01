@@ -32,14 +32,28 @@
             const DEFAULTS = {
                 bevel: "builtin-original", thickness: 41, wireDiameter: 0.8, rootHeight: 4, rootReinforcement: 1,
                 capWidth: null, capBeadWidth: 10, capOffset: 5,
-                gap: 5, angle1: 30, height1: 10, angle2: 1
+                gap: 5, angle1: 30, height1: 10, angle2: 1,
+                // groove top width after welding per bevel (shrinkage); null = no shrinkage
+                shrink: {},
+                // beads side by side in one layer
+                beads: { hotpass1: 1, hotpass2: 1, fill: 2, compensation: 2 }
             };
+            // Measured: the original bevel shrinks at the top from about 17.5 mm to 12 mm during welding.
+            const DEFAULT_SHRINK = { "builtin-original": 12 };
 
             const readJson = (key, fallback) => {
                 try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch (error) { return fallback; }
             };
             const writeJson = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch (error) { /* ignore */ } };
-            const settings = { ...DEFAULTS, ...readJson(SETTINGS_KEY, {}) };
+            const stored = readJson(SETTINGS_KEY, {});
+            const settings = { ...DEFAULTS, ...stored, shrink: { ...(stored.shrink || {}) }, beads: { ...DEFAULTS.beads, ...(stored.beads || {}) } };
+            const thickness = () => Math.max(1, Number(settings.thickness) || DEFAULTS.thickness);
+            const beadsPerLayer = type => Math.max(1, Math.round(Number(settings.beads[type]) || 1));
+            // Groove top width after welding for the current bevel (null = no shrinkage)
+            const shrinkTarget = (bevel = currentBevel()) => {
+                const value = Object.prototype.hasOwnProperty.call(settings.shrink, bevel.id) ? settings.shrink[bevel.id] : DEFAULT_SHRINK[bevel.id];
+                return Number.isFinite(value) && value > 0 ? value : null;
+            };
             const status = text => { $("xsStatus").textContent = text; };
             const round = (value, places = 1) => Number.isFinite(value) ? Number(value.toFixed(places)).toString() : "–";
 
@@ -68,11 +82,19 @@
                 return y1 === y0 ? x1 : x0 + (x1 - x0) * (y - y0) / (y1 - y0);
             }
 
-            function geometry(bevel = currentBevel()) {
-                const left = y => wallX(bevel.left, y);
-                const right = y => wallX(bevel.right, y);
+            // Groove geometry. With shrinkage (shrink = true) the groove narrows linearly with the height: nothing at the
+            // root (welded first), the full reduction at the wall thickness T (top width after welding = shrinkTarget).
+            function geometry(bevel = currentBevel(), { shrink = true, T = thickness() } = {}) {
+                const leftRaw = y => wallX(bevel.left, y);
+                const rightRaw = y => wallX(bevel.right, y);
+                const originalTop = rightRaw(T) - leftRaw(T);
+                const target = shrink ? shrinkTarget(bevel) : null;
+                const reduction = target !== null && target < originalTop ? originalTop - target : 0;
+                const delta = y => reduction * Math.min(1, Math.max(0, y / T));
+                const left = y => leftRaw(y) + delta(y) / 2;
+                const right = y => rightRaw(y) - delta(y) / 2;
                 const widthAt = y => Math.max(0, right(y) - left(y));
-                const breaks = [...new Set([...bevel.left, ...bevel.right].map(point => point[1]))];
+                const breaks = [...new Set([...bevel.left, ...bevel.right].map(point => point[1]).concat(T))].sort((a, b) => a - b);
                 // Exact for piecewise linear walls: trapezoids between all break points.
                 const areaBetween = (y0, y1) => {
                     if (y1 <= y0) return 0;
@@ -92,7 +114,7 @@
                     }
                     return (low + high) / 2;
                 };
-                return { bevel, left, right, widthAt, areaBetween, layerTop };
+                return { bevel, left, right, widthAt, areaBetween, layerTop, breaks, reduction, originalTop, T };
             }
 
             // ---- Schedules ----------------------------------------------------------------------
@@ -121,57 +143,64 @@
             }
 
             // ---- Pass layout --------------------------------------------------------------------
-            // Passes from the root upwards. Each layer spans the full groove width (narrow gap).
+            // Layers from the root upwards. A layer spans the full groove width and holds n beads side by side
+            // (beads per layer per pass type); each bead has the area of its schedule.
             function layout(list = schedules(), geo = geometry()) {
-                const T = Math.max(1, Number(settings.thickness) || DEFAULTS.thickness);
-                const passes = [];
+                const T = geo.T;
+                const layers = [];
                 const notes = [];
                 const usable = type => list.filter(item => item.type === type && Number.isFinite(item.area) && item.area > 0);
+                const addLayer = (type, y0, area, beads, top = null) => {
+                    const y1 = top ?? Math.min(T, geo.layerTop(y0, area));
+                    const real = geo.areaBetween(y0, y1);
+                    const planned = beads.reduce((sum, bead) => sum + bead.planned, 0) || real;
+                    // the beads share the real layer area in proportion to their schedules
+                    const scaled = beads.map(bead => ({ ...bead, area: real * bead.planned / planned }));
+                    layers.push({ type, y0, y1, area: real, beads: scaled, schedule: [...new Set(beads.map(bead => bead.schedule))].join(", ") });
+                    return y1;
+                };
                 let y = 0;
                 // 1. Hand-welded root: fixed height
                 const rootTop = Math.min(T, Math.max(0, Number(settings.rootHeight) || 0));
-                if (rootTop > 0) {
-                    passes.push({ type: "root", schedule: "manual", y0: 0, y1: rootTop, area: geo.areaBetween(0, rootTop) });
-                    y = rootTop;
-                }
-                // 2. Hot pass 1 and 2: one layer each
+                if (rootTop > 0) y = addLayer("root", 0, 0, [{ schedule: "manual", planned: geo.areaBetween(0, rootTop) }], rootTop);
+                // 2. Hot pass 1 and 2: one layer each with n beads
                 for (const type of ["hotpass1", "hotpass2"]) {
                     const schedule = usable(type)[0];
                     if (!schedule) { notes.push(`No ${TYPE[type].label.toLowerCase()} schedule assigned.`); continue; }
                     if (y >= T) break;
-                    const top = Math.min(T, geo.layerTop(y, schedule.area));
-                    passes.push({ type, schedule: schedule.name, y0: y, y1: top, area: geo.areaBetween(y, top), planned: schedule.area });
-                    y = top;
+                    const beads = Array.from({ length: beadsPerLayer(type) }, () => ({ schedule: schedule.name, planned: schedule.area }));
+                    y = addLayer(type, y, schedule.area * beads.length, beads);
                 }
-                // 3. Fill (fill schedules in turn) until the rest fits the compensation
+                // 3. Fill: the fill schedules are used bead by bead in turn
                 const fills = usable("fill");
                 const comp = usable("compensation")[0];
-                const reserve = comp ? comp.area : 0;
+                const compLayer = comp ? comp.area * beadsPerLayer("compensation") : 0;
                 if (!fills.length) notes.push("No fill schedule assigned.");
-                let count = 0;
-                while (fills.length && y < T - 1e-6 && count < 500) {
-                    const remaining = geo.areaBetween(y, T);
-                    const schedule = fills[count % fills.length];
-                    // stop when the compensation would get less than half of its pass
-                    if (comp && remaining - schedule.area < reserve / 2) break;
-                    const top = Math.min(T, geo.layerTop(y, schedule.area));
-                    passes.push({ type: "fill", schedule: schedule.name, y0: y, y1: top, area: geo.areaBetween(y, top), planned: schedule.area });
-                    y = top;
-                    count++;
+                let bead = 0;
+                while (fills.length && y < T - 1e-6 && layers.length < 500) {
+                    const beads = Array.from({ length: beadsPerLayer("fill") }, (_, i) => {
+                        const schedule = fills[(bead + i) % fills.length];
+                        return { schedule: schedule.name, planned: schedule.area };
+                    });
+                    const area = beads.reduce((sum, item) => sum + item.planned, 0);
+                    // stop when the compensation layer would get less than half of its area
+                    if (comp && geo.areaBetween(y, T) - area < compLayer / 2) break;
+                    y = addLayer("fill", y, area, beads);
+                    bead += beads.length;
                 }
-                // 4. Compensation: fills up to T; the passes share the rest equally
+                // 4. Compensation: fills up to T; the layers share the rest equally
                 if (y < T - 1e-6) {
                     if (comp) {
                         const remaining = geo.areaBetween(y, T);
-                        const number = Math.max(1, Math.round(remaining / comp.area));
-                        const deviation = remaining / number / comp.area - 1;
+                        const number = Math.max(1, Math.round(remaining / compLayer));
+                        const perBead = remaining / number / beadsPerLayer("compensation");
+                        const deviation = perBead / comp.area - 1;
                         if (Math.abs(deviation) > 0.05) {
-                            notes.push(`Compensation: ${number} pass(es) of ${round(remaining / number)} mm² each, schedule gives ${round(comp.area)} mm² (${deviation > 0 ? "+" : ""}${round(deviation * 100, 0)} %).`);
+                            notes.push(`Compensation: ${number} layer(s) with ${round(perBead)} mm² per bead, schedule gives ${round(comp.area)} mm² (${deviation > 0 ? "+" : ""}${round(deviation * 100, 0)} %).`);
                         }
                         for (let i = 0; i < number; i++) {
-                            const top = i === number - 1 ? T : Math.min(T, geo.layerTop(y, remaining / number));
-                            passes.push({ type: "compensation", schedule: comp.name, y0: y, y1: top, area: geo.areaBetween(y, top), planned: comp.area });
-                            y = top;
+                            const beads = Array.from({ length: beadsPerLayer("compensation") }, () => ({ schedule: comp.name, planned: comp.area }));
+                            y = addLayer("compensation", y, remaining / number, beads, i === number - 1 ? T : null);
                         }
                     } else {
                         notes.push(`No compensation schedule assigned: ${round(geo.areaBetween(y, T))} mm² up to the wall thickness remain open.`);
@@ -183,20 +212,24 @@
                 const beadWidth = Math.max(1, Number(settings.capBeadWidth) || DEFAULTS.capBeadWidth);
                 const offset = Math.max(0.5, Number(settings.capOffset) || DEFAULTS.capOffset);
                 const capWidth = Math.max(beadWidth, Number(settings.capWidth) || Math.ceil(topWidth + 10));
-                const beads = [];
+                const capBeads = [];
                 if (cap) {
                     const number = Math.ceil((capWidth - beadWidth) / offset - 1e-9) + 1;
                     const height = 1.5 * cap.area / beadWidth;
                     const span = (number - 1) * offset;
                     for (let i = 0; i < number; i++) {
-                        beads.push({ type: "cap", schedule: cap.name, x: -span / 2 + i * offset, width: beadWidth, height, area: cap.area, planned: cap.area });
+                        capBeads.push({ type: "cap", schedule: cap.name, x: -span / 2 + i * offset, width: beadWidth, height, area: cap.area, planned: cap.area });
                     }
                 } else {
                     notes.push("No cap schedule assigned.");
                 }
                 const grooveArea = geo.areaBetween(0, T);
-                const filled = passes.reduce((sum, pass) => sum + pass.area, 0);
-                return { T, passes, beads, notes, topWidth, capWidth: beads.length ? (beads.length - 1) * offset + beadWidth : capWidth, grooveArea, filled, geo };
+                const originalArea = geometry(geo.bevel, { shrink: false, T }).areaBetween(0, T);
+                const filled = layers.reduce((sum, layer) => sum + layer.area, 0);
+                return {
+                    T, passes: layers, layers, beads: capBeads, notes, topWidth, grooveArea, originalArea, filled, geo,
+                    capWidth: capBeads.length ? (capBeads.length - 1) * offset + beadWidth : capWidth
+                };
             }
 
             // ---- Drawing ------------------------------------------------------------------------
@@ -225,22 +258,25 @@
                 const Y = y => -y; // mm up -> svg down
                 const stroke = { "vector-effect": "non-scaling-stroke" };
 
+                // Wall points of the (shrunk) groove between y0 and y1
+                const wallPoints = (side, y0, y1) => geo.breaks.filter(y => y > y0 && y < y1).map(y => [side === "left" ? geo.left(y) : geo.right(y), y]);
                 // Base material, left and right plate
-                const wallPoints = side => [...currentBevel()[side]].sort((a, b) => a[1] - b[1]).filter(point => point[1] > 0 && point[1] < T);
-                const leftPath = [[-half, 0], [geo.left(0), 0], ...wallPoints("left"), [geo.left(T), T], [-half, T]];
-                const rightPath = [[half, 0], [geo.right(0), 0], ...wallPoints("right"), [geo.right(T), T], [half, T]];
+                const leftPath = [[-half, 0], [geo.left(0), 0], ...wallPoints("left", 0, T), [geo.left(T), T], [-half, T]];
+                const rightPath = [[half, 0], [geo.right(0), 0], ...wallPoints("right", 0, T), [geo.right(T), T], [half, T]];
                 [leftPath, rightPath].forEach(points => make("polygon", { points: points.map(([x, y]) => `${fmt(x)},${fmt(Y(y))}`).join(" "),
                     fill: "url(#xsHatch)", stroke: "#8a7a6e", "stroke-width": 1, ...stroke }, svg));
 
-                // Passes: walls between y0 and y1, bottom/top as slight arcs (visual only)
+                // Layers: walls between y0 and y1, bottom/top as slight arcs (visual only); the beads of a layer are
+                // stripes clipped to the layer, split in proportion to their areas.
                 const sag = (y0, y1, y) => (y >= T - 1e-6 || y <= 1e-6 ? 0 : Math.min(0.35 * (y1 - y0), 1.2));
                 const passGroup = make("g", {}, svg);
+                const fillLayers = passes.filter(item => item.type === "fill");
                 passes.forEach((pass, index) => {
                     const previous = passes[index - 1];
                     const bottomSag = previous ? sag(previous.y0, previous.y1, pass.y0) : 0;
                     const topSag = sag(pass.y0, pass.y1, pass.y1);
-                    const lw = wallPoints("left").filter(point => point[1] > pass.y0 && point[1] < pass.y1);
-                    const rw = wallPoints("right").filter(point => point[1] > pass.y0 && point[1] < pass.y1);
+                    const lw = wallPoints("left", pass.y0, pass.y1);
+                    const rw = wallPoints("right", pass.y0, pass.y1);
                     const xl0 = geo.left(pass.y0); const xr0 = geo.right(pass.y0);
                     const xl1 = geo.left(pass.y1); const xr1 = geo.right(pass.y1);
                     const d = [
@@ -253,10 +289,38 @@
                         "Z"
                     ].join(" ");
                     // neighbouring fill layers in two shades, so thin layers stay visible
-                    const fillColor = pass.type === "fill" && passes.filter(item => item.type === "fill").indexOf(pass) % 2 ? "#d9752c" : TYPE[pass.type].color;
-                    const shape = make("path", { d, fill: fillColor, stroke: "#1d1a17", "stroke-width": 1, class: `xs-pass is-${pass.type}`, ...stroke }, passGroup);
-                    make("title", {}, shape, `${TYPE[pass.type].label} ${passNumber(passes, index)} · ${pass.schedule}\n${round(pass.area)} mm² · ${round(pass.y0)}–${round(pass.y1)} mm`);
+                    const fillColor = pass.type === "fill" && fillLayers.indexOf(pass) % 2 ? "#d9752c" : TYPE[pass.type].color;
+                    const clipId = `xsLayer${index}`;
+                    make("path", { d }, make("clipPath", { id: clipId }, defs));
+                    const layerGroup = make("g", { "clip-path": `url(#${clipId})` }, passGroup);
+                    const ym = (pass.y0 + pass.y1) / 2;
+                    const xLeft = Math.min(xl0, xl1) - 2;
+                    const xRight = Math.max(xr0, xr1) + 2;
+                    const total = pass.beads.reduce((sum, bead) => sum + bead.area, 0) || 1;
+                    let cut = geo.left(ym);
+                    pass.beads.forEach((bead, beadIndex) => {
+                        const last = beadIndex === pass.beads.length - 1;
+                        const next = last ? xRight : cut + geo.widthAt(ym) * bead.area / total;
+                        const from = beadIndex === 0 ? xLeft : cut;
+                        const shape = make("rect", { x: fmt(from), y: fmt(Y(pass.y1 + 3)), width: fmt(next - from), height: fmt(pass.y1 - pass.y0 + 6),
+                            fill: fillColor, class: `xs-pass is-${pass.type}` }, layerGroup);
+                        make("title", {}, shape, `${TYPE[pass.type].label} ${passNumber(passes, index)}${pass.beads.length > 1 ? ` · bead ${beadIndex + 1}/${pass.beads.length}` : ""} · ${bead.schedule}\n`
+                            + `${round(bead.area)} mm² · ${round(pass.y0)}–${round(pass.y1)} mm`);
+                        // bead boundary: slanted like the overlapping beads in the sketch
+                        if (!last) make("line", { x1: fmt(next - 0.6), y1: fmt(Y(pass.y0 - 0.5)), x2: fmt(next + 0.6), y2: fmt(Y(pass.y1 + 0.5)),
+                            stroke: "#1d1a17", "stroke-width": 1, ...stroke }, layerGroup);
+                        cut = next;
+                    });
+                    make("path", { d, fill: "none", stroke: "#1d1a17", "stroke-width": 1, "pointer-events": "none", ...stroke }, passGroup);
                 });
+                // Original groove before shrinkage (dashed)
+                if (geo.reduction > 0) {
+                    const original = geometry(geo.bevel, { shrink: false, T });
+                    ["left", "right"].forEach(side => {
+                        const points = [0, ...geo.breaks.filter(y => y > 0 && y < T), T].map(y => `${fmt(original[side](y))},${fmt(Y(y))}`).join(" ");
+                        make("polyline", { points, fill: "none", stroke: "#e4b363", "stroke-width": 1, "stroke-dasharray": "4 3", "pointer-events": "none", ...stroke }, svg);
+                    });
+                }
                 // Root reinforcement below the inside of the pipe
                 if (reinf > 0 && passes[0]?.type === "root") {
                     const xl = geo.left(0) - 1; const xr = geo.right(0) + 1;
@@ -297,16 +361,21 @@
 
             function legend(result) {
                 const rows = PASS_TYPES.map(type => {
-                    const items = type.key === "cap" ? result.beads : result.passes.filter(pass => pass.type === type.key);
-                    if (!items.length) return null;
-                    const names = [...new Set(items.map(item => item.schedule))].join(", ");
-                    const total = items.reduce((sum, item) => sum + item.area, 0);
-                    const height = type.key === "cap" ? Math.max(...items.map(item => item.height)) : items.reduce((sum, item) => sum + item.y1 - item.y0, 0);
+                    const layers = type.key === "cap" ? [] : result.passes.filter(pass => pass.type === type.key);
+                    const beads = type.key === "cap" ? result.beads : layers.flatMap(layer => layer.beads);
+                    if (!beads.length) return null;
+                    const names = [...new Set(beads.map(item => item.schedule))].join(", ");
+                    const total = beads.reduce((sum, item) => sum + item.area, 0);
+                    const height = type.key === "cap" ? Math.max(...beads.map(item => item.height)) : layers.reduce((sum, item) => sum + item.y1 - item.y0, 0);
+                    const layerCount = type.key === "cap" ? 1 : layers.length;
                     return `<tr><td><span class="xs-swatch" style="background:${type.color}"></span>${type.label}</td><td>${escapeHtml(names)}</td>`
-                        + `<td class="num">${items.length}</td><td class="num">${perPass(items)}</td><td class="num">${round(total)}</td><td class="num">${round(height)}</td></tr>`;
+                        + `<td class="num">${layerCount}</td><td class="num">${beads.length}</td><td class="num">${perPass(beads)}</td><td class="num">${round(total)}</td><td class="num">${round(height)}</td></tr>`;
                 }).filter(Boolean).join("");
-                return `<table><thead><tr><th>Pass</th><th>Schedule</th><th class="num">Count</th><th class="num">mm² / pass</th><th class="num">mm² total</th><th class="num">Height (mm)</th></tr></thead>`
-                    + `<tbody>${rows}</tbody><tfoot><tr><td colspan="6">Groove ${round(result.grooveArea)} mm² · top width ${round(result.topWidth)} mm · wire Ø ${round(settings.wireDiameter, 2)} mm</td></tr></tfoot></table>`;
+                const shrink = result.geo.reduction > 0
+                    ? `<tr><td colspan="7">Shrinkage: top width ${round(result.geo.originalTop)} → ${round(result.topWidth)} mm, groove ${round(result.originalArea)} → ${round(result.grooveArea)} mm² (−${round((1 - result.grooveArea / result.originalArea) * 100, 0)} %)</td></tr>`
+                    : "";
+                return `<table><thead><tr><th>Pass</th><th>Schedule</th><th class="num">Layers</th><th class="num">Beads</th><th class="num">mm² / bead</th><th class="num">mm² total</th><th class="num">Height (mm)</th></tr></thead>`
+                    + `<tbody>${rows}</tbody><tfoot>${shrink}<tr><td colspan="7">Groove ${round(result.grooveArea)} mm² · top width ${round(result.topWidth)} mm · wire Ø ${round(settings.wireDiameter, 2)} mm</td></tr></tfoot></table>`;
             }
             // Area per pass as planned by the schedule(s); a range if several schedules differ
             function perPass(items) {
@@ -379,6 +448,7 @@
                 });
             }
 
+            const BEAD_FIELDS = [["xsBeadsHotpass1", "hotpass1"], ["xsBeadsHotpass2", "hotpass2"], ["xsBeadsFill", "fill"], ["xsBeadsCompensation", "compensation"]];
             function renderSettings() {
                 const bevels = allBevels();
                 const select = $("xsBevel");
@@ -389,7 +459,11 @@
                     xsCapBead: "capBeadWidth", xsCapOffset: "capOffset", xsGap: "gap", xsAngle1: "angle1", xsHeight1: "height1", xsAngle2: "angle2" };
                 Object.entries(fields).forEach(([id, key]) => { if (document.activeElement !== $(id)) $(id).value = settings[key]; });
                 if (document.activeElement !== $("xsCapWidth")) $("xsCapWidth").value = settings.capWidth ?? "";
-                $("xsCapWidth").placeholder = `auto (${Math.ceil(geometry().widthAt(Math.max(1, settings.thickness)) + 10)})`;
+                const shrink = shrinkTarget();
+                if (document.activeElement !== $("xsShrink")) $("xsShrink").value = shrink ?? "";
+                $("xsShrink").placeholder = `none (${round(geometry(currentBevel(), { shrink: false }).widthAt(thickness()))})`;
+                BEAD_FIELDS.forEach(([id, type]) => { if (document.activeElement !== $(id)) $(id).value = beadsPerLayer(type); });
+                $("xsCapWidth").placeholder = `auto (${Math.ceil(geometry().widthAt(thickness()) + 10)})`;
             }
 
             let lastResult = null;
@@ -514,6 +588,24 @@
             numberField("xsAngle1", "angle1");
             numberField("xsHeight1", "height1");
             numberField("xsAngle2", "angle2");
+            // Shrinkage per bevel: empty = no shrinkage (also for the built-in bevel)
+            $("xsShrink").onchange = () => {
+                const text = $("xsShrink").value.trim().replace(",", ".");
+                const value = Number(text);
+                if (text !== "" && (!Number.isFinite(value) || value <= 0)) { status("Please enter a number > 0."); renderSettings(); return; }
+                settings.shrink[currentBevel().id] = text === "" ? null : value;
+                saveSettings();
+                render();
+            };
+            BEAD_FIELDS.forEach(([id, type]) => {
+                $(id).onchange = () => {
+                    const value = Math.round(Number($(id).value));
+                    if (!Number.isFinite(value) || value < 1) { status("Please enter a whole number ≥ 1."); renderSettings(); return; }
+                    settings.beads[type] = value;
+                    saveSettings();
+                    render();
+                };
+            });
             $("xsBevel").onchange = () => {
                 settings.bevel = $("xsBevel").value;
                 const bevel = currentBevel();
@@ -550,6 +642,6 @@
             window.addEventListener("suite-show", () => render());
 
             // For tests and debugging
-            window.CrossSection = { settings, geometry, layout, parseDxf, schedules, render, PASS_TYPES, wireArea };
+            window.CrossSection = { settings, geometry, layout, parseDxf, schedules, render, PASS_TYPES, wireArea, shrinkTarget };
             render();
         })();
