@@ -434,7 +434,6 @@
                 "WPS Import / Check": "WPS-Import / Prüfung",
                 "Load WPS (PDF)…": "WPS laden (PDF)…",
                 "Enter ranges manually": "Bereiche manuell eingeben",
-                "No target range": "Kein Zielbereich",
                 "± range for the welder": "± Bereich für den Schweißer",
                 "Digital PDF": "Digitale PDF",
                 "Separate P/B ranges.": "Getrennte P/B-Bereiche.",
@@ -541,7 +540,6 @@
                 "Select files...": "Dateien auswählen…",
                 "Select folder...": "Ordner auswählen…",
                 "Drop files/folders here or use the buttons": "Dateien/Ordner hier ablegen oder die Schaltflächen verwenden",
-                "Multiple folders can be selected one after another and are added to the list.": "Mehrere Ordner können nacheinander ausgewählt werden und werden der Liste hinzugefügt.",
                 "Heat input evaluation: Excel per CSV file (data, charts, limits) + summary": "Auswertung der Wärmeeinbringung: Excel pro CSV-Datei (Daten, Diagramme, Grenzwerte) + Zusammenfassung",
                 "Raw data only: Excel (.xlsx) per CSV file": "Nur Rohdaten: Excel (.xlsx) pro CSV-Datei",
                 "CSV → Excel (.xlsx)": "CSV → Excel (.xlsx)",
@@ -575,6 +573,50 @@
                 "Error in summary workbook:": "Fehler in der Zusammenfassung:",
                 "Heat input evaluation not possible, raw data written": "Auswertung der Wärmeeinbringung nicht möglich, Rohdaten geschrieben",
                 "set target ranges in the Schedule Editor (Heat Input) to check the beads": "Zielbereiche im Schedule Editor (Wärmeeinbringung) setzen, um die Raupen zu prüfen",
+
+                // ---- Chainset Editor ----
+                "Chainset Editor": "Chainset Editor",
+                "Chainset": "Chainset",
+                "ADMIN": "ADMIN",
+                "Open Chainset Editor →": "Chainset Editor öffnen →",
+                "Chain the schedules loaded in the Schedule Editor into a chainset; forward and return travel shown in colour.": "Die im Schedule Editor geladenen Schedules zu einem Chainset verketten; Vor- und Rückfahrt farblich unterschieden.",
+                "Open chainset…": "Chainset öffnen…",
+                "Save chainset…": "Chainset speichern…",
+                "Sequence": "Ablauf",
+                "Loaded schedules": "Geladene Schedules",
+                "All →": "Alle →",
+                "Append to the chainset": "An das Chainset anhängen",
+                "Remove from the chainset": "Aus dem Chainset entfernen",
+                "Drag to reorder": "Ziehen zum Verschieben",
+                "Enabled (isEnabled)": "Aktiv (isEnabled)",
+                "Empty – add schedules with + or All →.": "Leer – Schedules mit + oder „Alle →“ hinzufügen.",
+                "No schedules in the chainset.": "Keine Schedules im Chainset.",
+                "No schedules loaded – open the Schedule Editor and load schedules.": "Keine Schedules geladen – Schedule Editor öffnen und Schedules laden.",
+                "Open Schedule Editor": "Schedule Editor öffnen",
+                "Chainset sequence": "Ablauf des Chainsets",
+                "▶ forward": "▶ vorwärts",
+                "◀ reverse": "◀ Rückfahrt",
+                "forward": "vorwärts",
+                "reverse": "Rückfahrt",
+                "disabled": "deaktiviert",
+                "not loaded": "nicht geladen",
+                "Direction unknown: the schedule is not loaded": "Richtung unbekannt: das Schedule ist nicht geladen",
+                "unsaved": "ungespeichert",
+                "Switch the travel direction of this schedule (sets travel_direction in the Schedule Editor)": "Fahrtrichtung dieses Schedules umschalten (setzt travel_direction im Schedule Editor)",
+                "Changed in the Schedule Editor and not downloaded yet – save it there with Batch Save": "Im Schedule Editor geändert und noch nicht heruntergeladen – dort mit Batch-Speichern speichern",
+                "This schedule is not loaded in the Schedule Editor; the entry is kept unchanged": "Dieses Schedule ist im Schedule Editor nicht geladen; der Eintrag bleibt unverändert",
+                "Autorun (next schedule starts automatically)": "Autorun (nächstes Schedule startet automatisch)",
+                "Loop to": "Schleife zu",
+                "Loop count": "Anzahl Schleifen",
+                "Author": "Autor",
+                "Note": "Notiz",
+                "Schedule path": "Schedule-Pfad",
+                "Folder": "Ordner",
+                "New chainset.": "Neues Chainset.",
+                "Chainset not saved.": "Chainset nicht gespeichert.",
+                "Discard the current chainset?": "Aktuelles Chainset verwerfen?",
+                "The chainset is empty.": "Das Chainset ist leer.",
+                "Not a chainset XML (root <chainset> expected).": "Kein Chainset-XML (Wurzel <chainset> erwartet).",
 
                 // ---- Pendant Layout ----
                 "Pendant Key Layout Editor": "Pendant-Tastenlayout-Editor",
@@ -827,6 +869,25 @@
                 // Catch-all for "N file(s) …" (keep last among the file patterns)
                 [/(\d+) file\(s\) as ZIP archive(.*)/, "$1 Datei(en) als ZIP-Archiv$2"],
                 [/(\d+) file\(s\)(.*)/, "$1 Datei(en)$2"],
+
+                // Chainset Editor
+                [/Total weld time (.+?)( \(incl\. (\d+) × loop\))?/, (match, time, loop, count) => `Gesamte Schweißzeit ${time}${loop ? ` (inkl. ${count} × Schleife)` : ""}`],
+                [/(\d+) schedule\(s\)/, "$1 Schedule(s)"],
+                [/Enable (.+)/, "$1 aktivieren"],
+                [/× (\d+) \(loop to (\d+)\)/, "× $1 (Schleife zu $2)"],
+                [/(.+): (reverse|forward) \(travel_direction (-?\d+); undo in the Schedule Editor with Ctrl\+Z\)\./, "$1: $2 (travel_direction $3; rückgängig im Schedule Editor mit Strg+Z)."],
+                [/(.+): no travel_direction field in the schedule\./, "$1: kein Feld travel_direction im Schedule."],
+                [/travel_direction of (.+) set to (-?\d+) \((reverse|forward)\)\./, "travel_direction von $1 auf $2 gesetzt ($3)."],
+                [/Chainset (.+) saved \((\d+) schedule\(s\)\)\./, "Chainset $1 gespeichert ($2 Schedule(s))."],
+                [/Chainset (.+) loaded: (\d+) schedule\(s\)(, (\d+) not loaded in the Schedule Editor)?\./, (match, name, count, missing, missingCount) => `Chainset ${name} geladen: ${count} Schedule(s)${missing ? `, ${missingCount} im Schedule Editor nicht geladen` : ""}.`],
+                [/Chainset not loaded: (.*)/, "Chainset nicht geladen: $1"],
+                [/Loop to (\d+) is outside the chainset\./, "Schleife zu $1 liegt außerhalb des Chainsets."],
+                [/Not loaded in the Schedule Editor: (.+)\./, "Im Schedule Editor nicht geladen: $1."],
+                [/Not downloaded from the Schedule Editor yet \(Batch Save\): (.+)\./, "Aus dem Schedule Editor noch nicht heruntergeladen (Batch-Speichern): $1."],
+                [/Different track diameters: (.+) \(others (.+)\)\./, "Unterschiedliche Laufring-Durchmesser: $1 (übrige $2)."],
+                [/(.+) Save the chainset anyway\?/s, "$1 Chainset trotzdem speichern?"],
+                [/Track diameter (.+) differs from the other schedules/, "Laufring-Durchmesser $1 weicht von den anderen Schedules ab"],
+                [/(.+) · (\d+) segment\(s\) · track diameter (.+)/, "$1 · $2 Segment(e) · Laufring-Durchmesser $3"],
 
                 // Pendant
                 [/Editable modes: (.+)/, "Bearbeitbare Modi: $1"],
@@ -1157,7 +1218,7 @@
 
         .app-cards {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
             gap: 16px;
         }
 
@@ -1342,6 +1403,20 @@
                     <p>Edit the pendant key layout (JOG, WELD, WELD2) and export the key_layout XML or a PDF preview.</p>
                     <span class="app-open">Open Pendant Layout →</span>
                 </a>
+                <a class="app-card" href="#chainset" data-app="chainset">
+                    <span class="app-running" data-running="chainset" hidden>Open</span>
+                    <span class="app-icon" aria-hidden="true">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="2.5" y="9" width="5" height="6" rx="1.2" />
+                            <rect x="9.5" y="9" width="5" height="6" rx="1.2" />
+                            <rect x="16.5" y="9" width="5" height="6" rx="1.2" />
+                            <path d="M7.5 12h2M14.5 12h2M19 15v2.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 17.5V15" />
+                        </svg>
+                    </span>
+                    <h2>Chainset Editor</h2>
+                    <p>Chain the schedules loaded in the Schedule Editor into a chainset; forward and return travel shown in colour.</p>
+                    <span class="app-open">Open Chainset Editor →</span>
+                </a>
             </nav>
         </div>
     </main>
@@ -1352,6 +1427,7 @@
         <button type="button" class="suite-btn" data-route="editor">Schedule Editor</button>
         <button type="button" class="suite-btn" data-route="wdr">WDR Converter</button>
         <button type="button" class="suite-btn" data-route="pendant">Pendant Layout</button>
+        <button type="button" class="suite-btn" data-route="chainset">Chainset Editor</button>
         <span class="suite-version">Liburdi Schedule Suite 3.3</span>
     </header>
     <div id="app-host" hidden></div>
@@ -8067,6 +8143,8 @@
                 resetContentToPlaceholder();
             }
             updateSelectionStatus();
+            // Chainset Editor (other iframe) listens for changes of the loaded schedules
+            window.dispatchEvent(new CustomEvent("schedules-changed"));
         }
 
         function resetContentToPlaceholder() {
@@ -8828,9 +8906,8 @@
         }
 
         // Ring (ein Umlauf, Boegen anteilig je Segment) + Wertetabelle, die zugleich die Segmentliste ist.
-        function renderSegmentVisualization(file, container, weldTimeSummary) {
-            const namespace = "http://www.w3.org/2000/svg";
-            const colors = SEGMENT_COLORS;
+        // Segment data with length, angle and estimated weld time per segment (also used by the Chainset Editor).
+        function segmentWeldData(file) {
             const segments = file.sections.segments;
             const readPositiveNumber = node => {
                 if (!node || node.textContent.trim() === "") return null;
@@ -8884,6 +8961,19 @@
             const totalWeldTimeSeconds = activeSegments.every(segment => segment.weldTimeSeconds !== null)
                 ? activeSegments.reduce((sum, segment) => sum + segment.weldTimeSeconds, 0)
                 : null;
+            return { segments, diameter, segmentData, totalDegrees, totalLengthIn, totalWeldTimeSeconds };
+        }
+
+        // Estimated weld time of a schedule in seconds (null if it cannot be calculated).
+        function estimateWeldTimeSeconds(file) {
+            return segmentWeldData(file).totalWeldTimeSeconds;
+        }
+
+        function renderSegmentVisualization(file, container, weldTimeSummary) {
+            const namespace = "http://www.w3.org/2000/svg";
+            const colors = SEGMENT_COLORS;
+            const segments = file.sections.segments;
+            const { diameter, segmentData, totalDegrees, totalLengthIn, totalWeldTimeSeconds } = segmentWeldData(file);
             const diameterMm = diameter === null ? null : diameter * 25.4;
             const formatNumber = (value, digits = 2) => new Intl.NumberFormat("en-US", { maximumFractionDigits: digits }).format(value);
             const formatDuration = seconds => {
@@ -14783,6 +14873,52 @@ ${globalKeys.length ? `
             if (proceed) proceed();
         };
 
+        // Interface for the Chainset Editor app (src/chainset/): it runs in its own iframe and reads the loaded
+        // schedules through window.ChainsetApi of this editor window (same origin).
+        // travel_direction (<global>): -1 = reverse (return travel), 0 / 1 = forward.
+        function chainsetTravelDirection(file) {
+            const node = file.sections.global && [...file.sections.global.children].find(child => child.tagName === "travel_direction");
+            const value = node ? Number(node.textContent.trim()) : 0;
+            return Number.isFinite(value) ? value : 0;
+        }
+
+        window.ChainsetApi = {
+            list() {
+                const mismatch = trackDiameterMismatch();
+                return loadedFiles.map(file => ({
+                    id: file.id,
+                    name: file.name,
+                    label: fileShortLabel(file),
+                    key: fileTargetKey(file),
+                    travelDirection: chainsetTravelDirection(file),
+                    weldTimeSeconds: estimateWeldTimeSeconds(file),
+                    segments: file.sections.segments.length,
+                    unsaved: isFileDirty(file) || needsDownload(file),
+                    trackDiameter: trackDiameterOf(file).label,
+                    trackDeviates: Boolean(mismatch?.deviating.some(entry => entry.file === file))
+                }));
+            },
+            // Sets <global><travel_direction> (undo and change log in the editor). Returns false if the field is missing.
+            setTravelDirection(id, value) {
+                const file = loadedFiles.find(item => item.id === id);
+                const node = file?.sections.global && [...file.sections.global.children].find(child => child.tagName === "travel_direction");
+                if (!node) return false;
+                const text = String(value);
+                if (node.textContent.trim() === text) return true;
+                recordHistoryAction("Travel direction", () => {
+                    const oldValue = node.textContent;
+                    node.textContent = text;
+                    updateChangeLogEntry({ fileIndex: loadedFiles.indexOf(file), fileName: file.name, sectionName: "global", key: "travel_direction", segmentIndex: "", oldValue, newValue: text });
+                });
+                updateUI();
+                document.getElementById("status").textContent = `travel_direction of ${file.name} set to ${text} (${value === -1 ? "reverse" : "forward"}).`;
+                return true;
+            },
+            trackDiameterMismatch() {
+                const mismatch = trackDiameterMismatch();
+                return mismatch ? { reference: mismatch.reference, deviating: mismatch.deviating.map(entry => entry.file.name) } : null;
+            }
+        };
     </script>
 </body>
     </template>
@@ -18263,12 +18399,745 @@ input, select, textarea { font: inherit; }
 </body>
     </template>
 
+    <!-- ============================================================
+         APP: Chainset Editor (reiht die im Schedule Editor geladenen Schedules zu einem Chainset)
+         ============================================================ -->
+    <template id="app-chainset">
+<meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chainset Editor</title>
+    <style>
+        /* Chainset Editor – Farben wie der Schedule Editor (Design-System der Suite) */
+        :root {
+            --bg-main: #171513;
+            --bg-bar: #211d1a;
+            --bg-panel: #24201d;
+            --bg-input: #191715;
+            --border-color: #3a312b;
+            --border-input: #6b5d52;
+            --text-main: #f4eee8;
+            --text-muted: #a79a90;
+            --accent: #f28a3d;
+            --accent-hover: #ff9d4f;
+            --accent-soft: rgba(242, 138, 61, 0.14);
+            --reverse: #6aa8e8;
+            --reverse-soft: rgba(106, 168, 232, 0.16);
+            --warning: #e4b363;
+            --danger: #f07878;
+            color-scheme: dark;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: var(--bg-main);
+            color: var(--text-main);
+            font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+        }
+
+        button, input, select { font: inherit; }
+
+        .btn-primary, .btn-secondary {
+            height: 32px;
+            padding: 0 14px;
+            border-radius: 7px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-primary { border: 1px solid var(--accent); background: var(--accent); color: #24150d; }
+        .btn-primary:hover { background: var(--accent-hover); }
+        .btn-secondary { border: 1px solid var(--border-input); background: transparent; color: var(--accent); }
+        .btn-secondary:hover { border-color: var(--accent); background: var(--accent-soft); }
+        .cs-small { height: 26px; padding: 0 10px; font-size: 12px; }
+
+        .cs-input {
+            height: 28px;
+            padding: 0 8px;
+            border: 1px solid var(--border-input);
+            border-radius: 7px;
+            background: var(--bg-input);
+            color: var(--text-main);
+        }
+
+        .cs-input:focus { outline: none; border-color: var(--accent); }
+        .cs-number { width: 80px; text-align: right; font-family: Consolas, "Liberation Mono", monospace; }
+
+        .cs-header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 12px 24px;
+            border-bottom: 1px solid var(--border-color);
+            background: var(--bg-bar);
+        }
+
+        .cs-title { font-size: 15px; }
+        .cs-name-label { display: inline-flex; align-items: center; gap: 8px; color: var(--text-muted); }
+        .cs-name { width: 220px; font-family: Consolas, "Liberation Mono", monospace; }
+        .cs-header-actions { display: flex; gap: 8px; margin-left: auto; }
+
+        .cs-main { flex: 1; padding: 20px 24px; display: flex; flex-direction: column; gap: 16px; }
+        .cs-columns { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(360px, 1.4fr); gap: 16px; }
+
+        .cs-panel {
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background: var(--bg-panel);
+            padding: 14px 16px;
+        }
+
+        .cs-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+        .cs-panel-head h2 { margin: 0; font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); }
+        .cs-muted { color: var(--text-muted); }
+
+        .cs-flow { overflow-x: auto; }
+        .cs-flow svg { display: block; width: 100%; min-width: 600px; }
+        .cs-tile { cursor: pointer; }
+        .cs-tile rect { stroke-width: 1.5; }
+        .cs-tile.is-forward rect { fill: var(--accent-soft); stroke: var(--accent); }
+        .cs-tile.is-reverse rect { fill: var(--reverse-soft); stroke: var(--reverse); }
+        .cs-tile.is-disabled rect { fill: none; stroke: var(--text-muted); stroke-dasharray: 4 3; }
+        .cs-tile.is-missing rect { fill: rgba(167, 154, 144, 0.12); stroke: var(--text-muted); }
+        .cs-tile.is-selected rect { stroke-width: 3; }
+        .cs-tile-name { fill: var(--text-main); font-size: 12px; font-weight: 700; }
+        .cs-tile.is-forward .cs-tile-dir { fill: var(--accent); }
+        .cs-tile.is-reverse .cs-tile-dir { fill: var(--reverse); }
+        .cs-tile-dir { fill: var(--text-muted); font-size: 12px; font-weight: 700; }
+        .cs-tile-time { fill: var(--text-muted); font-size: 11px; }
+        .cs-link { stroke: var(--text-muted); stroke-width: 1.5; fill: none; }
+        .cs-link.is-manual { stroke-dasharray: 4 3; }
+        .cs-loop { stroke: var(--warning); stroke-width: 1.5; fill: none; }
+        .cs-loop-label { fill: var(--warning); font-size: 12px; font-weight: 700; }
+        .cs-flow-empty { color: var(--text-muted); padding: 18px 0; }
+
+        .cs-legend { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 8px; color: var(--text-muted); font-size: 12px; }
+        .cs-legend span { display: inline-flex; align-items: center; gap: 6px; }
+        .cs-swatch { display: inline-block; width: 18px; height: 10px; border-radius: 3px; border: 1.5px solid; }
+        .cs-swatch.is-forward { border-color: var(--accent); background: var(--accent-soft); }
+        .cs-swatch.is-reverse { border-color: var(--reverse); background: var(--reverse-soft); }
+        .cs-swatch.is-disabled { border-color: var(--text-muted); border-style: dashed; }
+        .cs-swatch.is-missing { border-color: var(--text-muted); background: rgba(167, 154, 144, 0.12); }
+
+        .cs-list { display: flex; flex-direction: column; gap: 4px; }
+        .cs-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 34px;
+            padding: 3px 8px;
+            border: 1px solid transparent;
+            border-radius: 7px;
+            background: var(--bg-input);
+        }
+
+        .cs-row.is-selected { border-color: var(--accent); }
+        .cs-row.is-dragging { opacity: 0.5; }
+        .cs-row.is-drop-target { border-color: var(--accent); border-style: dashed; }
+        .cs-row.is-disabled .cs-row-name { color: var(--text-muted); text-decoration: line-through; }
+        .cs-row-index { width: 26px; color: var(--text-muted); font-family: Consolas, "Liberation Mono", monospace; text-align: right; }
+        .cs-row-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .cs-row-time { color: var(--text-muted); font-family: Consolas, "Liberation Mono", monospace; white-space: nowrap; }
+        .cs-handle { color: var(--text-muted); cursor: grab; }
+        .cs-tag { padding: 0 6px; border-radius: 999px; border: 1px solid; font-size: 11px; font-weight: 700; white-space: nowrap; }
+        .cs-tag.is-warning { color: var(--warning); border-color: var(--warning); }
+        .cs-tag.is-missing { color: var(--text-muted); border-color: var(--text-muted); }
+
+        .cs-dir {
+            height: 24px;
+            padding: 0 8px;
+            border-radius: 6px;
+            border: 1px solid;
+            background: transparent;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .cs-dir.is-forward { color: var(--accent); border-color: var(--accent); }
+        .cs-dir.is-reverse { color: var(--reverse); border-color: var(--reverse); background: var(--reverse-soft); }
+        .cs-dir:disabled { cursor: default; opacity: 0.6; }
+
+        .cs-icon-btn {
+            width: 26px;
+            height: 26px;
+            padding: 0;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            background: transparent;
+            color: var(--text-muted);
+            cursor: pointer;
+        }
+
+        .cs-icon-btn:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
+        .cs-icon-btn:disabled { opacity: 0.35; cursor: default; }
+
+        .cs-empty { padding: 14px 4px; color: var(--text-muted); }
+        .cs-empty button { margin-top: 10px; }
+
+        .cs-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 20px; align-items: end; }
+        .cs-form label { display: flex; flex-direction: column; gap: 4px; color: var(--text-muted); }
+        .cs-form label.cs-check { flex-direction: row; align-items: center; gap: 8px; color: var(--text-main); }
+        .cs-form .cs-wide { grid-column: span 2; }
+
+        .cs-status { padding: 8px 24px; border-top: 1px solid var(--border-color); background: var(--bg-bar); color: var(--text-muted); min-height: 34px; }
+
+        button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    </style>
+</head>
+<body>
+    <header class="cs-header">
+        <strong class="cs-title">Chainset Editor</strong>
+        <label class="cs-name-label">Name
+            <input type="text" id="csName" class="cs-input cs-name" placeholder="0001-Chainset" spellcheck="false">
+        </label>
+        <div class="cs-header-actions">
+            <button type="button" id="csOpenBtn" class="btn-secondary">Open chainset…</button>
+            <button type="button" id="csNewBtn" class="btn-secondary">New</button>
+            <button type="button" id="csSaveBtn" class="btn-primary">Save chainset…</button>
+        </div>
+        <input type="file" id="csFileInput" accept=".xml,text/xml" hidden>
+    </header>
+
+    <main class="cs-main">
+        <section class="cs-panel cs-flow-panel">
+            <div class="cs-panel-head">
+                <h2>Sequence</h2>
+                <span id="csTotal" class="cs-muted"></span>
+            </div>
+            <div id="csFlow" class="cs-flow"></div>
+            <div class="cs-legend">
+                <span><i class="cs-swatch is-forward"></i>▶ forward</span>
+                <span><i class="cs-swatch is-reverse"></i>◀ reverse</span>
+                <span><i class="cs-swatch is-disabled"></i>disabled</span>
+                <span><i class="cs-swatch is-missing"></i>not loaded</span>
+            </div>
+        </section>
+
+        <div class="cs-columns">
+            <section class="cs-panel">
+                <div class="cs-panel-head">
+                    <h2>Loaded schedules</h2>
+                    <button type="button" id="csAddAllBtn" class="btn-secondary cs-small">All →</button>
+                </div>
+                <div id="csSource" class="cs-list"></div>
+            </section>
+
+            <section class="cs-panel">
+                <div class="cs-panel-head">
+                    <h2>Chainset</h2>
+                    <span id="csCount" class="cs-muted"></span>
+                </div>
+                <div id="csEntries" class="cs-list"></div>
+            </section>
+        </div>
+
+        <section class="cs-panel cs-settings">
+            <div class="cs-panel-head"><h2>Settings</h2></div>
+            <div class="cs-form">
+                <label class="cs-check"><input type="checkbox" id="csAutorun"> Autorun (next schedule starts automatically)</label>
+                <label>Loop to
+                    <select id="csLoopTo" class="cs-input"></select>
+                </label>
+                <label>Loop count
+                    <input type="number" id="csLoopCount" class="cs-input cs-number" min="0" step="1" value="0">
+                </label>
+                <label>Author
+                    <input type="text" id="csAuthor" class="cs-input" placeholder="ADMIN">
+                </label>
+                <label class="cs-wide">Note
+                    <input type="text" id="csNote" class="cs-input">
+                </label>
+                <label>Schedule path
+                    <select id="csPathMode" class="cs-input">
+                        <option value="folder">Folder\File.xml</option>
+                        <option value="file">File.xml</option>
+                    </select>
+                </label>
+                <label>Folder
+                    <input type="text" id="csPathFolder" class="cs-input" placeholder="04_HIC_PK_764_CS_NGRT" spellcheck="false">
+                </label>
+            </div>
+        </section>
+    </main>
+    <footer id="csStatus" class="cs-status" role="status" aria-live="polite"></footer>
+
+    <script>
+        // Chainset Editor: chains the schedules loaded in the Schedule Editor into a Liburdi chainset
+        // (CHAINSET.XDR 1.5.0.0). The schedules come from window.ChainsetApi of the editor iframe (same origin),
+        // see src/editor/js/14-chainset-api.js. travel_direction -1 = reverse (return travel), otherwise forward.
+        (() => {
+            const AUTHOR_KEY = "chainsetEditorAuthor";
+            const PATH_KEY = "chainsetEditorPathFormat";
+            const $ = id => document.getElementById(id);
+
+            // Chainset state. entries: { fileName, path (from a loaded chainset, else null), enabled }
+            const state = { name: "", configVersion: "1.4.0.0", note: "", autorun: true, loopto: 0, loopcount: 0, entries: [] };
+            let selected = -1;
+            let dragIndex = -1;
+            let editorWindow = null;
+
+            const readJson = (key, fallback) => {
+                try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch (error) { return fallback; }
+            };
+            const pathFormat = () => ({ mode: "folder", folder: "", ...readJson(PATH_KEY, {}) });
+            const status = text => { $("csStatus").textContent = text; };
+
+            // ---- Schedule Editor ---------------------------------------------------------------
+            function editorApi() {
+                let win = null;
+                try { win = window.parent.SuiteApps?.window("editor") || null; } catch (error) { win = null; }
+                if (win !== editorWindow) {
+                    editorWindow = win;
+                    if (win) win.addEventListener("schedules-changed", render);
+                }
+                try { return win?.ChainsetApi || null; } catch (error) { return null; }
+            }
+            const schedules = () => editorApi()?.list() || [];
+            const baseName = path => String(path).split(/[\\/]/).pop();
+            const findSchedule = (list, fileName) => list.find(item => item.name.toLowerCase() === String(fileName).toLowerCase()) || null;
+
+            function formatDuration(seconds) {
+                if (!Number.isFinite(seconds)) return "–";
+                const total = Math.round(seconds);
+                const hours = Math.floor(total / 3600);
+                const minutes = Math.floor(total % 3600 / 60);
+                const rest = total % 60;
+                if (hours) return `${hours} h ${minutes} min`;
+                if (minutes) return `${minutes} min ${rest} s`;
+                return `${rest} s`;
+            }
+            const isReverse = schedule => schedule && schedule.travelDirection === -1;
+
+            // ---- Editing -----------------------------------------------------------------------
+            function addEntry(schedule) {
+                state.entries.push({ fileName: schedule.name, path: null, enabled: true });
+                selected = state.entries.length - 1;
+                render();
+            }
+            function moveEntry(from, to) {
+                if (to < 0 || to >= state.entries.length || from === to) return;
+                const [entry] = state.entries.splice(from, 1);
+                state.entries.splice(to, 0, entry);
+                // loopto follows the moved entry
+                if (state.loopto === from) state.loopto = to;
+                else if (from < state.loopto && to >= state.loopto) state.loopto--;
+                else if (from > state.loopto && to <= state.loopto) state.loopto++;
+                selected = to;
+                render();
+            }
+            function removeEntry(index) {
+                state.entries.splice(index, 1);
+                if (state.loopto >= state.entries.length) state.loopto = Math.max(0, state.entries.length - 1);
+                selected = -1;
+                render();
+            }
+            function toggleDirection(schedule) {
+                const api = editorApi();
+                if (!api || !schedule) return;
+                const next = isReverse(schedule) ? 0 : -1;
+                if (!api.setTravelDirection(schedule.id, next)) status(`${schedule.name}: no travel_direction field in the schedule.`);
+                else status(`${schedule.name}: ${next === -1 ? "reverse" : "forward"} (travel_direction ${next}; undo in the Schedule Editor with Ctrl+Z).`);
+                render();
+            }
+
+            // ---- Rendering ---------------------------------------------------------------------
+            function render() {
+                const list = schedules();
+                renderSource(list);
+                renderEntries(list);
+                renderSettings();
+                renderFlow(list);
+            }
+
+            function button(text, className, title, onClick) {
+                const element = document.createElement("button");
+                element.type = "button";
+                element.className = className;
+                element.textContent = text;
+                if (title) element.title = title;
+                element.onclick = onClick;
+                return element;
+            }
+
+            function directionButton(schedule) {
+                if (!schedule) return tag("–", "is-missing", "Direction unknown: the schedule is not loaded");
+                const reverse = isReverse(schedule);
+                const element = button(reverse ? "◀ reverse" : "▶ forward", `cs-dir ${reverse ? "is-reverse" : "is-forward"}`,
+                    "Switch the travel direction of this schedule (sets travel_direction in the Schedule Editor)", () => toggleDirection(schedule));
+                return element;
+            }
+
+            function renderSource(list) {
+                const box = $("csSource");
+                box.replaceChildren();
+                $("csAddAllBtn").disabled = !list.length;
+                if (!list.length) {
+                    const empty = document.createElement("div");
+                    empty.className = "cs-empty";
+                    empty.textContent = "No schedules loaded – open the Schedule Editor and load schedules.";
+                    empty.appendChild(document.createElement("br"));
+                    empty.appendChild(button("Open Schedule Editor", "btn-secondary", "", () => window.parent.SuiteApps?.open("editor")));
+                    box.appendChild(empty);
+                    return;
+                }
+                list.forEach(schedule => {
+                    const row = document.createElement("div");
+                    row.className = "cs-row";
+                    const name = document.createElement("span");
+                    name.className = "cs-row-name";
+                    name.textContent = schedule.name;
+                    name.title = `${schedule.name} · ${schedule.segments} segment(s) · track diameter ${schedule.trackDiameter}`;
+                    const time = document.createElement("span");
+                    time.className = "cs-row-time";
+                    time.textContent = formatDuration(schedule.weldTimeSeconds);
+                    row.append(name);
+                    if (schedule.unsaved) row.append(tag("unsaved", "is-warning", "Changed in the Schedule Editor and not downloaded yet – save it there with Batch Save"));
+                    if (schedule.trackDeviates) row.append(tag("Ø", "is-warning", `Track diameter ${schedule.trackDiameter} differs from the other schedules`));
+                    row.append(directionButton(schedule), time, button("+", "cs-icon-btn", "Append to the chainset", () => addEntry(schedule)));
+                    box.appendChild(row);
+                });
+            }
+
+            function tag(text, className, title) {
+                const element = document.createElement("span");
+                element.className = `cs-tag ${className}`;
+                element.textContent = text;
+                if (title) element.title = title;
+                return element;
+            }
+
+            function renderEntries(list) {
+                const box = $("csEntries");
+                box.replaceChildren();
+                $("csCount").textContent = state.entries.length ? `${state.entries.length} schedule(s)` : "";
+                if (!state.entries.length) {
+                    const empty = document.createElement("div");
+                    empty.className = "cs-empty";
+                    empty.textContent = "Empty – add schedules with + or All →.";
+                    box.appendChild(empty);
+                    return;
+                }
+                state.entries.forEach((entry, index) => {
+                    const schedule = findSchedule(list, entry.fileName);
+                    const row = document.createElement("div");
+                    row.className = "cs-row" + (index === selected ? " is-selected" : "") + (entry.enabled ? "" : " is-disabled");
+                    row.draggable = true;
+                    row.dataset.index = index;
+                    row.ondragstart = event => { dragIndex = index; row.classList.add("is-dragging"); event.dataTransfer.effectAllowed = "move"; };
+                    row.ondragend = () => { dragIndex = -1; row.classList.remove("is-dragging"); };
+                    row.ondragover = event => { if (dragIndex >= 0) { event.preventDefault(); row.classList.add("is-drop-target"); } };
+                    row.ondragleave = () => row.classList.remove("is-drop-target");
+                    row.ondrop = event => { event.preventDefault(); row.classList.remove("is-drop-target"); moveEntry(dragIndex, index); };
+                    row.onclick = event => { if (event.target === row || event.target.classList.contains("cs-row-name")) { selected = index; render(); } };
+
+                    const handle = document.createElement("span");
+                    handle.className = "cs-handle";
+                    handle.textContent = "⠿";
+                    handle.title = "Drag to reorder";
+                    const number = document.createElement("span");
+                    number.className = "cs-row-index";
+                    number.textContent = index;
+                    const enabled = document.createElement("input");
+                    enabled.type = "checkbox";
+                    enabled.checked = entry.enabled;
+                    enabled.title = "Enabled (isEnabled)";
+                    enabled.setAttribute("aria-label", `Enable ${entry.fileName}`);
+                    enabled.onchange = () => { entry.enabled = enabled.checked; render(); };
+                    const name = document.createElement("span");
+                    name.className = "cs-row-name";
+                    name.textContent = entry.fileName;
+                    name.title = entry.path || entry.fileName;
+                    const time = document.createElement("span");
+                    time.className = "cs-row-time";
+                    time.textContent = schedule ? formatDuration(schedule.weldTimeSeconds) : "–";
+                    row.append(handle, number, enabled, name);
+                    if (!schedule) row.append(tag("not loaded", "is-missing", "This schedule is not loaded in the Schedule Editor; the entry is kept unchanged"));
+                    row.append(directionButton(schedule), time,
+                        button("↑", "cs-icon-btn", "Move up", () => moveEntry(index, index - 1)),
+                        button("↓", "cs-icon-btn", "Move down", () => moveEntry(index, index + 1)),
+                        button("×", "cs-icon-btn", "Remove from the chainset", () => removeEntry(index)));
+                    row.children[row.children.length - 3].disabled = index === 0;
+                    row.children[row.children.length - 2].disabled = index === state.entries.length - 1;
+                    box.appendChild(row);
+                });
+            }
+
+            function renderSettings() {
+                $("csName").value = state.name;
+                $("csAutorun").checked = state.autorun;
+                $("csLoopCount").value = state.loopcount;
+                $("csNote").value = state.note;
+                const loopTo = $("csLoopTo");
+                loopTo.replaceChildren(...(state.entries.length ? state.entries : [{ fileName: "–" }]).map((entry, index) =>
+                    new Option(`${index} · ${entry.fileName}`, index, false, index === state.loopto)));
+                const format = pathFormat();
+                $("csPathMode").value = format.mode;
+                $("csPathFolder").value = format.folder;
+                $("csPathFolder").disabled = format.mode !== "folder";
+            }
+
+            // Ablauf-Leiste: Kacheln (Breite nach Schweisszeit), Pfeile, Schleifenbogen.
+            function renderFlow(list) {
+                const box = $("csFlow");
+                const items = state.entries.map((entry, index) => {
+                    const schedule = findSchedule(list, entry.fileName);
+                    const kind = !schedule ? "is-missing" : !entry.enabled ? "is-disabled" : isReverse(schedule) ? "is-reverse" : "is-forward";
+                    return { entry, index, schedule, kind, seconds: schedule && entry.enabled ? schedule.weldTimeSeconds : null };
+                });
+                const counted = items.filter(item => Number.isFinite(item.seconds));
+                const loopSeconds = state.loopcount > 0
+                    ? items.slice(state.loopto).filter(item => Number.isFinite(item.seconds)).reduce((sum, item) => sum + item.seconds, 0) * state.loopcount
+                    : 0;
+                const total = counted.reduce((sum, item) => sum + item.seconds, 0) + loopSeconds;
+                $("csTotal").textContent = items.length
+                    ? `Total weld time ${formatDuration(total)}${state.loopcount > 0 ? ` (incl. ${state.loopcount} × loop)` : ""}`
+                    : "";
+                if (!items.length) {
+                    const empty = document.createElement("div");
+                    empty.className = "cs-flow-empty";
+                    empty.textContent = "No schedules in the chainset.";
+                    box.replaceChildren(empty);
+                    return;
+                }
+                const ns = "http://www.w3.org/2000/svg";
+                const make = (tagName, attributes, parent, text) => {
+                    const element = document.createElementNS(ns, tagName);
+                    Object.entries(attributes).forEach(([key, value]) => element.setAttribute(key, value));
+                    if (text !== undefined) element.textContent = text;
+                    if (parent) parent.appendChild(element);
+                    return element;
+                };
+                const width = 1000;
+                const gap = 26;
+                const minWidth = 70;
+                const tileY = 14;
+                const tileHeight = 54;
+                const loop = state.loopcount > 0;
+                const height = tileY + tileHeight + (loop ? 46 : 12);
+                const average = counted.length ? counted.reduce((sum, item) => sum + item.seconds, 0) / counted.length : 1;
+                const weights = items.map(item => Number.isFinite(item.seconds) ? item.seconds : average || 1);
+                const free = Math.max(0, width - gap * (items.length - 1) - minWidth * items.length);
+                const weightSum = weights.reduce((sum, value) => sum + value, 0) || 1;
+                let x = 0;
+                const boxes = items.map((item, index) => {
+                    const tileWidth = minWidth + free * weights[index] / weightSum;
+                    const result = { x, width: tileWidth };
+                    x += tileWidth + gap;
+                    return result;
+                });
+                const svg = make("svg", { viewBox: `0 0 ${width} ${height}`, role: "img", "aria-label": "Chainset sequence" });
+                const defs = make("defs", {}, svg);
+                const marker = make("marker", { id: "csArrow", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" }, defs);
+                make("path", { d: "M0 0L10 5L0 10z", fill: "#a79a90" }, marker);
+                const loopMarker = make("marker", { id: "csLoopArrow", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" }, defs);
+                make("path", { d: "M0 0L10 5L0 10z", fill: "#e4b363" }, loopMarker);
+
+                // Verbindungen: durchgezogen mit Autorun, gestrichelt bei manuellem Start
+                boxes.slice(0, -1).forEach((current, index) => {
+                    const y = tileY + tileHeight / 2;
+                    make("line", { x1: current.x + current.width + 3, y1: y, x2: boxes[index + 1].x - 3, y2: y,
+                        class: `cs-link${state.autorun ? "" : " is-manual"}`, "marker-end": "url(#csArrow)" }, svg);
+                });
+                items.forEach((item, index) => {
+                    const { x: tileX, width: tileWidth } = boxes[index];
+                    const group = make("g", { class: `cs-tile ${item.kind}${index === selected ? " is-selected" : ""}`, "data-index": index }, svg);
+                    make("rect", { x: tileX, y: tileY, width: tileWidth, height: tileHeight, rx: 7 }, group);
+                    const arrow = item.kind === "is-reverse" ? "◀" : item.kind === "is-missing" ? "?" : "▶";
+                    make("text", { x: tileX + 8, y: tileY + 20, class: "cs-tile-dir" }, group, `${index} ${arrow}`);
+                    const label = item.schedule ? item.schedule.label : item.entry.fileName;
+                    const maxChars = Math.max(3, Math.floor((tileWidth - 46) / 7));
+                    make("text", { x: tileX + 40, y: tileY + 20, class: "cs-tile-name" }, group, label.length > maxChars ? `${label.slice(0, maxChars - 1)}…` : label);
+                    make("text", { x: tileX + 8, y: tileY + 40, class: "cs-tile-time" }, group,
+                        item.kind === "is-missing" ? "not loaded" : item.kind === "is-disabled" ? "disabled" : formatDuration(item.seconds));
+                    make("title", {}, group, [item.entry.fileName,
+                        item.kind === "is-reverse" ? "reverse (travel_direction -1)" : item.kind === "is-missing" ? "not loaded" : item.kind === "is-disabled" ? "disabled" : "forward",
+                        item.schedule ? `${formatDuration(item.schedule.weldTimeSeconds)} · ${item.schedule.segments} segment(s)` : item.entry.path || ""].filter(Boolean).join("\n"));
+                    group.addEventListener("click", () => { selected = index; render(); });
+                });
+                // Schleife: Bogen vom letzten Schedule zurueck zu loopto
+                if (loop) {
+                    const last = boxes[boxes.length - 1];
+                    const target = boxes[Math.min(state.loopto, boxes.length - 1)];
+                    const fromX = last.x + last.width / 2;
+                    const toX = target.x + target.width / 2;
+                    const bottom = tileY + tileHeight;
+                    const depth = bottom + 30;
+                    make("path", { d: `M${fromX} ${bottom + 2} C ${fromX} ${depth}, ${toX} ${depth}, ${toX} ${bottom + 4}`,
+                        class: "cs-loop", "marker-end": "url(#csLoopArrow)" }, svg);
+                    make("text", { x: (fromX + toX) / 2, y: depth + 10, class: "cs-loop-label", "text-anchor": "middle" }, svg,
+                        `× ${state.loopcount} (loop to ${state.loopto})`);
+                }
+                box.replaceChildren(svg);
+            }
+
+            // ---- Load / save ------------------------------------------------------------------
+            const xmlEscape = text => String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+            const childText = (parent, name) => parent?.getElementsByTagName(name)[0]?.textContent ?? "";
+
+            function loadChainset(text, fileName) {
+                const doc = new DOMParser().parseFromString(text, "application/xml");
+                const root = doc.documentElement;
+                if (doc.getElementsByTagName("parsererror").length || root.tagName !== "chainset") {
+                    throw new Error("Not a chainset XML (root <chainset> expected).");
+                }
+                const metadata = root.getElementsByTagName("metadata")[0];
+                const desc = root.getElementsByTagName("desc")[0];
+                const toInt = value => { const number = parseInt(value, 10); return Number.isFinite(number) && number >= 0 ? number : 0; };
+                state.name = String(fileName || "").replace(/\.xml$/i, "");
+                state.configVersion = childText(metadata, "config_version") || "1.4.0.0";
+                state.note = childText(desc, "note");
+                state.autorun = childText(desc, "autorun").trim().toLowerCase() !== "false";
+                state.loopto = toInt(childText(desc, "loopto"));
+                state.loopcount = toInt(childText(desc, "loopcount"));
+                const author = childText(metadata, "author");
+                if (author) $("csAuthor").value = author;
+                state.entries = [...root.getElementsByTagName("schedule")].map(node => ({
+                    fileName: baseName(node.textContent.trim()),
+                    path: node.textContent.trim(),
+                    enabled: (node.getAttribute("isEnabled") || "true").toLowerCase() !== "false"
+                }));
+                selected = -1;
+            }
+
+            function entryPath(entry) {
+                if (entry.path) return entry.path;
+                const format = pathFormat();
+                const folder = format.folder.trim().replace(/[\\/]+$/, "");
+                return format.mode === "folder" && folder ? `${folder}\\${entry.fileName}` : entry.fileName;
+            }
+
+            function machineDate(date = new Date()) {
+                const pad = value => String(value).padStart(2, "0");
+                return `${date.getFullYear()}/${pad(date.getMonth() + 1)}/${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+            }
+
+            // XML nach CHAINSET.XDR, eingerueckt mit Tabs wie die Dateien der Maschine.
+            function buildChainsetXml(date = new Date()) {
+                const author = $("csAuthor").value.trim();
+                const schedulesXml = state.entries.length
+                    ? `\t<schedules>\n${state.entries.map(entry => `\t\t<schedule isEnabled="${entry.enabled ? "true" : "false"}">${xmlEscape(entryPath(entry))}</schedule>`).join("\n")}\n\t</schedules>`
+                    : "\t<schedules/>";
+                return [
+                    "<chainset>",
+                    "\t<metadata>",
+                    "\t\t<schema_version/>",
+                    `\t\t<config_version>${xmlEscape(state.configVersion)}</config_version>`,
+                    author ? `\t\t<author>${xmlEscape(author)}</author>` : "\t\t<author/>",
+                    `\t\t<date>${machineDate(date)}</date>`,
+                    "\t\t<signature/>",
+                    "\t</metadata>",
+                    "\t<desc>",
+                    state.note ? `\t\t<note>${xmlEscape(state.note)}</note>` : "\t\t<note/>",
+                    `\t\t<autorun>${state.autorun ? "true" : "false"}</autorun>`,
+                    `\t\t<loopto>${state.loopto}</loopto>`,
+                    `\t\t<loopcount>${state.loopcount}</loopcount>`,
+                    "\t</desc>",
+                    schedulesXml,
+                    "</chainset>"
+                ].join("\n");
+            }
+
+            function saveWarnings() {
+                const list = schedules();
+                const warnings = [];
+                if (!state.entries.length) warnings.push("The chainset is empty.");
+                if (state.entries.length && state.loopto >= state.entries.length) warnings.push(`Loop to ${state.loopto} is outside the chainset.`);
+                const missing = state.entries.filter(entry => !findSchedule(list, entry.fileName));
+                if (missing.length) warnings.push(`Not loaded in the Schedule Editor: ${missing.map(entry => entry.fileName).join(", ")}.`);
+                const unsaved = state.entries.map(entry => findSchedule(list, entry.fileName)).filter(schedule => schedule?.unsaved);
+                if (unsaved.length) warnings.push(`Not downloaded from the Schedule Editor yet (Batch Save): ${[...new Set(unsaved.map(schedule => schedule.name))].join(", ")}.`);
+                const mismatch = editorApi()?.trackDiameterMismatch();
+                if (mismatch) warnings.push(`Different track diameters: ${mismatch.deviating.join(", ")} (others ${mismatch.reference}).`);
+                return warnings;
+            }
+
+            function saveChainset() {
+                const warnings = saveWarnings();
+                if (warnings.length && !window.confirm(`${warnings.join("\n")}\n\nSave the chainset anyway?`)) {
+                    status("Chainset not saved.");
+                    return;
+                }
+                const name = (state.name.trim() || "0001-Chainset").replace(/\.xml$/i, "");
+                state.name = name;
+                const blob = new Blob([buildChainsetXml()], { type: "application/xml" });
+                const link = document.createElement("a");
+                link.href = URL.createObjectURL(blob);
+                link.download = `${name}.xml`;
+                link.click();
+                setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+                status(`Chainset ${name}.xml saved (${state.entries.length} schedule(s)).`);
+                render();
+            }
+
+            // ---- Wiring ------------------------------------------------------------------------
+            $("csAddAllBtn").onclick = () => {
+                schedules().forEach(schedule => state.entries.push({ fileName: schedule.name, path: null, enabled: true }));
+                render();
+            };
+            $("csNewBtn").onclick = () => {
+                if (state.entries.length && !window.confirm("Discard the current chainset?")) return;
+                Object.assign(state, { name: "", configVersion: "1.4.0.0", note: "", autorun: true, loopto: 0, loopcount: 0, entries: [] });
+                selected = -1;
+                render();
+                status("New chainset.");
+            };
+            $("csOpenBtn").onclick = () => $("csFileInput").click();
+            $("csFileInput").onchange = async event => {
+                const file = event.target.files[0];
+                event.target.value = "";
+                if (!file) return;
+                try {
+                    loadChainset(await file.text(), file.name);
+                    const missing = state.entries.filter(entry => !findSchedule(schedules(), entry.fileName)).length;
+                    status(`Chainset ${file.name} loaded: ${state.entries.length} schedule(s)${missing ? `, ${missing} not loaded in the Schedule Editor` : ""}.`);
+                } catch (error) {
+                    status(`Chainset not loaded: ${error.message}`);
+                }
+                render();
+            };
+            $("csSaveBtn").onclick = saveChainset;
+            $("csName").oninput = () => { state.name = $("csName").value; };
+            $("csAutorun").onchange = () => { state.autorun = $("csAutorun").checked; render(); };
+            $("csLoopTo").onchange = () => { state.loopto = Number($("csLoopTo").value) || 0; render(); };
+            $("csLoopCount").onchange = () => {
+                const value = parseInt($("csLoopCount").value, 10);
+                state.loopcount = Number.isFinite(value) && value >= 0 ? value : 0;
+                render();
+            };
+            $("csNote").oninput = () => { state.note = $("csNote").value; };
+            const author = $("csAuthor");
+            try { author.value = localStorage.getItem(AUTHOR_KEY) || ""; } catch (error) { /* ignore */ }
+            author.oninput = () => { try { localStorage.setItem(AUTHOR_KEY, author.value); } catch (error) { /* ignore */ } };
+            const savePathFormat = () => {
+                try { localStorage.setItem(PATH_KEY, JSON.stringify({ mode: $("csPathMode").value, folder: $("csPathFolder").value })); } catch (error) { /* ignore */ }
+                renderSettings();
+            };
+            $("csPathMode").onchange = savePathFormat;
+            $("csPathFolder").onchange = savePathFormat;
+            window.addEventListener("suite-show", render);
+            window.addEventListener("storage", event => { if (event.key === PATH_KEY) renderSettings(); });
+
+            // For tests and debugging
+            window.ChainsetEditor = { state, buildChainsetXml, loadChainset, render };
+            render();
+        })();
+    </script>
+</body>
+    </template>
+
     <script>
         (() => {
             const APPS = {
                 editor: { template: "app-editor", title: "Liburdi Schedule Editor" },
                 wdr: { template: "app-wdr", title: "Liburdi Welddata Converter" },
-                pendant: { template: "app-pendant", title: "Pendant Key Layout Editor" }
+                pendant: { template: "app-pendant", title: "Pendant Key Layout Editor" },
+                chainset: { template: "app-chainset", title: "Chainset Editor" }
             };
             const launcher = document.getElementById("launcher");
             const bar = document.getElementById("suite-bar");
@@ -18318,7 +19187,20 @@ input, select, textarea { font: inherit; }
                 Object.entries(frames).forEach(([name, element]) => { element.hidden = name !== active; });
                 try { document.title = frame.contentDocument?.title || APPS[active].title; } catch (error) { document.title = APPS[active].title; }
                 frame.focus();
+                // Die App erfaehrt, dass sie sichtbar wird (z. B. Chainset Editor liest dann die Schedules neu ein).
+                try { frame.contentWindow?.dispatchEvent(new CustomEvent("suite-show")); } catch (error) { /* ignore */ }
             }
+
+            // Zugriff auf das Fenster einer gestarteten App (gleiche Herkunft), z. B. der Chainset Editor auf den Editor.
+            window.SuiteApps = {
+                window(route) {
+                    try { return frames[route]?.contentWindow || null; } catch (error) { return null; }
+                },
+                open(route) {
+                    location.hash = route;
+                    showRoute();
+                }
+            };
 
             // Sprachauswahl auf der Startseite: gilt fuer alle Anwendungen (shared/i18n.js).
             const languageButtons = document.querySelectorAll(".language-option");

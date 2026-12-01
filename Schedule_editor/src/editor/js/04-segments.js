@@ -34,9 +34,8 @@
         }
 
         // Ring (ein Umlauf, Boegen anteilig je Segment) + Wertetabelle, die zugleich die Segmentliste ist.
-        function renderSegmentVisualization(file, container, weldTimeSummary) {
-            const namespace = "http://www.w3.org/2000/svg";
-            const colors = SEGMENT_COLORS;
+        // Segment data with length, angle and estimated weld time per segment (also used by the Chainset Editor).
+        function segmentWeldData(file) {
             const segments = file.sections.segments;
             const readPositiveNumber = node => {
                 if (!node || node.textContent.trim() === "") return null;
@@ -90,6 +89,19 @@
             const totalWeldTimeSeconds = activeSegments.every(segment => segment.weldTimeSeconds !== null)
                 ? activeSegments.reduce((sum, segment) => sum + segment.weldTimeSeconds, 0)
                 : null;
+            return { segments, diameter, segmentData, totalDegrees, totalLengthIn, totalWeldTimeSeconds };
+        }
+
+        // Estimated weld time of a schedule in seconds (null if it cannot be calculated).
+        function estimateWeldTimeSeconds(file) {
+            return segmentWeldData(file).totalWeldTimeSeconds;
+        }
+
+        function renderSegmentVisualization(file, container, weldTimeSummary) {
+            const namespace = "http://www.w3.org/2000/svg";
+            const colors = SEGMENT_COLORS;
+            const segments = file.sections.segments;
+            const { diameter, segmentData, totalDegrees, totalLengthIn, totalWeldTimeSeconds } = segmentWeldData(file);
             const diameterMm = diameter === null ? null : diameter * 25.4;
             const formatNumber = (value, digits = 2) => new Intl.NumberFormat("en-US", { maximumFractionDigits: digits }).format(value);
             const formatDuration = seconds => {

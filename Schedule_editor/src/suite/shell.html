@@ -153,7 +153,7 @@
 
         .app-cards {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
             gap: 16px;
         }
 
@@ -338,6 +338,20 @@
                     <p>Edit the pendant key layout (JOG, WELD, WELD2) and export the key_layout XML or a PDF preview.</p>
                     <span class="app-open">Open Pendant Layout →</span>
                 </a>
+                <a class="app-card" href="#chainset" data-app="chainset">
+                    <span class="app-running" data-running="chainset" hidden>Open</span>
+                    <span class="app-icon" aria-hidden="true">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="2.5" y="9" width="5" height="6" rx="1.2" />
+                            <rect x="9.5" y="9" width="5" height="6" rx="1.2" />
+                            <rect x="16.5" y="9" width="5" height="6" rx="1.2" />
+                            <path d="M7.5 12h2M14.5 12h2M19 15v2.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 17.5V15" />
+                        </svg>
+                    </span>
+                    <h2>Chainset Editor</h2>
+                    <p>Chain the schedules loaded in the Schedule Editor into a chainset; forward and return travel shown in colour.</p>
+                    <span class="app-open">Open Chainset Editor →</span>
+                </a>
             </nav>
         </div>
     </main>
@@ -348,6 +362,7 @@
         <button type="button" class="suite-btn" data-route="editor">Schedule Editor</button>
         <button type="button" class="suite-btn" data-route="wdr">WDR Converter</button>
         <button type="button" class="suite-btn" data-route="pendant">Pendant Layout</button>
+        <button type="button" class="suite-btn" data-route="chainset">Chainset Editor</button>
         <span class="suite-version">Liburdi Schedule Suite 3.3</span>
     </header>
     <div id="app-host" hidden></div>
@@ -367,6 +382,11 @@
          Farbschema an den Schedule Editor angepasst; die PDF-Vorschau bleibt hell fuer den Druck)
          ============================================================ -->
 <!-- @include pendant/index.html -->
+
+    <!-- ============================================================
+         APP: Chainset Editor (reiht die im Schedule Editor geladenen Schedules zu einem Chainset)
+         ============================================================ -->
+<!-- @include chainset/index.html -->
 
     <script>
 <!-- @include suite/router.js -->

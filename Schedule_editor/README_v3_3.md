@@ -41,12 +41,13 @@ Die Suite fasst den **Schedule Editor**, den **WDR Converter** (Welddata Convert
 
 ## Start
 
-`Lib_Schedule_Editor_v3_3.html` in einem aktuellen Browser oeffnen. Es erscheint eine **Startseite** mit zwei Karten:
+`Lib_Schedule_Editor_v3_3.html` in einem aktuellen Browser oeffnen. Es erscheint eine **Startseite** mit vier Karten:
 
 - **Schedule Editor:** Liburdi-Schedule-XML-Dateien bearbeiten, vergleichen und speichern (Beschreibung ab „Aufbau der Oberflaeche“).
 - **WDR Converter:** Schweissdaten-Aufzeichnungen (Liburdi Data Logs, CSV) auswerten: je CSV eine Heat-Input-Auswertung als Excel-Datei plus eine Sammeltabelle aller Raupen (siehe „WDR Converter: Heat-Input-Auswertung“), oder wie bisher nur die Rohdaten als .xlsx. Chrome/Edge fragen beim Start nach einem Zielordner und schreiben die Dateien direkt dorthin; andere Browser laden ein ZIP herunter. XML-Dateien werden unveraendert kopiert.
 
 - **Pendant Layout:** Tastenbelegung des Handbediengeraets (Pendant) bearbeiten und als `key_layout_<Suffix>.xml` oder PDF-Vorschau ausgeben (siehe „Pendant Layout“ unten).
+- **Chainset Editor:** die im Schedule Editor geladenen Schedules zu einem Chainset aneinanderreihen; Vor- und Rueckfahrt farblich unterschieden (siehe „Chainset Editor“ unten).
 
 Nach der Auswahl wird die Anwendung geoeffnet. Oben erscheint eine schmale Leiste:
 
@@ -162,6 +163,38 @@ Bearbeitet die Tastenbelegung des Pendants (Datei `key_layout_*.xml`). Ursprueng
   - `Generate XML` laedt `key_layout_<Suffix>.xml` herunter, immer mit Root `<termkeys>` und allen neun Modi. Die nicht bearbeitbaren Modi stammen aus der geladenen Datei oder den Werkseinstellungen.
   - `Preview PDF` oeffnet eine helle Druckansicht (A4) zum Drucken bzw. Speichern als PDF.
 - **Hinweis:** Beim Laden wird das Suffix aus dem Dateinamen nach `key_layout_` uebernommen. Heisst die Datei nur `key_layout.xml`, lautet der Vorschlag `key_layout_modified`; das Suffix laesst sich vor dem Erzeugen frei aendern.
+
+## Chainset Editor
+
+Reiht die im Schedule Editor geladenen Schedules zu einem **Chainset** aneinander (Datei `Chainsets/NNNN-Name.xml` der Maschine, Schema `CHAINSET.XDR` 1.5.0.0).
+
+- **Schedules:** Die linke Liste zeigt die im Schedule Editor geladenen Schedules mit Fahrtrichtung und geschaetzter Schweisszeit. `+` haengt eines an, `All →` alle. Ist der Editor noch nicht geoeffnet oder leer, fuehrt ein Button dorthin.
+- **Chainset:** rechts die Reihenfolge (Nummer = Index ab 0, wie `loopto`).
+  - Reihenfolge per Ziehen am Griff `⠿` oder mit ↑/↓, Entfernen mit ×.
+  - Die Checkbox schaltet `isEnabled`.
+  - Ein Schedule darf mehrmals vorkommen.
+- **Fahrtrichtung:** Ein Rueckfahr-Schedule hat `travel_direction` = −1 (Bereich `Global`). Es erscheint **blau mit ◀**, normale Schedules orange mit ▶.
+  - Der Schalter „▶ forward / ◀ reverse“ setzt `travel_direction` direkt im Schedule Editor (−1 bzw. 0).
+  - Die Aenderung steht dort im Aenderungsprotokoll und laesst sich mit Strg+Z zuruecknehmen; danach das Schedule mit Batch Save speichern.
+- **Ablauf-Grafik:**
+  - Die Schedules erscheinen als Kacheln in Reihenfolge, die Breite entspricht der Schweisszeit.
+  - Darstellung: deaktiviert grau gestrichelt, nicht geladen grau mit „?“.
+  - Pfeile verbinden die Kacheln, ohne Autorun gestrichelt (manueller Start).
+  - Bei `loopcount` > 0 fuehrt ein gelber Bogen zurueck zum Schedule `loopto` („× n“).
+  - Oben steht die gesamte Schweisszeit inklusive Schleifen.
+- **Einstellungen:**
+  - Autorun, Loop to, Loop count, Autor und Notiz.
+  - Format des Schedule-Pfads: `Ordner\Datei.xml` mit frei eingebbarem Ordner oder nur `Datei.xml`.
+- **Speichern/Laden:**
+  - `Save chainset…` laedt `Name.xml` herunter, im Format der Maschine (Tabs, Datum `JJJJ/MM/TT hh:mm:ss`).
+  - Vorher warnt der Editor bei:
+    - leerem Chainset;
+    - Loop to ausserhalb;
+    - nicht geladenen Schedules;
+    - Schedules, die im Editor noch nicht heruntergeladen sind;
+    - unterschiedlichem Laufring-Durchmesser.
+  - `Open chainset…` liest ein vorhandenes Chainset. Die Eintraege werden den geladenen Schedules ueber den Dateinamen zugeordnet; nicht geladene bleiben mit ihrem Pfad unveraendert erhalten.
+- **Offen:** Das Pfadformat echter Maschinen-Chainsets ist noch nicht bestaetigt (das Beispiel aus dem Backup ist leer).
 
 ## Aufbau der Oberflaeche
 

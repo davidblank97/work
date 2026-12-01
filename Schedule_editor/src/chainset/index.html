@@ -1,0 +1,90 @@
+    <template id="app-chainset">
+<meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chainset Editor</title>
+    <style>
+<!-- @include chainset/style.css -->
+    </style>
+</head>
+<body>
+    <header class="cs-header">
+        <strong class="cs-title">Chainset Editor</strong>
+        <label class="cs-name-label">Name
+            <input type="text" id="csName" class="cs-input cs-name" placeholder="0001-Chainset" spellcheck="false">
+        </label>
+        <div class="cs-header-actions">
+            <button type="button" id="csOpenBtn" class="btn-secondary">Open chainset…</button>
+            <button type="button" id="csNewBtn" class="btn-secondary">New</button>
+            <button type="button" id="csSaveBtn" class="btn-primary">Save chainset…</button>
+        </div>
+        <input type="file" id="csFileInput" accept=".xml,text/xml" hidden>
+    </header>
+
+    <main class="cs-main">
+        <section class="cs-panel cs-flow-panel">
+            <div class="cs-panel-head">
+                <h2>Sequence</h2>
+                <span id="csTotal" class="cs-muted"></span>
+            </div>
+            <div id="csFlow" class="cs-flow"></div>
+            <div class="cs-legend">
+                <span><i class="cs-swatch is-forward"></i>▶ forward</span>
+                <span><i class="cs-swatch is-reverse"></i>◀ reverse</span>
+                <span><i class="cs-swatch is-disabled"></i>disabled</span>
+                <span><i class="cs-swatch is-missing"></i>not loaded</span>
+            </div>
+        </section>
+
+        <div class="cs-columns">
+            <section class="cs-panel">
+                <div class="cs-panel-head">
+                    <h2>Loaded schedules</h2>
+                    <button type="button" id="csAddAllBtn" class="btn-secondary cs-small">All →</button>
+                </div>
+                <div id="csSource" class="cs-list"></div>
+            </section>
+
+            <section class="cs-panel">
+                <div class="cs-panel-head">
+                    <h2>Chainset</h2>
+                    <span id="csCount" class="cs-muted"></span>
+                </div>
+                <div id="csEntries" class="cs-list"></div>
+            </section>
+        </div>
+
+        <section class="cs-panel cs-settings">
+            <div class="cs-panel-head"><h2>Settings</h2></div>
+            <div class="cs-form">
+                <label class="cs-check"><input type="checkbox" id="csAutorun"> Autorun (next schedule starts automatically)</label>
+                <label>Loop to
+                    <select id="csLoopTo" class="cs-input"></select>
+                </label>
+                <label>Loop count
+                    <input type="number" id="csLoopCount" class="cs-input cs-number" min="0" step="1" value="0">
+                </label>
+                <label>Author
+                    <input type="text" id="csAuthor" class="cs-input" placeholder="ADMIN">
+                </label>
+                <label class="cs-wide">Note
+                    <input type="text" id="csNote" class="cs-input">
+                </label>
+                <label>Schedule path
+                    <select id="csPathMode" class="cs-input">
+                        <option value="folder">Folder\File.xml</option>
+                        <option value="file">File.xml</option>
+                    </select>
+                </label>
+                <label>Folder
+                    <input type="text" id="csPathFolder" class="cs-input" placeholder="04_HIC_PK_764_CS_NGRT" spellcheck="false">
+                </label>
+            </div>
+        </section>
+    </main>
+    <footer id="csStatus" class="cs-status" role="status" aria-live="polite"></footer>
+
+    <script>
+<!-- @include chainset/js/chainset.js -->
+    </script>
+</body>
+    </template>

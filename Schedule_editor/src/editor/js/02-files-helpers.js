@@ -339,6 +339,8 @@
                 resetContentToPlaceholder();
             }
             updateSelectionStatus();
+            // Chainset Editor (other iframe) listens for changes of the loaded schedules
+            window.dispatchEvent(new CustomEvent("schedules-changed"));
         }
 
         function resetContentToPlaceholder() {

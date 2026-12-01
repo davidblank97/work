@@ -112,9 +112,20 @@ module.exports = [
             await click("#programOverviewBtn");
             await click("#overviewConfirmBtn");
             await page.waitForTimeout(500);
-            for (const route of ["wdr", "pendant", ""]) {
+            for (const route of ["wdr", "pendant", "chainset", ""]) {
                 await page.evaluate(route => { location.hash = route; }, route);
                 await page.waitForTimeout(800);
+                if (route === "chainset") {
+                    // Chainset mit Eintraegen, Rueckfahrt und Schleife, damit alle Texte erscheinen
+                    const chainset = await require("./lib").waitForAppFrame(page, "chainset");
+                    await chainset.click("#csAddAllBtn");
+                    await chainset.locator("#csEntries .cs-row").nth(1).locator(".cs-dir").click();
+                    await chainset.locator("#csEntries .cs-row").nth(2).locator("input[type=checkbox]").uncheck();
+                    await chainset.fill("#csLoopCount", "2");
+                    await chainset.dispatchEvent("#csLoopCount", "change");
+                    await chainset.evaluate(() => { ChainsetEditor.state.entries.push({ fileName: "9999-Missing.xml", path: null, enabled: true }); ChainsetEditor.render(); });
+                    await page.waitForTimeout(300);
+                }
             }
 
             const missing = await page.evaluate(() => {

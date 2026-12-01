@@ -2,7 +2,8 @@
             const APPS = {
                 editor: { template: "app-editor", title: "Liburdi Schedule Editor" },
                 wdr: { template: "app-wdr", title: "Liburdi Welddata Converter" },
-                pendant: { template: "app-pendant", title: "Pendant Key Layout Editor" }
+                pendant: { template: "app-pendant", title: "Pendant Key Layout Editor" },
+                chainset: { template: "app-chainset", title: "Chainset Editor" }
             };
             const launcher = document.getElementById("launcher");
             const bar = document.getElementById("suite-bar");
@@ -52,7 +53,20 @@
                 Object.entries(frames).forEach(([name, element]) => { element.hidden = name !== active; });
                 try { document.title = frame.contentDocument?.title || APPS[active].title; } catch (error) { document.title = APPS[active].title; }
                 frame.focus();
+                // Die App erfaehrt, dass sie sichtbar wird (z. B. Chainset Editor liest dann die Schedules neu ein).
+                try { frame.contentWindow?.dispatchEvent(new CustomEvent("suite-show")); } catch (error) { /* ignore */ }
             }
+
+            // Zugriff auf das Fenster einer gestarteten App (gleiche Herkunft), z. B. der Chainset Editor auf den Editor.
+            window.SuiteApps = {
+                window(route) {
+                    try { return frames[route]?.contentWindow || null; } catch (error) { return null; }
+                },
+                open(route) {
+                    location.hash = route;
+                    showRoute();
+                }
+            };
 
             // Sprachauswahl auf der Startseite: gilt fuer alle Anwendungen (shared/i18n.js).
             const languageButtons = document.querySelectorAll(".language-option");

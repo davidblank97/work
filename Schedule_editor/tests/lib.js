@@ -84,7 +84,8 @@ function createContext(browser, baseUrl, results, testName) {
 async function waitForAppFrame(page, route) {
     const probe = {
         wdr: "typeof wdrSelectedFiles !== 'undefined'",
-        pendant: "Boolean(document.getElementById('generate-xml-button')) && document.querySelectorAll('#tabs-container button').length > 0"
+        pendant: "Boolean(document.getElementById('generate-xml-button')) && document.querySelectorAll('#tabs-container button').length > 0",
+        chainset: "typeof ChainsetEditor !== 'undefined'"
     }[route] || "typeof loadedFiles !== 'undefined'";
     for (let attempt = 0; attempt < 100; attempt++) {
         for (const frame of page.frames()) {
@@ -97,4 +98,4 @@ async function waitForAppFrame(page, route) {
     throw new Error(`App frame "${route}" not ready`);
 }
 
-module.exports = { startServer, createContext, file, smallCsv, ROOT, chromium };
+module.exports = { startServer, createContext, file, smallCsv, ROOT, chromium, waitForAppFrame };
