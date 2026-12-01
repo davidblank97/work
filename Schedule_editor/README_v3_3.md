@@ -184,6 +184,7 @@ Reiht die im Schedule Editor geladenen Schedules zu einem **Chainset** aneinande
   - Pfeile verbinden die Kacheln, ohne Autorun gestrichelt (manueller Start).
   - Bei `loopcount` > 0 fuehrt ein gelber Bogen zurueck zum Schedule `loopto` („× n“).
   - Oben steht die gesamte Schweisszeit inklusive Schleifen.
+  - Bei vielen Schedules (z. B. ein Chainset aus dem Nahtquerschnitt mit ~80 Eintraegen) behalten die Kacheln ihre Groesse; die Grafik laesst sich mit der Scrollleiste darunter seitlich verschieben.
 - **Einstellungen:**
   - Autorun, Loop to, Loop count, Autor und Notiz.
   - Format des Schedule-Pfads: `Ordner\Datei.xml` mit frei eingebbarem Ordner oder nur `Datei.xml`.

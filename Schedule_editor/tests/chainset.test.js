@@ -126,5 +126,22 @@ module.exports = [
             }, original);
             t.check("identical to the machine file", out.trim() === original.replace(/\r\n/g, "\n").trim(), JSON.stringify([out, original]));
         }
+    },
+    {
+        name: "long chainset: sequence scrolls sideways",
+        async run(t) {
+            const { page, frame } = await t.openApp("chainset");
+            page.on("dialog", dialog => dialog.accept());
+            await frame.evaluate(() => ChainsetEditor.setSequence(Array.from({ length: 40 }, (_, i) => `${String(i).padStart(4, "0")}-Bead.xml`)));
+            const size = await frame.evaluate(() => {
+                const box = document.getElementById("csFlow");
+                return { scroll: box.scrollWidth, client: box.clientWidth, tiles: box.querySelectorAll(".cs-tile").length };
+            });
+            t.check("all 40 tiles drawn", size.tiles === 40);
+            t.check("sequence wider than the box -> scrollbar", size.scroll > size.client * 2, JSON.stringify(size));
+            await frame.evaluate(() => ChainsetEditor.setSequence(["0001-A.xml", "0002-B.xml"]));
+            const small = await frame.evaluate(() => { const box = document.getElementById("csFlow"); return box.scrollWidth <= box.clientWidth + 1; });
+            t.check("short chainset fits without scrolling", small);
+        }
     }
 ];

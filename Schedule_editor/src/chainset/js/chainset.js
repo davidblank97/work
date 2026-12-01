@@ -239,9 +239,10 @@
                     if (parent) parent.appendChild(element);
                     return element;
                 };
-                const width = 1000;
                 const gap = 26;
                 const minWidth = 120;
+                // Too many schedules for 1000 units: the drawing grows at the same scale and the box scrolls sideways
+                const width = Math.max(1000, items.length * (minWidth + gap) - gap);
                 const tileY = 14;
                 const tileHeight = 54;
                 const loop = state.loopcount > 0;
@@ -314,7 +315,14 @@
                     make("text", { x: (fromX + toX) / 2, y: depth + 10, class: "cs-loop-label", "text-anchor": "middle" }, svg,
                         `× ${state.loopcount} (loop to ${state.loopto})`);
                 }
+                // keep the tile size of a 1000-unit drawing; wider drawings scroll (overflow-x on .cs-flow)
+                const scale = Math.max(600, box.clientWidth || 1000) / 1000;
+                svg.style.width = width > 1000 ? `${Math.round(width * scale)}px` : "100%";
                 box.replaceChildren(svg);
+                if (width > 1000 && selected >= 0) {
+                    const target = boxes[selected];
+                    if (target) box.scrollLeft = Math.max(0, (target.x + target.width / 2) * scale - box.clientWidth / 2);
+                }
             }
 
             // ---- Load / save ------------------------------------------------------------------

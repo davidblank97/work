@@ -86,8 +86,13 @@
         .cs-panel-head h2 { margin: 0; font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); }
         .cs-muted { color: var(--text-muted); }
 
-        .cs-flow { overflow-x: auto; }
-        .cs-flow svg { display: block; width: 100%; min-width: 600px; }
+        .cs-flow { overflow-x: auto; padding-bottom: 6px; scrollbar-color: #6b5d52 #1d1a17; scrollbar-width: thin; }
+        /* always visible horizontal scrollbar for long chainsets */
+        .cs-flow::-webkit-scrollbar { height: 10px; }
+        .cs-flow::-webkit-scrollbar-track { background: #1d1a17; border-radius: 5px; }
+        .cs-flow::-webkit-scrollbar-thumb { background: #6b5d52; border-radius: 5px; }
+        .cs-flow::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+        .cs-flow svg { display: block; width: 100%; min-width: 600px; max-width: none; }
         .cs-tile { cursor: pointer; }
         .cs-tile rect { stroke-width: 1.5; }
         .cs-tile.is-forward rect { fill: var(--accent-soft); stroke: var(--accent); }
