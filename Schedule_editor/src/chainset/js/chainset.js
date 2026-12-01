@@ -1,6 +1,6 @@
         // Chainset Editor: chains the schedules loaded in the Schedule Editor into a Liburdi chainset
         // (CHAINSET.XDR 1.5.0.0). The schedules come from window.ChainsetApi of the editor iframe (same origin),
-        // see src/editor/js/14-chainset-api.js. Direction per segment (reverse_travel = 1 = return travel); the
+        // see src/editor/js/14-suite-api.js. Direction per segment (reverse_travel = 1 = return travel); the
         // Chainset Editor only shows it and never changes a schedule.
         (() => {
             const AUTHOR_KEY = "chainsetEditorAuthor";

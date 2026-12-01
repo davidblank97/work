@@ -1,0 +1,62 @@
+    <template id="app-crosssection">
+<meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weld Cross-Section</title>
+    <style>
+<!-- @include crosssection/style.css -->
+    </style>
+</head>
+<body>
+    <header class="xs-header">
+        <strong class="xs-title">Weld Cross-Section</strong>
+        <label class="xs-inline">Bevel
+            <select id="xsBevel" class="xs-input"></select>
+        </label>
+        <div class="xs-header-actions">
+            <button type="button" id="xsImportBtn" class="btn-secondary">Import DXF…</button>
+            <button type="button" id="xsDeleteBevelBtn" class="btn-secondary">Delete bevel</button>
+            <button type="button" id="xsDownloadBtn" class="btn-primary">Download SVG</button>
+        </div>
+        <input type="file" id="xsDxfInput" accept=".dxf" hidden>
+    </header>
+
+    <main class="xs-main">
+        <section class="xs-panel xs-drawing-panel">
+            <div id="xsDrawing" class="xs-drawing"></div>
+            <div id="xsLegend" class="xs-legend"></div>
+            <div id="xsNotes" class="xs-notes"></div>
+        </section>
+
+        <div class="xs-side">
+            <section class="xs-panel">
+                <h2>Settings</h2>
+                <div class="xs-form">
+                    <label>Wall thickness (mm) <input type="number" id="xsThickness" class="xs-input xs-number" min="1" step="0.5"></label>
+                    <label>Wire diameter (mm) <input type="number" id="xsWire" class="xs-input xs-number" min="0.1" step="0.1"></label>
+                    <label>Root height (mm) <input type="number" id="xsRootHeight" class="xs-input xs-number" min="0" step="0.5"></label>
+                    <label>Root reinforcement (mm) <input type="number" id="xsRootReinf" class="xs-input xs-number" min="0" step="0.1"></label>
+                    <label>Cap width (mm) <input type="number" id="xsCapWidth" class="xs-input xs-number" min="1" step="1"></label>
+                    <label>Cap bead width (mm) <input type="number" id="xsCapBead" class="xs-input xs-number" min="1" step="0.5"></label>
+                    <label>Cap bead offset (mm) <input type="number" id="xsCapOffset" class="xs-input xs-number" min="0.5" step="0.5"></label>
+                </div>
+                <div id="xsParametric" class="xs-form xs-parametric">
+                    <label>Root gap (mm) <input type="number" id="xsGap" class="xs-input xs-number" min="0" step="0.5"></label>
+                    <label>Lower angle per side (°) <input type="number" id="xsAngle1" class="xs-input xs-number" min="0" max="80" step="0.5"></label>
+                    <label>Lower height (mm) <input type="number" id="xsHeight1" class="xs-input xs-number" min="0" step="0.5"></label>
+                    <label>Upper angle per side (°) <input type="number" id="xsAngle2" class="xs-input xs-number" min="0" max="80" step="0.5"></label>
+                </div>
+            </section>
+
+            <section class="xs-panel">
+                <h2>Schedules and pass types</h2>
+                <div id="xsSchedules" class="xs-list"></div>
+            </section>
+        </div>
+    </main>
+    <footer id="xsStatus" class="xs-status" role="status" aria-live="polite"></footer>
+
+    <script>
+<!-- @include crosssection/js/crosssection.js -->
+    </script>
+</body>
+    </template>

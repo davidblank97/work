@@ -85,7 +85,8 @@ async function waitForAppFrame(page, route) {
     const probe = {
         wdr: "typeof wdrSelectedFiles !== 'undefined'",
         pendant: "Boolean(document.getElementById('generate-xml-button')) && document.querySelectorAll('#tabs-container button').length > 0",
-        chainset: "typeof ChainsetEditor !== 'undefined'"
+        chainset: "typeof ChainsetEditor !== 'undefined'",
+        crosssection: "typeof CrossSection !== 'undefined'"
     }[route] || "typeof loadedFiles !== 'undefined'";
     for (let attempt = 0; attempt < 100; attempt++) {
         for (const frame of page.frames()) {

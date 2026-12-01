@@ -153,7 +153,7 @@
 
         .app-cards {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
             gap: 16px;
         }
 
@@ -352,6 +352,19 @@
                     <p>Chain the schedules loaded in the Schedule Editor into a chainset; forward and return travel shown in colour.</p>
                     <span class="app-open">Open Chainset Editor →</span>
                 </a>
+                <a class="app-card" href="#crosssection" data-app="crosssection">
+                    <span class="app-running" data-running="crosssection" hidden>Open</span>
+                    <span class="app-icon" aria-hidden="true">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M2 5h6.5l2 13h3l2-13H22" />
+                            <path d="M11 15.5h2M10.5 12.5h3M10 9.5h4" />
+                            <path d="M2 19.5h20" />
+                        </svg>
+                    </span>
+                    <h2>Weld Cross-Section</h2>
+                    <p>Show the bevel and the pass layout: root, hot passes, fill, compensation and cap from the loaded schedules.</p>
+                    <span class="app-open">Open Weld Cross-Section →</span>
+                </a>
             </nav>
         </div>
     </main>
@@ -363,6 +376,7 @@
         <button type="button" class="suite-btn" data-route="wdr">WDR Converter</button>
         <button type="button" class="suite-btn" data-route="pendant">Pendant Layout</button>
         <button type="button" class="suite-btn" data-route="chainset">Chainset Editor</button>
+        <button type="button" class="suite-btn" data-route="crosssection">Weld Cross-Section</button>
         <span class="suite-version">Liburdi Schedule Suite 3.3</span>
     </header>
     <div id="app-host" hidden></div>
@@ -387,6 +401,11 @@
          APP: Chainset Editor (reiht die im Schedule Editor geladenen Schedules zu einem Chainset)
          ============================================================ -->
 <!-- @include chainset/index.html -->
+
+    <!-- ============================================================
+         APP: Weld Cross-Section (Fuge und Lagenaufbau aus den Schedules)
+         ============================================================ -->
+<!-- @include crosssection/index.html -->
 
     <script>
 <!-- @include suite/router.js -->

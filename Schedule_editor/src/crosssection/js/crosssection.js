@@ -1,0 +1,555 @@
+        // Weld Cross-Section: draws the bevel and the pass layout (hand root, hot pass 1/2, fill, compensation, cap).
+        // Pass areas come from the schedules loaded in the Schedule Editor (window.ChainsetApi, editor/js/14-suite-api.js):
+        // deposited area per pass = wire feed / travel speed × wire cross-section (the weld length cancels out).
+        // Coordinates in mm: x across the groove (0 = centre), y from the root (0 = inside of the pipe) up to the wall
+        // thickness T. Nothing in the schedules is changed.
+        (() => {
+            const SETTINGS_KEY = "crossSectionSettings";
+            const BEVELS_KEY = "crossSectionBevels";
+            const TYPES_KEY = "crossSectionPassTypes";
+            const ORDER_KEY = "crossSectionOrder";
+            const $ = id => document.getElementById(id);
+
+            const PASS_TYPES = [
+                { key: "root", label: "Root (manual)", color: "#9b8fb5" },
+                { key: "hotpass1", label: "Hot pass 1", color: "#4fb3a9" },
+                { key: "hotpass2", label: "Hot pass 2", color: "#5b8fd9" },
+                { key: "fill", label: "Fill", color: "#f28a3d" },
+                { key: "compensation", label: "Compensation", color: "#e3c84a" },
+                { key: "cap", label: "Cap", color: "#c4533a" }
+            ];
+            const TYPE = Object.fromEntries(PASS_TYPES.map(type => [type.key, type]));
+
+            // Original bevel (data/weld_crosssection/fuge orginal-Sketch.dxf): root gap 5 mm, 30° per side up to 10 mm,
+            // then about 1° per side up to 41 mm.
+            const BUILTIN_BEVELS = [{
+                id: "builtin-original",
+                name: "Original (DXF)",
+                left: [[-2.5, 0], [-8.273502692, 10], [-8.814609295, 41]],
+                right: [[2.5, 0], [8.273502692, 10], [8.814609705, 41]],
+                thickness: 41
+            }];
+            const DEFAULTS = {
+                bevel: "builtin-original", thickness: 41, wireDiameter: 0.8, rootHeight: 4, rootReinforcement: 1,
+                capWidth: null, capBeadWidth: 10, capOffset: 5,
+                gap: 5, angle1: 30, height1: 10, angle2: 1
+            };
+
+            const readJson = (key, fallback) => {
+                try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch (error) { return fallback; }
+            };
+            const writeJson = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch (error) { /* ignore */ } };
+            const settings = { ...DEFAULTS, ...readJson(SETTINGS_KEY, {}) };
+            const status = text => { $("xsStatus").textContent = text; };
+            const round = (value, places = 1) => Number.isFinite(value) ? Number(value.toFixed(places)).toString() : "–";
+
+            // ---- Bevels and geometry ------------------------------------------------------------
+            const storedBevels = () => readJson(BEVELS_KEY, []).filter(bevel => Array.isArray(bevel.left) && Array.isArray(bevel.right));
+            function parametricBevel() {
+                const rad = degrees => degrees * Math.PI / 180;
+                const g = Math.max(0, settings.gap) / 2;
+                const h1 = Math.max(0, settings.height1);
+                const x1 = g + h1 * Math.tan(rad(settings.angle1));
+                const x2 = x1 + 100 * Math.tan(rad(settings.angle2));
+                return { id: "parametric", name: "Parametric", right: [[g, 0], [x1, h1], [x2, h1 + 100]], left: [[-g, 0], [-x1, h1], [-x2, h1 + 100]] };
+            }
+            const allBevels = () => [...BUILTIN_BEVELS, ...storedBevels(), parametricBevel()];
+            const currentBevel = () => allBevels().find(bevel => bevel.id === settings.bevel) || BUILTIN_BEVELS[0];
+
+            // Wall x at height y: linear between the points, beyond the ends extended with the end segment.
+            function wallX(points, y) {
+                const pts = [...points].sort((a, b) => a[1] - b[1]);
+                if (pts.length === 1) return pts[0][0];
+                let index = pts.findIndex((point, i) => i > 0 && y <= point[1]);
+                if (index < 0) index = pts.length - 1;
+                if (index === 0) index = 1;
+                const [x0, y0] = pts[index - 1];
+                const [x1, y1] = pts[index];
+                return y1 === y0 ? x1 : x0 + (x1 - x0) * (y - y0) / (y1 - y0);
+            }
+
+            function geometry(bevel = currentBevel()) {
+                const left = y => wallX(bevel.left, y);
+                const right = y => wallX(bevel.right, y);
+                const widthAt = y => Math.max(0, right(y) - left(y));
+                const breaks = [...new Set([...bevel.left, ...bevel.right].map(point => point[1]))];
+                // Exact for piecewise linear walls: trapezoids between all break points.
+                const areaBetween = (y0, y1) => {
+                    if (y1 <= y0) return 0;
+                    const ys = [y0, ...breaks.filter(y => y > y0 && y < y1), y1].sort((a, b) => a - b);
+                    let area = 0;
+                    for (let i = 1; i < ys.length; i++) area += (widthAt(ys[i - 1]) + widthAt(ys[i])) / 2 * (ys[i] - ys[i - 1]);
+                    return area;
+                };
+                // Height at which the groove area above y0 equals the pass area (bisection).
+                const layerTop = (y0, area) => {
+                    let low = y0;
+                    let high = y0 + 1;
+                    while (areaBetween(y0, high) < area && high < y0 + 1000) high = y0 + (high - y0) * 2;
+                    for (let i = 0; i < 60; i++) {
+                        const mid = (low + high) / 2;
+                        if (areaBetween(y0, mid) < area) low = mid; else high = mid;
+                    }
+                    return (low + high) / 2;
+                };
+                return { bevel, left, right, widthAt, areaBetween, layerTop };
+            }
+
+            // ---- Schedules ----------------------------------------------------------------------
+            function editorApi() {
+                let win = null;
+                try { win = window.parent.SuiteApps?.window("editor") || null; } catch (error) { win = null; }
+                if (win && !win.__crossSectionListener) {
+                    win.__crossSectionListener = true;
+                    win.addEventListener("schedules-changed", () => render());
+                }
+                try { return win?.ChainsetApi || null; } catch (error) { return null; }
+            }
+            const wireArea = () => Math.PI * (settings.wireDiameter ** 2) / 4;
+            function schedules() {
+                const types = readJson(TYPES_KEY, {});
+                const order = readJson(ORDER_KEY, []);
+                const list = (editorApi()?.list() || []).map(item => ({
+                    ...item,
+                    type: types[item.name] || item.passType,
+                    area: Number.isFinite(item.wireToTravel) ? item.wireToTravel * wireArea() : null
+                }));
+                const rank = item => { const index = order.indexOf(item.name); return index < 0 ? Infinity : index; };
+                return list.map((item, index) => ({ item, index }))
+                    .sort((a, b) => rank(a.item) - rank(b.item) || a.index - b.index)
+                    .map(entry => entry.item);
+            }
+
+            // ---- Pass layout --------------------------------------------------------------------
+            // Passes from the root upwards. Each layer spans the full groove width (narrow gap).
+            function layout(list = schedules(), geo = geometry()) {
+                const T = Math.max(1, Number(settings.thickness) || DEFAULTS.thickness);
+                const passes = [];
+                const notes = [];
+                const usable = type => list.filter(item => item.type === type && Number.isFinite(item.area) && item.area > 0);
+                let y = 0;
+                // 1. Hand-welded root: fixed height
+                const rootTop = Math.min(T, Math.max(0, Number(settings.rootHeight) || 0));
+                if (rootTop > 0) {
+                    passes.push({ type: "root", schedule: "manual", y0: 0, y1: rootTop, area: geo.areaBetween(0, rootTop) });
+                    y = rootTop;
+                }
+                // 2. Hot pass 1 and 2: one layer each
+                for (const type of ["hotpass1", "hotpass2"]) {
+                    const schedule = usable(type)[0];
+                    if (!schedule) { notes.push(`No ${TYPE[type].label.toLowerCase()} schedule assigned.`); continue; }
+                    if (y >= T) break;
+                    const top = Math.min(T, geo.layerTop(y, schedule.area));
+                    passes.push({ type, schedule: schedule.name, y0: y, y1: top, area: geo.areaBetween(y, top), planned: schedule.area });
+                    y = top;
+                }
+                // 3. Fill (fill schedules in turn) until the rest fits the compensation
+                const fills = usable("fill");
+                const comp = usable("compensation")[0];
+                const reserve = comp ? comp.area : 0;
+                if (!fills.length) notes.push("No fill schedule assigned.");
+                let count = 0;
+                while (fills.length && y < T - 1e-6 && count < 500) {
+                    const remaining = geo.areaBetween(y, T);
+                    const schedule = fills[count % fills.length];
+                    // stop when the compensation would get less than half of its pass
+                    if (comp && remaining - schedule.area < reserve / 2) break;
+                    const top = Math.min(T, geo.layerTop(y, schedule.area));
+                    passes.push({ type: "fill", schedule: schedule.name, y0: y, y1: top, area: geo.areaBetween(y, top), planned: schedule.area });
+                    y = top;
+                    count++;
+                }
+                // 4. Compensation: fills up to T; the passes share the rest equally
+                if (y < T - 1e-6) {
+                    if (comp) {
+                        const remaining = geo.areaBetween(y, T);
+                        const number = Math.max(1, Math.round(remaining / comp.area));
+                        const deviation = remaining / number / comp.area - 1;
+                        if (Math.abs(deviation) > 0.05) {
+                            notes.push(`Compensation: ${number} pass(es) of ${round(remaining / number)} mm² each, schedule gives ${round(comp.area)} mm² (${deviation > 0 ? "+" : ""}${round(deviation * 100, 0)} %).`);
+                        }
+                        for (let i = 0; i < number; i++) {
+                            const top = i === number - 1 ? T : Math.min(T, geo.layerTop(y, remaining / number));
+                            passes.push({ type: "compensation", schedule: comp.name, y0: y, y1: top, area: geo.areaBetween(y, top), planned: comp.area });
+                            y = top;
+                        }
+                    } else {
+                        notes.push(`No compensation schedule assigned: ${round(geo.areaBetween(y, T))} mm² up to the wall thickness remain open.`);
+                    }
+                }
+                // 5. Cap above T: overlapping beads, parabolic segments
+                const cap = usable("cap")[0];
+                const topWidth = geo.widthAt(T);
+                const beadWidth = Math.max(1, Number(settings.capBeadWidth) || DEFAULTS.capBeadWidth);
+                const offset = Math.max(0.5, Number(settings.capOffset) || DEFAULTS.capOffset);
+                const capWidth = Math.max(beadWidth, Number(settings.capWidth) || Math.ceil(topWidth + 10));
+                const beads = [];
+                if (cap) {
+                    const number = Math.ceil((capWidth - beadWidth) / offset - 1e-9) + 1;
+                    const height = 1.5 * cap.area / beadWidth;
+                    const span = (number - 1) * offset;
+                    for (let i = 0; i < number; i++) {
+                        beads.push({ type: "cap", schedule: cap.name, x: -span / 2 + i * offset, width: beadWidth, height, area: cap.area, planned: cap.area });
+                    }
+                } else {
+                    notes.push("No cap schedule assigned.");
+                }
+                const grooveArea = geo.areaBetween(0, T);
+                const filled = passes.reduce((sum, pass) => sum + pass.area, 0);
+                return { T, passes, beads, notes, topWidth, capWidth: beads.length ? (beads.length - 1) * offset + beadWidth : capWidth, grooveArea, filled, geo };
+            }
+
+            // ---- Drawing ------------------------------------------------------------------------
+            const ns = "http://www.w3.org/2000/svg";
+            function make(tag, attributes, parent, text) {
+                const element = document.createElementNS(ns, tag);
+                Object.entries(attributes).forEach(([key, value]) => element.setAttribute(key, value));
+                if (text !== undefined) element.textContent = text;
+                if (parent) parent.appendChild(element);
+                return element;
+            }
+            const fmt = value => Number(value.toFixed(3));
+
+            function drawing(result) {
+                const { T, passes, beads, geo } = result;
+                const capHeight = beads.length ? Math.max(...beads.map(bead => bead.height)) : 0;
+                const reinf = Math.max(0, Number(settings.rootReinforcement) || 0);
+                const half = Math.max(result.capWidth / 2 + 10, result.topWidth / 2 + 14, 25);
+                const top = -(T + capHeight + 9);
+                const bottom = reinf + 9;
+                const svg = make("svg", { xmlns: ns, viewBox: `${fmt(-half)} ${fmt(top)} ${fmt(2 * half)} ${fmt(bottom - top)}`, role: "img", "aria-label": "Weld cross-section" });
+                const defs = make("defs", {}, svg);
+                const hatch = make("pattern", { id: "xsHatch", width: 2.4, height: 2.4, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, defs);
+                make("rect", { width: 2.4, height: 2.4, fill: "#2b2521" }, hatch);
+                make("line", { x1: 0, y1: 0, x2: 0, y2: 2.4, stroke: "#5d5149", "stroke-width": 0.5 }, hatch);
+                const Y = y => -y; // mm up -> svg down
+                const stroke = { "vector-effect": "non-scaling-stroke" };
+
+                // Base material, left and right plate
+                const wallPoints = side => [...currentBevel()[side]].sort((a, b) => a[1] - b[1]).filter(point => point[1] > 0 && point[1] < T);
+                const leftPath = [[-half, 0], [geo.left(0), 0], ...wallPoints("left"), [geo.left(T), T], [-half, T]];
+                const rightPath = [[half, 0], [geo.right(0), 0], ...wallPoints("right"), [geo.right(T), T], [half, T]];
+                [leftPath, rightPath].forEach(points => make("polygon", { points: points.map(([x, y]) => `${fmt(x)},${fmt(Y(y))}`).join(" "),
+                    fill: "url(#xsHatch)", stroke: "#8a7a6e", "stroke-width": 1, ...stroke }, svg));
+
+                // Passes: walls between y0 and y1, bottom/top as slight arcs (visual only)
+                const sag = (y0, y1, y) => (y >= T - 1e-6 || y <= 1e-6 ? 0 : Math.min(0.35 * (y1 - y0), 1.2));
+                const passGroup = make("g", {}, svg);
+                passes.forEach((pass, index) => {
+                    const previous = passes[index - 1];
+                    const bottomSag = previous ? sag(previous.y0, previous.y1, pass.y0) : 0;
+                    const topSag = sag(pass.y0, pass.y1, pass.y1);
+                    const lw = wallPoints("left").filter(point => point[1] > pass.y0 && point[1] < pass.y1);
+                    const rw = wallPoints("right").filter(point => point[1] > pass.y0 && point[1] < pass.y1);
+                    const xl0 = geo.left(pass.y0); const xr0 = geo.right(pass.y0);
+                    const xl1 = geo.left(pass.y1); const xr1 = geo.right(pass.y1);
+                    const d = [
+                        `M${fmt(xl0)} ${fmt(Y(pass.y0))}`,
+                        `Q${fmt((xl0 + xr0) / 2)} ${fmt(Y(pass.y0 + 2 * bottomSag))} ${fmt(xr0)} ${fmt(Y(pass.y0))}`,
+                        ...rw.map(([x, y]) => `L${fmt(x)} ${fmt(Y(y))}`),
+                        `L${fmt(xr1)} ${fmt(Y(pass.y1))}`,
+                        `Q${fmt((xl1 + xr1) / 2)} ${fmt(Y(pass.y1 + 2 * topSag))} ${fmt(xl1)} ${fmt(Y(pass.y1))}`,
+                        ...[...lw].reverse().map(([x, y]) => `L${fmt(x)} ${fmt(Y(y))}`),
+                        "Z"
+                    ].join(" ");
+                    // neighbouring fill layers in two shades, so thin layers stay visible
+                    const fillColor = pass.type === "fill" && passes.filter(item => item.type === "fill").indexOf(pass) % 2 ? "#d9752c" : TYPE[pass.type].color;
+                    const shape = make("path", { d, fill: fillColor, stroke: "#1d1a17", "stroke-width": 1, class: `xs-pass is-${pass.type}`, ...stroke }, passGroup);
+                    make("title", {}, shape, `${TYPE[pass.type].label} ${passNumber(passes, index)} · ${pass.schedule}\n${round(pass.area)} mm² · ${round(pass.y0)}–${round(pass.y1)} mm`);
+                });
+                // Root reinforcement below the inside of the pipe
+                if (reinf > 0 && passes[0]?.type === "root") {
+                    const xl = geo.left(0) - 1; const xr = geo.right(0) + 1;
+                    make("path", { d: `M${fmt(xl)} 0 Q${fmt((xl + xr) / 2)} ${fmt(2 * reinf)} ${fmt(xr)} 0 Z`, fill: TYPE.root.color, stroke: "#1d1a17", "stroke-width": 1, class: "xs-pass is-root", ...stroke }, passGroup);
+                }
+                // Cap beads above T (drawn from the outside in, the middle bead on top)
+                const order = beads.map((bead, index) => index).sort((a, b) => Math.abs(beads[b].x) - Math.abs(beads[a].x));
+                order.forEach(index => {
+                    const bead = beads[index];
+                    const x0 = bead.x - bead.width / 2;
+                    const x1 = bead.x + bead.width / 2;
+                    const shape = make("path", { d: `M${fmt(x0)} ${fmt(Y(T))} Q${fmt(bead.x)} ${fmt(Y(T + 2 * bead.height))} ${fmt(x1)} ${fmt(Y(T))} Z`,
+                        fill: TYPE.cap.color, stroke: "#1d1a17", "stroke-width": 1, class: "xs-pass is-cap", ...stroke }, passGroup);
+                    make("title", {}, shape, `${TYPE.cap.label} ${index + 1}/${beads.length} · ${bead.schedule}\n${round(bead.area)} mm² · ${round(bead.width)} × ${round(bead.height)} mm`);
+                });
+                // Groove outline (inside of the pipe and walls)
+                make("line", { x1: fmt(-half), y1: 0, x2: fmt(half), y2: 0, stroke: "#8a7a6e", "stroke-width": 1, ...stroke }, svg);
+
+                // Dimensions
+                const dim = make("g", { fill: "#a79a90", stroke: "#a79a90", "font-size": 1.8, "font-family": "Arial, sans-serif" }, svg);
+                const dx = -half + 4;
+                make("line", { x1: dx, y1: 0, x2: dx, y2: fmt(Y(T)), "stroke-width": 1, ...stroke }, dim);
+                make("text", { x: dx + 1, y: fmt(Y(T / 2)), stroke: "none" }, dim, `T = ${round(T)} mm`);
+                make("text", { x: 0, y: fmt(reinf + 4), "text-anchor": "middle", stroke: "none" }, dim, `root gap ${round(geo.widthAt(0))} mm`);
+                if (beads.length) {
+                    const capY = Y(T + capHeight + 3);
+                    make("line", { x1: fmt(-result.capWidth / 2), y1: fmt(capY), x2: fmt(result.capWidth / 2), y2: fmt(capY), "stroke-width": 1, ...stroke }, dim);
+                    make("text", { x: 0, y: fmt(capY - 1.2), "text-anchor": "middle", stroke: "none" }, dim, `cap ${round(result.capWidth)} mm`);
+                }
+                return svg;
+            }
+
+            function passNumber(passes, index) {
+                const type = passes[index].type;
+                const same = passes.filter(pass => pass.type === type);
+                return same.length > 1 ? `${same.indexOf(passes[index]) + 1}/${same.length}` : "";
+            }
+
+            function legend(result) {
+                const rows = PASS_TYPES.map(type => {
+                    const items = type.key === "cap" ? result.beads : result.passes.filter(pass => pass.type === type.key);
+                    if (!items.length) return null;
+                    const names = [...new Set(items.map(item => item.schedule))].join(", ");
+                    const total = items.reduce((sum, item) => sum + item.area, 0);
+                    const height = type.key === "cap" ? Math.max(...items.map(item => item.height)) : items.reduce((sum, item) => sum + item.y1 - item.y0, 0);
+                    return `<tr><td><span class="xs-swatch" style="background:${type.color}"></span>${type.label}</td><td>${escapeHtml(names)}</td>`
+                        + `<td class="num">${items.length}</td><td class="num">${perPass(items)}</td><td class="num">${round(total)}</td><td class="num">${round(height)}</td></tr>`;
+                }).filter(Boolean).join("");
+                return `<table><thead><tr><th>Pass</th><th>Schedule</th><th class="num">Count</th><th class="num">mm² / pass</th><th class="num">mm² total</th><th class="num">Height (mm)</th></tr></thead>`
+                    + `<tbody>${rows}</tbody><tfoot><tr><td colspan="6">Groove ${round(result.grooveArea)} mm² · top width ${round(result.topWidth)} mm · wire Ø ${round(settings.wireDiameter, 2)} mm</td></tr></tfoot></table>`;
+            }
+            // Area per pass as planned by the schedule(s); a range if several schedules differ
+            function perPass(items) {
+                const values = [...new Set(items.map(item => round(item.planned ?? item.area)))].map(Number).sort((a, b) => a - b);
+                return values.length > 1 ? `${values[0]}–${values[values.length - 1]}` : String(values[0]);
+            }
+            const escapeHtml = text => String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+            // ---- Panels -------------------------------------------------------------------------
+            function renderSchedules(list) {
+                const box = $("xsSchedules");
+                box.replaceChildren();
+                if (!list.length) {
+                    const empty = document.createElement("div");
+                    empty.className = "xs-empty";
+                    empty.textContent = "No schedules loaded – open the Schedule Editor and load schedules.";
+                    empty.appendChild(document.createElement("br"));
+                    const open = document.createElement("button");
+                    open.type = "button";
+                    open.className = "btn-secondary";
+                    open.textContent = "Open Schedule Editor";
+                    open.onclick = () => window.parent.SuiteApps?.open("editor");
+                    empty.appendChild(open);
+                    box.appendChild(empty);
+                    return;
+                }
+                list.forEach((item, index) => {
+                    const row = document.createElement("div");
+                    row.className = "xs-row";
+                    const swatch = document.createElement("span");
+                    swatch.className = "xs-swatch";
+                    swatch.style.background = TYPE[item.type]?.color || "transparent";
+                    swatch.style.border = TYPE[item.type] ? "none" : "1px solid #6b5d52";
+                    const name = document.createElement("span");
+                    name.className = "xs-row-name";
+                    name.textContent = item.label;
+                    name.title = item.name;
+                    const area = document.createElement("span");
+                    area.className = "xs-row-area";
+                    area.textContent = Number.isFinite(item.area) ? `${round(item.area)} mm²` : "–";
+                    area.title = Number.isFinite(item.area) ? `wire ${round(item.wireFeedAvg)} / travel ${round(item.travelAvg, 2)} in/min × π·${settings.wireDiameter}²/4` : "No wire feed / travel speed";
+                    const select = document.createElement("select");
+                    select.className = "xs-input";
+                    select.setAttribute("aria-label", `Pass type of ${item.name}`);
+                    [...PASS_TYPES.filter(type => type.key !== "root"), { key: "other", label: "Not used" }].forEach(type =>
+                        select.appendChild(new Option(type.label, type.key, false, type.key === item.type)));
+                    select.onchange = () => {
+                        const types = readJson(TYPES_KEY, {});
+                        types[item.name] = select.value;
+                        writeJson(TYPES_KEY, types);
+                        render();
+                    };
+                    const move = (text, title, delta) => {
+                        const button = document.createElement("button");
+                        button.type = "button";
+                        button.className = "xs-icon-btn";
+                        button.textContent = text;
+                        button.title = title;
+                        button.disabled = index + delta < 0 || index + delta >= list.length;
+                        button.onclick = () => {
+                            const names = list.map(entry => entry.name);
+                            [names[index], names[index + delta]] = [names[index + delta], names[index]];
+                            writeJson(ORDER_KEY, names);
+                            render();
+                        };
+                        return button;
+                    };
+                    row.append(swatch, name, area, select, move("↑", "Move up (order of the fill passes)", -1), move("↓", "Move down (order of the fill passes)", 1));
+                    box.appendChild(row);
+                });
+            }
+
+            function renderSettings() {
+                const bevels = allBevels();
+                const select = $("xsBevel");
+                select.replaceChildren(...bevels.map(bevel => new Option(bevel.name, bevel.id, false, bevel.id === currentBevel().id)));
+                $("xsDeleteBevelBtn").disabled = !storedBevels().some(bevel => bevel.id === settings.bevel);
+                $("xsParametric").hidden = settings.bevel !== "parametric";
+                const fields = { xsThickness: "thickness", xsWire: "wireDiameter", xsRootHeight: "rootHeight", xsRootReinf: "rootReinforcement",
+                    xsCapBead: "capBeadWidth", xsCapOffset: "capOffset", xsGap: "gap", xsAngle1: "angle1", xsHeight1: "height1", xsAngle2: "angle2" };
+                Object.entries(fields).forEach(([id, key]) => { if (document.activeElement !== $(id)) $(id).value = settings[key]; });
+                if (document.activeElement !== $("xsCapWidth")) $("xsCapWidth").value = settings.capWidth ?? "";
+                $("xsCapWidth").placeholder = `auto (${Math.ceil(geometry().widthAt(Math.max(1, settings.thickness)) + 10)})`;
+            }
+
+            let lastResult = null;
+            function render() {
+                const list = schedules();
+                renderSettings();
+                renderSchedules(list);
+                const result = layout(list);
+                lastResult = result;
+                $("xsDrawing").replaceChildren(drawing(result));
+                $("xsLegend").innerHTML = legend(result);
+                $("xsNotes").replaceChildren(...result.notes.map(note => { const line = document.createElement("div"); line.textContent = note; return line; }));
+            }
+
+            // ---- DXF import ---------------------------------------------------------------------
+            // LINE and LWPOLYLINE entities; the groove walls are the non-horizontal edges closest to the centre line on
+            // each side (outer plate edges are ignored), chained from the lowest to the highest point.
+            function parseDxf(text, name = "DXF") {
+                const lines = text.split(/\r?\n/).map(line => line.trim());
+                const pairs = [];
+                for (let i = 0; i + 1 < lines.length; i += 2) pairs.push([lines[i], lines[i + 1]]);
+                const segments = [];
+                let inEntities = false;
+                let entity = null;
+                const flush = () => {
+                    if (!entity) return;
+                    if (entity.type === "LINE" && entity.x.length && entity.x2 !== undefined) {
+                        segments.push([[entity.x[0], entity.y[0]], [entity.x2, entity.y2]]);
+                    } else if (entity.type === "LWPOLYLINE" && entity.x.length > 1) {
+                        const points = entity.x.map((x, i) => [x, entity.y[i]]);
+                        for (let i = 1; i < points.length; i++) segments.push([points[i - 1], points[i]]);
+                        if (entity.closed) segments.push([points[points.length - 1], points[0]]);
+                    }
+                    entity = null;
+                };
+                for (const [code, value] of pairs) {
+                    if (code === "2" && value === "ENTITIES") { inEntities = true; continue; }
+                    if (!inEntities) continue;
+                    if (code === "0") {
+                        flush();
+                        if (value === "ENDSEC") break;
+                        entity = { type: value, x: [], y: [], closed: false };
+                        continue;
+                    }
+                    if (!entity) continue;
+                    const number = Number(value);
+                    if (code === "10") entity.x.push(number);
+                    else if (code === "20") entity.y.push(number);
+                    else if (code === "11") entity.x2 = number;
+                    else if (code === "21") entity.y2 = number;
+                    else if (code === "70") entity.closed = (Number(value) & 1) === 1;
+                }
+                flush();
+                if (!segments.length) throw new Error("No LINE or LWPOLYLINE entities found.");
+                const allX = segments.flat().map(point => point[0]);
+                const minX = Math.min(...allX);
+                const maxX = Math.max(...allX);
+                const near = (a, b) => Math.abs(a - b) < 1e-6;
+                const inner = segments.filter(([a, b]) => !near(a[1], b[1])
+                    && !(near(a[0], minX) && near(b[0], minX)) && !(near(a[0], maxX) && near(b[0], maxX)));
+                if (inner.length < 2) throw new Error("No groove walls found (non-horizontal inner edges).");
+                const innerX = inner.flat().map(point => point[0]);
+                const centre = (Math.min(...innerX) + Math.max(...innerX)) / 2;
+                const chain = side => {
+                    const points = [];
+                    inner.filter(([a, b]) => (side === "left" ? (a[0] + b[0]) / 2 < centre : (a[0] + b[0]) / 2 > centre))
+                        .map(([a, b]) => (a[1] <= b[1] ? [a, b] : [b, a]))
+                        .sort((s1, s2) => s1[0][1] - s2[0][1])
+                        .forEach(([a, b]) => {
+                            if (!points.length || !near(points[points.length - 1][1], a[1])) points.push(a);
+                            points.push(b);
+                        });
+                    return points;
+                };
+                const left = chain("left");
+                const right = chain("right");
+                if (!left.length || !right.length) throw new Error("The groove needs a wall on both sides.");
+                const minY = Math.min(left[0][1], right[0][1]);
+                const shift = points => points.map(([x, y]) => [Number((x - centre).toFixed(6)), Number((y - minY).toFixed(6))]);
+                const shiftedLeft = shift(left);
+                const shiftedRight = shift(right);
+                const thickness = Math.max(shiftedLeft[shiftedLeft.length - 1][1], shiftedRight[shiftedRight.length - 1][1]);
+                return { id: `dxf-${Date.now().toString(36)}`, name: String(name).replace(/\.dxf$/i, ""), left: shiftedLeft, right: shiftedRight, thickness };
+            }
+
+            // ---- SVG download -------------------------------------------------------------------
+            function downloadSvg() {
+                if (!lastResult) return;
+                const svg = drawing(lastResult);
+                svg.setAttribute("width", "1200");
+                const body = new XMLSerializer().serializeToString(svg);
+                const blob = new Blob([`<?xml version="1.0" encoding="UTF-8"?>\n${body}`], { type: "image/svg+xml" });
+                const link = document.createElement("a");
+                link.href = URL.createObjectURL(blob);
+                link.download = `weld-cross-section_${currentBevel().name.replace(/[^\w.-]+/g, "_")}_T${round(lastResult.T)}.svg`;
+                link.click();
+                setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+                status(`SVG saved: ${link.download}`);
+            }
+
+            // ---- Wiring -------------------------------------------------------------------------
+            const saveSettings = () => writeJson(SETTINGS_KEY, settings);
+            const numberField = (id, key, { allowEmpty = false } = {}) => {
+                $(id).onchange = () => {
+                    const text = $(id).value.trim().replace(",", ".");
+                    const value = Number(text);
+                    if (allowEmpty && text === "") settings[key] = null;
+                    else if (text === "" || !Number.isFinite(value) || value < 0) { status("Please enter a number ≥ 0."); renderSettings(); return; }
+                    else settings[key] = value;
+                    saveSettings();
+                    render();
+                };
+            };
+            numberField("xsThickness", "thickness");
+            numberField("xsWire", "wireDiameter");
+            numberField("xsRootHeight", "rootHeight");
+            numberField("xsRootReinf", "rootReinforcement");
+            numberField("xsCapWidth", "capWidth", { allowEmpty: true });
+            numberField("xsCapBead", "capBeadWidth");
+            numberField("xsCapOffset", "capOffset");
+            numberField("xsGap", "gap");
+            numberField("xsAngle1", "angle1");
+            numberField("xsHeight1", "height1");
+            numberField("xsAngle2", "angle2");
+            $("xsBevel").onchange = () => {
+                settings.bevel = $("xsBevel").value;
+                const bevel = currentBevel();
+                if (bevel.thickness) settings.thickness = bevel.thickness;
+                saveSettings();
+                render();
+            };
+            $("xsImportBtn").onclick = () => $("xsDxfInput").click();
+            $("xsDxfInput").onchange = async event => {
+                const file = event.target.files[0];
+                event.target.value = "";
+                if (!file) return;
+                try {
+                    const bevel = parseDxf(await file.text(), file.name);
+                    writeJson(BEVELS_KEY, [...storedBevels(), bevel]);
+                    settings.bevel = bevel.id;
+                    settings.thickness = bevel.thickness;
+                    saveSettings();
+                    status(`Bevel ${bevel.name} imported (wall thickness ${round(bevel.thickness)} mm).`);
+                } catch (error) {
+                    status(`DXF not imported: ${error.message}`);
+                }
+                render();
+            };
+            $("xsDeleteBevelBtn").onclick = () => {
+                const bevel = currentBevel();
+                if (!window.confirm(`Delete bevel ${bevel.name}?`)) return;
+                writeJson(BEVELS_KEY, storedBevels().filter(item => item.id !== bevel.id));
+                settings.bevel = DEFAULTS.bevel;
+                saveSettings();
+                render();
+            };
+            $("xsDownloadBtn").onclick = downloadSvg;
+            window.addEventListener("suite-show", () => render());
+
+            // For tests and debugging
+            window.CrossSection = { settings, geometry, layout, parseDxf, schedules, render, PASS_TYPES, wireArea };
+            render();
+        })();

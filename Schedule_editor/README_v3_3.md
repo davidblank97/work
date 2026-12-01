@@ -41,13 +41,14 @@ Die Suite fasst den **Schedule Editor**, den **WDR Converter** (Welddata Convert
 
 ## Start
 
-`Lib_Schedule_Editor_v3_3.html` in einem aktuellen Browser oeffnen. Es erscheint eine **Startseite** mit vier Karten:
+`Lib_Schedule_Editor_v3_3.html` in einem aktuellen Browser oeffnen. Es erscheint eine **Startseite** mit fuenf Karten:
 
 - **Schedule Editor:** Liburdi-Schedule-XML-Dateien bearbeiten, vergleichen und speichern (Beschreibung ab „Aufbau der Oberflaeche“).
 - **WDR Converter:** Schweissdaten-Aufzeichnungen (Liburdi Data Logs, CSV) auswerten: je CSV eine Heat-Input-Auswertung als Excel-Datei plus eine Sammeltabelle aller Raupen (siehe „WDR Converter: Heat-Input-Auswertung“), oder wie bisher nur die Rohdaten als .xlsx. Chrome/Edge fragen beim Start nach einem Zielordner und schreiben die Dateien direkt dorthin; andere Browser laden ein ZIP herunter. XML-Dateien werden unveraendert kopiert.
 
 - **Pendant Layout:** Tastenbelegung des Handbediengeraets (Pendant) bearbeiten und als `key_layout_<Suffix>.xml` oder PDF-Vorschau ausgeben (siehe „Pendant Layout“ unten).
 - **Chainset Editor:** die im Schedule Editor geladenen Schedules zu einem Chainset aneinanderreihen; Vor- und Rueckfahrt farblich unterschieden (siehe „Chainset Editor“ unten).
+- **Weld Cross-Section:** Fuge und Lagenaufbau (Wurzel, Hot Passes, Fuellung, Ausgleichslage, Decklage) aus den geladenen Schedules zeichnen (siehe „Weld Cross-Section“ unten).
 
 Nach der Auswahl wird die Anwendung geoeffnet. Oben erscheint eine schmale Leiste:
 
@@ -196,6 +197,40 @@ Reiht die im Schedule Editor geladenen Schedules zu einem **Chainset** aneinande
     - unterschiedlichem Laufring-Durchmesser.
   - `Open chainset…` liest ein vorhandenes Chainset. Die Eintraege werden den geladenen Schedules ueber den Dateinamen zugeordnet; nicht geladene bleiben mit ihrem Pfad unveraendert erhalten.
 - **Offen:** Das Pfadformat echter Maschinen-Chainsets ist noch nicht bestaetigt (das Beispiel aus dem Backup ist leer).
+
+## Weld Cross-Section
+
+Zeigt die Fuge und den Lagenaufbau im Querschnitt. Die Lagengroessen kommen aus den im Schedule Editor geladenen Schedules; an den Schedules wird nichts geaendert.
+
+- **Fuge:**
+  - Eingebaut ist „Original (DXF)“, die Fuge aus `data/weld_crosssection/fuge orginal-Sketch.dxf`: Spalt 5 mm, 30° je Seite bis 10 mm, dann ca. 1° je Seite.
+  - Weitere Fugen ueber `Import DXF…` (LINE/LWPOLYLINE; die Fugenflanken sind die inneren, nicht waagerechten Kanten) oder als „Parametric“ (Spalt, unterer Winkel und Hoehe, oberer Winkel). Importierte Fugen bleiben im Browser gespeichert, `Delete bevel` entfernt sie.
+  - Die **Wanddicke** ist frei einstellbar; die obere Flanke wird dazu verlaengert bzw. gekuerzt.
+- **Lagen und Farben:**
+
+  | Lage | Farbe | Groesse |
+  |---|---|---|
+  | Wurzel (Hand) | grau-violett | feste Hoehe, Wurzelueberhoehung einstellbar |
+  | Hot Pass 1 | tuerkis | Flaeche aus dem Schedule |
+  | Hot Pass 2 | blau | Flaeche aus dem Schedule |
+  | Fuellung | orange, im Wechsel zwei Toene | Flaeche aus dem Schedule |
+  | Ausgleichslage | gelb | teilt den Rest bis zur Wanddicke |
+  | Decklage | rotbraun | Raupen ueber der Fuge |
+
+- **Flaeche je Lage:** Drahtvorschub / Schweissgeschwindigkeit × Drahtquerschnitt (π·d²/4; Drahtdurchmesser einstellbar, Standard 0,8 mm).
+  - Vorschub und Geschwindigkeit sind zeitgewichtet ueber Puls/Grund.
+  - Die Nahtlaenge kuerzt sich heraus.
+  - Daraus folgen Hoehe und **Anzahl der Fuelllagen**. Mehrere Fuell-Schedules (z. B. Fill-OUT/IN/MID) werden der Reihe nach verwendet, die Reihenfolge laesst sich mit ↑/↓ aendern.
+- **Ausgleichslage:** fuellt bis zur Wanddicke. Weicht die noetige Flaeche um mehr als 5 % vom Schedule ab, steht ein Hinweis unter der Grafik.
+- **Decklage:**
+  - Gesamtbreite einstellbar (leer = Fugenbreite oben + 10 mm).
+  - Raupenbreite 10 mm und Versatz 5 mm (beides einstellbar).
+  - Anzahl = (Breite − Raupenbreite) / Versatz + 1.
+- **Zuordnung:** Die Lagentypen werden aus dem Dateinamen erkannt (Hotpass1, Hotpass2, Fill, Comp, Cap) und lassen sich je Schedule aendern („Not used“ blendet eines aus).
+- **Ausgabe:**
+  - Tabelle mit Anzahl, Flaeche je Lage, Gesamtflaeche und Hoehe je Lagentyp.
+  - Tooltip je Lage.
+  - `Download SVG` speichert die Zeichnung.
 
 ## Aufbau der Oberflaeche
 

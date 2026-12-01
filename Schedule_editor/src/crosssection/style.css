@@ -1,0 +1,86 @@
+        /* Weld Cross-Section – Farben wie der Schedule Editor (Design-System der Suite) */
+        :root {
+            --bg-main: #171513;
+            --bg-bar: #211d1a;
+            --bg-panel: #24201d;
+            --bg-input: #191715;
+            --border-color: #3a312b;
+            --border-input: #6b5d52;
+            --text-main: #f4eee8;
+            --text-muted: #a79a90;
+            --accent: #f28a3d;
+            --accent-hover: #ff9d4f;
+            --accent-soft: rgba(242, 138, 61, 0.14);
+            --warning: #e4b363;
+            color-scheme: dark;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: var(--bg-main);
+            color: var(--text-main);
+            font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+        }
+
+        button, input, select { font: inherit; }
+
+        .btn-primary, .btn-secondary { height: 32px; padding: 0 14px; border-radius: 7px; font-weight: 600; cursor: pointer; }
+        .btn-primary { border: 1px solid var(--accent); background: var(--accent); color: #24150d; }
+        .btn-primary:hover { background: var(--accent-hover); }
+        .btn-secondary { border: 1px solid var(--border-input); background: transparent; color: var(--accent); }
+        .btn-secondary:hover { border-color: var(--accent); background: var(--accent-soft); }
+        .btn-secondary:disabled { opacity: 0.4; cursor: default; }
+
+        .xs-input { height: 28px; padding: 0 8px; border: 1px solid var(--border-input); border-radius: 7px; background: var(--bg-input); color: var(--text-main); }
+        .xs-input:focus { outline: none; border-color: var(--accent); }
+        .xs-number { width: 110px; text-align: right; font-family: Consolas, "Liberation Mono", monospace; }
+
+        .xs-header { display: flex; align-items: center; gap: 16px; padding: 12px 24px; border-bottom: 1px solid var(--border-color); background: var(--bg-bar); }
+        .xs-title { font-size: 15px; }
+        .xs-inline { display: inline-flex; align-items: center; gap: 8px; color: var(--text-muted); }
+        .xs-header-actions { display: flex; gap: 8px; margin-left: auto; }
+
+        .xs-main { flex: 1; display: grid; grid-template-columns: minmax(480px, 1fr) 420px; gap: 16px; padding: 20px 24px; align-items: start; }
+        .xs-side { display: flex; flex-direction: column; gap: 16px; }
+        .xs-panel { border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-panel); padding: 14px 16px; }
+        .xs-panel h2 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); }
+
+        .xs-drawing svg { display: block; width: 100%; height: auto; max-height: 70vh; background: #1d1a17; border-radius: 6px; }
+        .xs-pass { cursor: default; }
+        .xs-pass:hover { filter: brightness(1.25); }
+
+        .xs-legend { margin-top: 12px; overflow-x: auto; }
+        .xs-legend table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        .xs-legend th, .xs-legend td { padding: 4px 8px; border-bottom: 1px solid var(--border-color); text-align: left; white-space: nowrap; }
+        .xs-legend th { color: var(--text-muted); font-weight: 600; }
+        .xs-legend td.num, .xs-legend th.num { text-align: right; font-family: Consolas, "Liberation Mono", monospace; }
+        .xs-legend tfoot td { color: var(--text-muted); border-bottom: none; }
+        .xs-swatch { display: inline-block; width: 14px; height: 10px; margin-right: 6px; border-radius: 2px; vertical-align: middle; }
+        .xs-notes { margin-top: 8px; color: var(--warning); font-size: 12px; }
+        .xs-notes div + div { margin-top: 2px; }
+
+        .xs-form { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; align-items: center; }
+        .xs-form label { display: contents; color: var(--text-muted); }
+        .xs-parametric { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-color); }
+        .xs-parametric[hidden] { display: none; }
+
+        .xs-list { display: flex; flex-direction: column; gap: 4px; }
+        .xs-row { display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 3px 6px; border-radius: 7px; background: var(--bg-input); }
+        .xs-row-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .xs-row-area { color: var(--text-muted); font-family: Consolas, "Liberation Mono", monospace; white-space: nowrap; font-size: 12px; }
+        .xs-row select { height: 26px; }
+        .xs-icon-btn { width: 24px; height: 24px; padding: 0; border: 1px solid var(--border-color); border-radius: 6px; background: transparent; color: var(--text-muted); cursor: pointer; }
+        .xs-icon-btn:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
+        .xs-icon-btn:disabled { opacity: 0.35; cursor: default; }
+        .xs-empty { color: var(--text-muted); padding: 8px 2px; }
+        .xs-empty button { margin-top: 8px; }
+
+        .xs-status { padding: 8px 24px; border-top: 1px solid var(--border-color); background: var(--bg-bar); color: var(--text-muted); min-height: 34px; }
+        button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+        @media (max-width: 980px) { .xs-main { grid-template-columns: 1fr; } }

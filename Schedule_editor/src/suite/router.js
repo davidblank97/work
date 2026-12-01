@@ -3,7 +3,8 @@
                 editor: { template: "app-editor", title: "Liburdi Schedule Editor" },
                 wdr: { template: "app-wdr", title: "Liburdi Welddata Converter" },
                 pendant: { template: "app-pendant", title: "Pendant Key Layout Editor" },
-                chainset: { template: "app-chainset", title: "Chainset Editor" }
+                chainset: { template: "app-chainset", title: "Chainset Editor" },
+                crosssection: { template: "app-crosssection", title: "Weld Cross-Section" }
             };
             const launcher = document.getElementById("launcher");
             const bar = document.getElementById("suite-bar");

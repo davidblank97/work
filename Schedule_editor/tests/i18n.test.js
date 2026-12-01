@@ -112,7 +112,7 @@ module.exports = [
             await click("#programOverviewBtn");
             await click("#overviewConfirmBtn");
             await page.waitForTimeout(500);
-            for (const route of ["wdr", "pendant", "chainset", ""]) {
+            for (const route of ["wdr", "pendant", "chainset", "crosssection", ""]) {
                 await page.evaluate(route => { location.hash = route; }, route);
                 await page.waitForTimeout(800);
                 if (route === "chainset") {
