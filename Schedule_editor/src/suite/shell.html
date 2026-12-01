@@ -223,6 +223,60 @@
         }
 
         /* ---- Leiste ueber der geoeffneten Anwendung ---- */
+        /* ---- Hinweis: App in Entwicklung ---- */
+        .dev-notice {
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            display: grid;
+            place-items: center;
+            padding: 16px;
+            background: rgba(0, 0, 0, 0.6);
+        }
+
+        .dev-notice[hidden] {
+            display: none;
+        }
+
+        .dev-notice-box {
+            width: min(440px, 100%);
+            padding: 20px 22px;
+            border: 1px solid var(--border-color);
+            border-top: 3px solid #e4b363;
+            border-radius: 8px;
+            background: var(--bg-panel);
+        }
+
+        .dev-notice-box h2 {
+            margin: 0 0 8px;
+            color: #e4b363;
+            font-size: 16px;
+        }
+
+        .dev-notice-box p {
+            margin: 0 0 18px;
+            color: var(--text-main);
+            line-height: 1.5;
+        }
+
+        .dev-notice-ok {
+            float: right;
+            height: 32px;
+            padding: 0 18px;
+            border: 1px solid var(--accent);
+            border-radius: 7px;
+            background: var(--accent);
+            color: #24150d;
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .dev-notice-ok:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
         #suite-bar {
             display: flex;
             height: 34px;
@@ -380,6 +434,15 @@
         <span class="suite-version">Liburdi Schedule Suite 3.4</span>
     </header>
     <div id="app-host" hidden></div>
+
+    <!-- Hinweis beim Oeffnen von Apps in Entwicklung (router.js, DEV_APPS) -->
+    <div id="dev-notice" class="dev-notice" hidden>
+        <div class="dev-notice-box" role="alertdialog" aria-modal="true" aria-labelledby="devNoticeTitle" aria-describedby="devNoticeText">
+            <h2 id="devNoticeTitle">In development</h2>
+            <p id="devNoticeText"></p>
+            <button type="button" id="devNoticeOk" class="dev-notice-ok">OK</button>
+        </div>
+    </div>
 
     <!-- ============================================================
          APP: Liburdi Schedule Editor

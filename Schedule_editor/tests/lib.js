@@ -61,17 +61,19 @@ function createContext(browser, baseUrl, results, testName) {
         check(name, ok, detail = "") {
             results.push({ test: testName, name, ok: Boolean(ok), detail: ok ? "" : String(detail) });
         },
-        async newPage(options = {}) {
+        // devNotice: true shows the "in development" notice of the suite (off in tests by default)
+        async newPage({ devNotice = false, ...options } = {}) {
             const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true, ...options });
+            if (!devNotice) await context.addInitScript(() => { window.__suiteSkipDevNotice = true; });
             contexts.push(context);
             context.on("page", watch);
             const page = watch(await context.newPage());
             return { context, page };
         },
         // Oeffnet die Suite mit der gewaehlten App (#editor / #wdr) und liefert den App-Frame.
-        async openApp(route = "editor", options = {}) {
+        async openApp(route = "editor", { beforeLoad, ...options } = {}) {
             const { context, page } = await this.newPage(options);
-            if (options.beforeLoad) await options.beforeLoad(page);
+            if (beforeLoad) await beforeLoad(page);
             await page.goto(`${baseUrl}${SUITE_PATH}#${route}`);
             const frame = await waitForAppFrame(page, route);
             return { context, page, frame };

@@ -182,6 +182,8 @@ Bearbeitet die Tastenbelegung des Pendants (Datei `key_layout_*.xml`). Ursprueng
 
 ## Chainset Editor
 
+**Hinweis:** Chainset Editor und Weld Cross-Section sind noch in der Entwicklungsphase. Beim Oeffnen erscheint ein entsprechender Hinweis; die Ergebnisse vor dem Einsatz an der Maschine pruefen.
+
 Reiht die im Schedule Editor geladenen Schedules zu einem **Chainset** aneinander (Datei `Chainsets/NNNN-Name.xml` der Maschine, Schema `CHAINSET.XDR` 1.5.0.0).
 
 - **Schedules:** Die linke Liste zeigt die im Schedule Editor geladenen Schedules mit Fahrtrichtung und geschaetzter Schweisszeit. `+` haengt eines an, `All →` alle. Ist der Editor noch nicht geoeffnet oder leer, fuehrt ein Button dorthin.

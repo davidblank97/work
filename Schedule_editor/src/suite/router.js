@@ -33,9 +33,31 @@
                 return frame;
             }
 
+            // Apps in Entwicklung: beim Wechsel dorthin ein Hinweis (Tests schalten ihn mit window.__suiteSkipDevNotice ab)
+            const DEV_APPS = ["chainset", "crosssection"];
+            const notice = document.getElementById("dev-notice");
+            const noticeOk = document.getElementById("devNoticeOk");
+            let lastRoute = null;
+            function showDevNotice(route) {
+                if (window.__suiteSkipDevNotice) return;
+                const text = `${APPS[route].title} is still in the development phase. Please check the results before using them on the machine.`;
+                document.getElementById("devNoticeText").textContent = window.SuiteI18n ? window.SuiteI18n.translate(text) : text;
+                notice.hidden = false;
+                noticeOk.focus();
+            }
+            function closeDevNotice() {
+                notice.hidden = true;
+                const active = location.hash.slice(1);
+                try { frames[active]?.focus(); } catch (error) { /* ignore */ }
+            }
+            noticeOk.addEventListener("click", closeDevNotice);
+            notice.addEventListener("keydown", event => { if (event.key === "Escape" || event.key === "Enter") { event.preventDefault(); closeDevNotice(); } });
+
             function showRoute() {
                 const route = location.hash.slice(1);
                 const active = APPS[route] ? route : "";
+                if (active !== lastRoute && DEV_APPS.includes(active)) setTimeout(() => showDevNotice(active), 0);
+                lastRoute = active;
                 launcher.hidden = Boolean(active);
                 bar.hidden = !active;
                 host.hidden = !active;

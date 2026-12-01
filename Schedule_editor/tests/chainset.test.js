@@ -143,5 +143,27 @@ module.exports = [
             const small = await frame.evaluate(() => { const box = document.getElementById("csFlow"); return box.scrollWidth <= box.clientWidth + 1; });
             t.check("short chainset fits without scrolling", small);
         }
+    },
+    {
+        name: "development notice when opening chainset editor and cross-section",
+        async run(t) {
+            const { page } = await t.newPage({ devNotice: true });
+            await page.goto(t.suiteUrl);
+            const visible = () => page.evaluate(() => !document.getElementById("dev-notice").hidden);
+            await page.click('a[data-app="chainset"]');
+            await page.waitForFunction(() => !document.getElementById("dev-notice").hidden);
+            t.check("notice for the Chainset Editor", (await page.textContent("#devNoticeText")).includes("Chainset Editor is still in the development phase"));
+            t.check("OK has the focus", await page.evaluate(() => document.activeElement.id) === "devNoticeOk");
+            await page.click("#devNoticeOk");
+            t.check("OK closes it", !(await visible()));
+            await page.click("#suite-bar [data-route=editor]");
+            await page.waitForTimeout(200);
+            t.check("no notice for the Schedule Editor", !(await visible()));
+            await page.click("#suite-bar [data-route=crosssection]");
+            await page.waitForFunction(() => !document.getElementById("dev-notice").hidden);
+            t.check("notice for the Weld Cross-Section", (await page.textContent("#devNoticeText")).includes("Weld Cross-Section"));
+            await page.keyboard.press("Escape");
+            t.check("Esc closes it", !(await visible()));
+        }
     }
 ];

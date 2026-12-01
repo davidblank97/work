@@ -565,6 +565,7 @@
                 "Heat input evaluation not possible, raw data written": "Auswertung der Wärmeeinbringung nicht möglich, Rohdaten geschrieben",
                 "set target ranges in the Schedule Editor (Heat Input) to check the beads": "Zielbereiche im Schedule Editor (Wärmeeinbringung) setzen, um die Raupen zu prüfen",
 
+                "In development": "In Entwicklung",
                 // ---- Chainset Editor ----
                 "Chainset Editor": "Chainset Editor",
                 "Chainset": "Chainset",
@@ -955,6 +956,7 @@
                 [/(\d+) file\(s\)(.*)/, "$1 Datei(en)$2"],
 
                 // Chainset Editor
+                [/(.+) is still in the development phase\. Please check the results before using them on the machine\./, (match, app) => `${{ "Chainset Editor": "Der Chainset Editor", "Weld Cross-Section": "Der Nahtquerschnitt" }[app] || app} ist noch in der Entwicklungsphase. Bitte die Ergebnisse prüfen, bevor sie an der Maschine verwendet werden.`],
                 [/Total weld time (.+?)( \(incl\. (\d+) × loop\))?/, (match, time, loop, count) => `Gesamte Schweißzeit ${time}${loop ? ` (inkl. ${count} × Schleife)` : ""}`],
                 [/(\d+) schedule\(s\)/, "$1 Schedule(s)"],
                 [/(.+) · no arc/, "$1 · ohne Lichtbogen"],
