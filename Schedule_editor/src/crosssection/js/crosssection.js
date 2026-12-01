@@ -49,7 +49,8 @@
                 useLoop: true,
                 // second cap layer over the first, wider by this much on each side
                 wingCap: false,
-                wingExtra: 5
+                // wing cap: own total width (null = cap width + 10), bead width, offset and direction like the cap
+                wingWidth: null, wingBeadWidth: 10, wingOffset: 5, wingDirection: "ltr"
             };
             // Measured: the original bevel shrinks at the top from about 17.5 mm to 12 mm during welding.
             const DEFAULT_SHRINK = { "builtin-original": 12 };
@@ -244,18 +245,21 @@
                 } else {
                     notes.push("No cap schedule assigned.");
                 }
-                // 6. Wing cap: second cap layer over the first, wider on each side (own schedule, otherwise the cap schedule)
+                // 6. Wing cap: second cap layer over the first with its own total width, bead width, offset and direction
+                //    (own schedule, otherwise the cap schedule)
                 const wingBeads = [];
                 const firstCapWidth = capBeads.length ? (capBeads.length - 1) * offset + beadWidth : capWidth;
-                const wingWidth = firstCapWidth + 2 * Math.max(0, Number(settings.wingExtra) || 0);
+                const wingBeadWidth = Math.max(1, Number(settings.wingBeadWidth) || DEFAULTS.wingBeadWidth);
+                const wingOffset = Math.max(0.5, Number(settings.wingOffset) || DEFAULTS.wingOffset);
+                const wingWidth = Math.max(wingBeadWidth, Number(settings.wingWidth) || firstCapWidth + 10);
                 if (settings.wingCap) {
                     const wing = usable("wingcap")[0] || cap;
                     if (wing) {
-                        const number = Math.ceil((wingWidth - beadWidth) / offset - 1e-9) + 1;
-                        const height = 1.5 * wing.area / beadWidth;
-                        const span = (number - 1) * offset;
+                        const number = Math.ceil((wingWidth - wingBeadWidth) / wingOffset - 1e-9) + 1;
+                        const height = 1.5 * wing.area / wingBeadWidth;
+                        const span = (number - 1) * wingOffset;
                         for (let i = 0; i < number; i++) {
-                            wingBeads.push({ type: "wingcap", schedule: wing.name, x: -span / 2 + i * offset, width: beadWidth, height, area: wing.area, planned: wing.area });
+                            wingBeads.push({ type: "wingcap", schedule: wing.name, x: -span / 2 + i * wingOffset, width: wingBeadWidth, height, area: wing.area, planned: wing.area });
                         }
                     } else {
                         notes.push("No schedule for the wing cap (wing cap or cap).");
@@ -267,7 +271,7 @@
                 return {
                     T, passes: layers, layers, beads: capBeads, wingBeads, notes, topWidth, grooveArea, originalArea, filled, geo,
                     capWidth: firstCapWidth,
-                    wingWidth: wingBeads.length ? (wingBeads.length - 1) * offset + beadWidth : null
+                    wingWidth: wingBeads.length ? (wingBeads.length - 1) * wingOffset + wingBeadWidth : null
                 };
             }
 
@@ -421,10 +425,10 @@
                     const i = Math.max(0, Math.min(capXs.length - 2, Math.floor(t)));
                     return surface[i] + (surface[i + 1] - surface[i]) * (t - i);
                 };
-                const drawCapRow = (row, type) => {
+                const drawCapRow = (row, type, direction) => {
                     const base = [...capSurface]; // the row lies on this surface
                     const order = row.map((bead, index) => index);
-                    if (settings.capDirection === "rtl") order.reverse();
+                    if (direction === "rtl") order.reverse();
                     order.forEach((index, step) => {
                         const bead = row[index];
                         const x0 = bead.x - bead.width / 2;
@@ -448,8 +452,8 @@
                         capXs.forEach((x, i) => { if (x >= x0 && x <= x1) capSurface[i] = Math.max(capSurface[i], topAt(x)); });
                     });
                 };
-                drawCapRow(beads, "cap");
-                if (wingBeads.length) drawCapRow(wingBeads, "wingcap");
+                drawCapRow(beads, "cap", settings.capDirection);
+                if (wingBeads.length) drawCapRow(wingBeads, "wingcap", settings.wingDirection);
                 // Groove outline (inside of the pipe and walls)
                 make("line", { x1: fmt(-half), y1: 0, x2: fmt(half), y2: 0, stroke: "#8a7a6e", "stroke-width": 1, ...stroke }, svg);
 
@@ -575,8 +579,11 @@
                 $("xsParametric").hidden = settings.bevel !== "parametric";
                 $("xsCapDirection").value = settings.capDirection === "rtl" ? "rtl" : "ltr";
                 $("xsWingCap").checked = Boolean(settings.wingCap);
-                $("xsWingExtra").disabled = !settings.wingCap;
-                const fields = { xsWingExtra: "wingExtra", xsCoverage: "beadCoverage", xsThickness: "thickness", xsWire: "wireDiameter", xsRootHeight: "rootHeight", xsRootReinf: "rootReinforcement",
+                $("xsWingDirection").value = settings.wingDirection === "rtl" ? "rtl" : "ltr";
+                ["xsWingWidth", "xsWingBead", "xsWingOffset", "xsWingDirection"].forEach(id => { $(id).disabled = !settings.wingCap; });
+                if (document.activeElement !== $("xsWingWidth")) $("xsWingWidth").value = settings.wingWidth ?? "";
+                $("xsWingWidth").placeholder = `auto (${round((lastResult?.capWidth ?? Math.ceil(geometry().widthAt(thickness()) + 10)) + 10)})`;
+                const fields = { xsWingBead: "wingBeadWidth", xsWingOffset: "wingOffset", xsCoverage: "beadCoverage", xsThickness: "thickness", xsWire: "wireDiameter", xsRootHeight: "rootHeight", xsRootReinf: "rootReinforcement",
                     xsCapBead: "capBeadWidth", xsCapOffset: "capOffset", xsGap: "gap", xsAngle1: "angle1", xsHeight1: "height1", xsAngle2: "angle2" };
                 Object.entries(fields).forEach(([id, key]) => { if (document.activeElement !== $(id)) $(id).value = settings[key]; });
                 if (document.activeElement !== $("xsCapWidth")) $("xsCapWidth").value = settings.capWidth ?? "";
@@ -688,10 +695,10 @@
                         .forEach(pass => pass.beads.forEach(bead => beads.push(bead.schedule)));
                 }
                 if (scope !== "fill") {
-                    // cap, then the wing cap, each in the cap direction
-                    [result.beads, result.wingBeads || []].forEach(row => {
+                    // cap, then the wing cap, each in its own direction
+                    [[result.beads, settings.capDirection], [result.wingBeads || [], settings.wingDirection]].forEach(([row, direction]) => {
                         const names = row.map(bead => bead.schedule);
-                        if (settings.capDirection === "rtl") names.reverse();
+                        if (direction === "rtl") names.reverse();
                         beads.push(...names);
                     });
                 }
@@ -800,7 +807,10 @@
             numberField("xsHeight1", "height1");
             numberField("xsAngle2", "angle2");
             numberField("xsCoverage", "beadCoverage");
-            numberField("xsWingExtra", "wingExtra");
+            numberField("xsWingWidth", "wingWidth", { allowEmpty: true });
+            numberField("xsWingBead", "wingBeadWidth");
+            numberField("xsWingOffset", "wingOffset");
+            $("xsWingDirection").onchange = () => { settings.wingDirection = $("xsWingDirection").value; saveSettings(); render(); };
             $("xsWingCap").onchange = () => { settings.wingCap = $("xsWingCap").checked; saveSettings(); render(); };
             $("xsCapDirection").onchange = () => { settings.capDirection = $("xsCapDirection").value; saveSettings(); render(); };
             // Shrinkage per bevel: empty = no shrinkage (also for the built-in bevel)

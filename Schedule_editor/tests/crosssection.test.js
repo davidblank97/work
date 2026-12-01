@@ -283,6 +283,26 @@ module.exports = [
             const wing = await xs.evaluate(() => { const r = CrossSection.layout(); return { cap: r.beads.length, wing: r.wingBeads.length, width: r.wingWidth, schedule: r.wingBeads[0]?.schedule }; });
             t.check("wing cap: 2 × 5 mm wider, 6 beads, cap schedule", wing.cap === 4 && wing.wing === 6 && wing.width === 35 && wing.schedule.startsWith("0408"), JSON.stringify(wing));
             t.check("wing cap drawn", await xs.locator("svg .xs-pass.is-wingcap").count() === 6);
+            // eigene Einstellungen: Breite 45, Raupe 12, Versatz 6 -> 7 Raupen, von rechts
+            for (const [id, value] of [["#xsWingWidth", "45"], ["#xsWingBead", "12"], ["#xsWingOffset", "6"]]) {
+                await xs.fill(id, value);
+                await xs.dispatchEvent(id, "change");
+            }
+            await xs.selectOption("#xsWingDirection", "rtl");
+            const own = await xs.evaluate(() => { const r = CrossSection.layout(); return { n: r.wingBeads.length, width: r.wingWidth, bead: r.wingBeads[0].width, cap: r.beads.length }; });
+            t.check("wing cap with its own width, bead width and offset", own.n === 7 && own.width === 48 && own.bead === 12 && own.cap === 4, JSON.stringify(own));
+            const firstWing = await xs.evaluate(() => {
+                const shapes = [...document.querySelectorAll("svg .xs-pass.is-wingcap")];
+                const xs = shapes.map(shape => shape.getBBox().x);
+                return shapes[0].getBBox().x === Math.max(...xs);
+            });
+            t.check("wing cap laid from the right", firstWing);
+            await xs.fill("#xsWingWidth", "");
+            await xs.dispatchEvent("#xsWingWidth", "change");
+            await xs.fill("#xsWingBead", "10");
+            await xs.dispatchEvent("#xsWingBead", "change");
+            await xs.fill("#xsWingOffset", "5");
+            await xs.dispatchEvent("#xsWingOffset", "change");
             // Chainset (nur Decklage, ohne Schleife): erst Decklage, dann Wing Cap; Rueckfahrt: 0409 als Rueckfahrt markieren
             await xs.selectOption("select[aria-label='Pass type of 0409-Cap-LOW _W.xml']", "return");
             const seq = await xs.evaluate(() => CrossSection.chainsetSequence({ scope: "cap" }));

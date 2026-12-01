@@ -252,7 +252,7 @@ Zeigt die Fuge und den Lagenaufbau im Querschnitt. Die Lagengroessen kommen aus 
   - Gesamtbreite einstellbar (leer = Fugenbreite oben + 10 mm).
   - Raupenbreite 10 mm und Versatz 5 mm (beides einstellbar).
   - Anzahl = (Breite − Raupenbreite) / Versatz + 1.
-  - **Wing Cap:** optionale zweite Decklage ueber der ersten (Haekchen „Wing cap“), je Seite um „Wing cap wider per side“ breiter (Standard 5 mm). Sie verwendet ein Schedule mit Lagentyp „Wing cap“ (Name mit „Wing“) oder sonst das Decklagen-Schedule, wird in derselben Richtung aufgebaut, magenta dargestellt und steht im Chainset nach der ersten Decklage.
+  - **Wing Cap:** optionale zweite Decklage ueber der ersten (Haekchen „Wing cap“) mit denselben Einstellungen wie die Decklage: Gesamtbreite (leer = Decklagenbreite + 10 mm), Raupenbreite, Versatz und Richtung. Sie verwendet ein Schedule mit Lagentyp „Wing cap“ (Name mit „Wing“) oder sonst das Decklagen-Schedule, ist magenta dargestellt und steht im Chainset nach der ersten Decklage (in ihrer eigenen Richtung).
   - **Richtung („Cap direction“):** Die Decklage wird von einer Seite aufgebaut, links → rechts (Standard) oder rechts → links. Jede Raupe liegt teilweise auf der vorigen.
 - **Zuordnung:** Die Lagentypen werden aus dem Dateinamen erkannt (Hotpass1, Hotpass2, Fill, Comp, Cap) und lassen sich je Schedule aendern („Not used“ blendet eines aus).
 - **Chainset erstellen:**
