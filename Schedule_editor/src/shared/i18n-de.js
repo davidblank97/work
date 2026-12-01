@@ -22,7 +22,7 @@
                 "Edit, compare and save Liburdi schedule XML files: segments, heat input, batch save.": "Liburdi-Schedule-XML-Dateien bearbeiten, vergleichen und speichern: Segmente, Wärmeeinbringung, Batch-Speichern.",
                 "Convert weld data recordings (CSV/XML) into Excel workbooks and download them as a ZIP.": "Schweißdatenaufzeichnungen (CSV/XML) in Excel-Arbeitsmappen umwandeln und als ZIP herunterladen.",
                 "Edit the pendant key layout (JOG, WELD, WELD2) and export the key_layout XML or a PDF preview.": "Tastenbelegung des Pendants (JOG, WELD, WELD2) bearbeiten und als key_layout-XML oder PDF-Vorschau ausgeben.",
-                "Liburdi Schedule Suite · Version 3.3": "Liburdi Schedule Suite · Version 3.3",
+                "Liburdi Schedule Suite · Version 3.4": "Liburdi Schedule Suite · Version 3.4",
                 "Welddata Converter": "Schweißdaten-Konverter",
                 "Liburdi Welddata Converter": "Liburdi Schweißdaten-Konverter",
                 "Created by: David Blank, Bilfinger": "Erstellt von: David Blank, Bilfinger",

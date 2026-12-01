@@ -1,6 +1,20 @@
-# Liburdi Schedule Suite v3.3
+# Liburdi Schedule Suite v3.4
 
-Die Suite fasst den **Schedule Editor**, den **WDR Converter** (Welddata Converter) und den **Pendant Layout Editor** in einer Datei zusammen: `Lib_Schedule_Editor_v3_3.html`.
+Die Suite fasst den **Schedule Editor**, den **WDR Converter** (Welddata Converter) und den **Pendant Layout Editor** in einer Datei zusammen: `Lib_Schedule_Editor_v3_4.html`.
+
+## Neu in Version 3.4
+
+- **Chainset Editor** (neue App auf der Startseite, siehe „Chainset Editor“): die im Schedule Editor geladenen Schedules zu einem Chainset aneinanderreihen.
+  - Reihenfolge, `isEnabled`, Autorun, Loop to / Loop count; Pfadformat einstellbar.
+  - Ablauf-Grafik: Rueckfahr-Schedules (`reverse_travel` = 1) blau mit ◀; bei vielen Schedules seitlich scrollbar.
+  - Speichern und Laden im Format der Maschine.
+- **Weld Cross-Section** (neue App, siehe „Weld Cross-Section“): Fuge und Lagenaufbau im Querschnitt.
+  - Fuge aus der Original-DXF, per DXF-Import oder parametrisch; Wanddicke einstellbar; Schrumpfung der Fuge (Breite oben nach dem Schweissen).
+  - Wurzel, Hot Pass 1/2, Fuellung, Ausgleichslage und Decklage in eigenen Farben; Flaeche je Raupe aus Drahtvorschub und Schweissgeschwindigkeit der Schedules.
+  - Raupen je Lage einstellbar, geschichtet dargestellt; Decklage mit Breite, Raupenbreite, Versatz und Richtung.
+  - **Chainset erstellen:** aus dem Lagenaufbau, mit Rueckfahr-Programm nach jeder Raupe (auch nur fuer die Decklage).
+- **Kontrolle Laufring-Durchmesser:** Schedules ohne `outer_diameter` (z. B. Rueckfahr-Programme) werden nicht mehr verglichen.
+- **Schweisszeit:** bei einem Segment ohne `layer_diameter` aus der Segmentlaenge berechnet.
 
 ## Neu in Version 3.3
 
@@ -41,7 +55,7 @@ Die Suite fasst den **Schedule Editor**, den **WDR Converter** (Welddata Convert
 
 ## Start
 
-`Lib_Schedule_Editor_v3_3.html` in einem aktuellen Browser oeffnen. Es erscheint eine **Startseite** mit fuenf Karten:
+`Lib_Schedule_Editor_v3_4.html` in einem aktuellen Browser oeffnen. Es erscheint eine **Startseite** mit fuenf Karten:
 
 - **Schedule Editor:** Liburdi-Schedule-XML-Dateien bearbeiten, vergleichen und speichern (Beschreibung ab „Aufbau der Oberflaeche“).
 - **WDR Converter:** Schweissdaten-Aufzeichnungen (Liburdi Data Logs, CSV) auswerten: je CSV eine Heat-Input-Auswertung als Excel-Datei plus eine Sammeltabelle aller Raupen (siehe „WDR Converter: Heat-Input-Auswertung“), oder wie bisher nur die Rohdaten als .xlsx. Chrome/Edge fragen beim Start nach einem Zielordner und schreiben die Dateien direkt dorthin; andere Browser laden ein ZIP herunter. XML-Dateien werden unveraendert kopiert.
@@ -55,7 +69,7 @@ Nach der Auswahl wird die Anwendung geoeffnet. Oben erscheint eine schmale Leist
 - `⌂ Start` fuehrt zur Startseite zurueck.
 - `Schedule Editor` / `WDR Converter` / `Pendant Layout` wechseln direkt zwischen den Anwendungen.
 
-Einmal geoeffnete Anwendungen laufen weiter: Geladene XML-Dateien, Undo-Verlauf und Auswahl bleiben beim Wechsel erhalten, auf der Startseite sind sie mit `Open` markiert. Erst beim Schliessen oder Neuladen des Browser-Tabs gehen sie verloren (der Editor warnt bei ungespeicherten Aenderungen). Die Adresse merkt sich die gewaehlte Anwendung (`…v3_3.html#editor` bzw. `#wdr`); solche Links und die Zurueck-Taste des Browsers funktionieren.
+Einmal geoeffnete Anwendungen laufen weiter: Geladene XML-Dateien, Undo-Verlauf und Auswahl bleiben beim Wechsel erhalten, auf der Startseite sind sie mit `Open` markiert. Erst beim Schliessen oder Neuladen des Browser-Tabs gehen sie verloren (der Editor warnt bei ungespeicherten Aenderungen). Die Adresse merkt sich die gewaehlte Anwendung (`…v3_4.html#editor` bzw. `#wdr`); solche Links und die Zurueck-Taste des Browsers funktionieren.
 
 Beide Anwendungen sind eigenstaendig und brauchen **kein Internet**: Der Schedule Editor enthaelt CSS, JavaScript und JSZip, der WDR Converter enthaelt SheetJS 0.18.5 und JSZip 3.10.1.
 
@@ -66,7 +80,7 @@ cd /workspaces/work
 python3 -m http.server 8000
 ```
 
-Danach `http://localhost:8000/Schedule_editor/Lib_Schedule_Editor_v3_3.html` oeffnen.
+Danach `http://localhost:8000/Schedule_editor/Lib_Schedule_Editor_v3_4.html` oeffnen.
 
 ### Sprache
 
@@ -554,9 +568,9 @@ Der Editor erwartet Schedule-XML-Dateien mit den bekannten Liburdi-Bereichen. Ni
 
 ## Dateien
 
-- `Lib_Schedule_Editor_v3_3.html`: Liburdi Schedule Suite 3.3 (Startseite, Schedule Editor, WDR Converter, Pendant Layout) in einer Datei; alle Bibliotheken eingebettet.
+- `Lib_Schedule_Editor_v3_4.html`: Liburdi Schedule Suite 3.4 (Startseite, Schedule Editor, WDR Converter, Pendant Layout, Chainset Editor, Weld Cross-Section) in einer Datei; alle Bibliotheken eingebettet.
 - `segments_sorting.json`: Reihenfolge der Segmentfelder (muss neben der HTML liegen).
-- `README_v3_3.md`: Diese Anleitung.
+- `README_v3_4.md`: Diese Anleitung.
 - `data/samples/`: Beispiel-Schedules (`schedule_beispiel.xml`, `Test 2 Segmente.xml`), Referenzprogramme `04_HIC_PK_764_CS_NGRT_Rev1/` (1.8.3.7), Layout-Muster NG/NGRT (`layouts/`), Pendant-Beispiel `key_layout.xml`.
 - `data/schema/WELDSCHEDULE.XDR`: Liburdi-Schema 1.8.3.7 (auch im Editor eingebaut).
 - `data/wdr/`: Beispiel-Datalog (CSV), alte Excel-Vorlage und WPQ-Sammeltabelle als Referenz.
@@ -568,7 +582,7 @@ Der Editor erwartet Schedule-XML-Dateien mit den bekannten Liburdi-Bereichen. Ni
 
 ## Entwicklung
 
-Die Datei `Lib_Schedule_Editor_v3_3.html` wird **erzeugt** und nicht direkt bearbeitet. Quellen liegen in `src/`:
+Die Datei `Lib_Schedule_Editor_v3_4.html` wird **erzeugt** und nicht direkt bearbeitet. Quellen liegen in `src/`:
 - `suite/`: Startseite und Umschaltung.
 - `editor/`: Markup, CSS und 12 JS-Dateien nach Bereichen.
 - `wdr/`: Auswertung, Excel-Writer und Oberflaeche.
@@ -580,7 +594,7 @@ Welche Datei fuer welches Thema zustaendig ist, steht in `src/MAP.md`. Jedes Mod
 Nach einer Aenderung im Ordner `Schedule_editor` ausfuehren:
 
 ```bash
-node build.js            # erzeugt Lib_Schedule_Editor_v3_3.html
+node build.js            # erzeugt Lib_Schedule_Editor_v3_4.html
 cd tests && npm test     # prueft zuerst, ob der Build aktuell ist, dann alle Browser-Tests
 ```
 

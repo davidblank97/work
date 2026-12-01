@@ -47,7 +47,7 @@
                     badge.hidden = !frames[badge.dataset.running];
                 });
                 if (!active) {
-                    document.title = window.SuiteI18n ? window.SuiteI18n.translate("Liburdi Schedule Suite 3.3") : "Liburdi Schedule Suite 3.3";
+                    document.title = window.SuiteI18n ? window.SuiteI18n.translate("Liburdi Schedule Suite 3.4") : "Liburdi Schedule Suite 3.4";
                     return;
                 }
                 const frame = getFrame(active);
