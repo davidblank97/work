@@ -12,7 +12,7 @@ module.exports = [
         async run(t) {
             const { page } = await t.newPage();
             await page.goto(t.suiteUrl);
-            t.check("three cards", await page.locator(".app-card").count() === 3);
+            t.check("five cards (editor, WDR, pendant, chainset, cross-section)", await page.locator(".app-card").count() === 5);
             await page.click('a[data-app="pendant"]');
             await page.waitForTimeout(800);
             t.check("hash #pendant", page.url().endsWith("#pendant"));
