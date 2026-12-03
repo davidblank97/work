@@ -606,7 +606,7 @@
             }
 
             // ---- DXF import ---------------------------------------------------------------------
-            // LINE and LWPOLYLINE entities; the groove walls are the non-horizontal edges closest to the centre line on
+            // LINE, ARC and LWPOLYLINE entities (also with bulges = radii); the groove walls are the non-horizontal edges closest to the centre line on
             // each side (outer plate edges are ignored), chained from the lowest to the highest point.
             function parseDxf(text, name = "DXF") {
                 const lines = text.split(/\r?\n/).map(line => line.trim());
@@ -615,14 +615,57 @@
                 const segments = [];
                 let inEntities = false;
                 let entity = null;
+                // Arcs (radii) are split into short straight pieces of at most 3°, so the wall model stays piecewise linear.
+                const arcPoints = (cx, cy, r, from, to) => {
+                    const steps = Math.max(2, Math.ceil(Math.abs(to - from) / (Math.PI / 60)));
+                    return Array.from({ length: steps + 1 }, (_, i) => {
+                        const angle = from + (to - from) * i / steps;
+                        return [cx + r * Math.cos(angle), cy + r * Math.sin(angle)];
+                    });
+                };
+                const pushPath = points => { for (let i = 1; i < points.length; i++) segments.push([points[i - 1], points[i]]); };
+                // LWPOLYLINE bulge (code 42) = tan(included angle / 4), positive = counter-clockwise
+                const bulgePoints = (p1, p2, bulge) => {
+                    const theta = 4 * Math.atan(bulge);
+                    const chord = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
+                    const r = chord / (2 * Math.sin(Math.abs(theta) / 2));
+                    const mid = [(p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2];
+                    const d = Math.sqrt(Math.max(0, r * r - (chord / 2) ** 2));
+                    // centre to the left of p1->p2 for a positive bulge below 180°
+                    const nx = -(p2[1] - p1[1]) / chord;
+                    const ny = (p2[0] - p1[0]) / chord;
+                    const side = (bulge > 0 ? 1 : -1) * (Math.abs(theta) > Math.PI ? -1 : 1);
+                    const cx = mid[0] + side * d * nx;
+                    const cy = mid[1] + side * d * ny;
+                    const from = Math.atan2(p1[1] - cy, p1[0] - cx);
+                    let to = Math.atan2(p2[1] - cy, p2[0] - cx);
+                    if (bulge > 0 && to < from) to += 2 * Math.PI;
+                    if (bulge < 0 && to > from) to -= 2 * Math.PI;
+                    const points = arcPoints(cx, cy, r, from, to);
+                    points[0] = p1;
+                    points[points.length - 1] = p2;
+                    return points;
+                };
                 const flush = () => {
                     if (!entity) return;
                     if (entity.type === "LINE" && entity.x.length && entity.x2 !== undefined) {
                         segments.push([[entity.x[0], entity.y[0]], [entity.x2, entity.y2]]);
+                    } else if (entity.type === "ARC" && entity.x.length && entity.radius > 0) {
+                        // counter-clockwise from the start to the end angle (degrees)
+                        const from = entity.start * Math.PI / 180;
+                        let to = entity.end * Math.PI / 180;
+                        if (to <= from) to += 2 * Math.PI;
+                        pushPath(arcPoints(entity.x[0], entity.y[0], entity.radius, from, to));
                     } else if (entity.type === "LWPOLYLINE" && entity.x.length > 1) {
                         const points = entity.x.map((x, i) => [x, entity.y[i]]);
-                        for (let i = 1; i < points.length; i++) segments.push([points[i - 1], points[i]]);
-                        if (entity.closed) segments.push([points[points.length - 1], points[0]]);
+                        const count = entity.closed ? points.length : points.length - 1;
+                        for (let i = 0; i < count; i++) {
+                            const p1 = points[i];
+                            const p2 = points[(i + 1) % points.length];
+                            const bulge = entity.bulges[i] || 0;
+                            if (Math.abs(bulge) > 1e-9) pushPath(bulgePoints(p1, p2, bulge));
+                            else segments.push([p1, p2]);
+                        }
                     }
                     entity = null;
                 };
@@ -632,7 +675,7 @@
                     if (code === "0") {
                         flush();
                         if (value === "ENDSEC") break;
-                        entity = { type: value, x: [], y: [], closed: false };
+                        entity = { type: value, x: [], y: [], closed: false, bulges: [], radius: 0, start: 0, end: 360 };
                         continue;
                     }
                     if (!entity) continue;
@@ -642,9 +685,13 @@
                     else if (code === "11") entity.x2 = number;
                     else if (code === "21") entity.y2 = number;
                     else if (code === "70") entity.closed = (Number(value) & 1) === 1;
+                    else if (code === "40") entity.radius = number;
+                    else if (code === "50") entity.start = number;
+                    else if (code === "51") entity.end = number;
+                    else if (code === "42") entity.bulges[entity.x.length - 1] = number;
                 }
                 flush();
-                if (!segments.length) throw new Error("No LINE or LWPOLYLINE entities found.");
+                if (!segments.length) throw new Error("No LINE, ARC or LWPOLYLINE entities found.");
                 const allX = segments.flat().map(point => point[0]);
                 const minX = Math.min(...allX);
                 const maxX = Math.max(...allX);

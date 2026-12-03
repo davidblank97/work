@@ -310,5 +310,38 @@ module.exports = [
             const full = await xs.evaluate(() => CrossSection.chainsetSequence({ scope: "full" }).names[0]);
             t.check("full chainset starts with the orbital root", full.startsWith("0402"), full);
         }
+    },
+    {
+        name: "DXF import with radius (ARC and polyline bulge)",
+        async run(t) {
+            const { frame } = await t.openApp("crosssection");
+            // U-Fuge: Halbkreis R 3 um (0|3) unten, dann Flanken bis y = 20 (x = ±5), Bleche bis ±30
+            const entities = list => ["0", "SECTION", "2", "ENTITIES", ...list.flat(), "0", "ENDSEC", "0", "EOF"].join("\n");
+            const line = (x1, y1, x2, y2) => ["0", "LINE", "8", "0", "10", x1, "20", y1, "11", x2, "21", y2];
+            const plates = [line(3, 3, 5, 20), line(5, 20, 30, 20), line(30, 20, 30, 0), line(-3, 3, -5, 20), line(-5, 20, -30, 20), line(-30, 20, -30, 0)];
+            const arcDxf = entities([["0", "ARC", "8", "0", "10", 0, "20", 3, "40", 3, "50", 180, "51", 360], ...plates]);
+            // gleiche Form als LWPOLYLINE: (-3|3) -> (3|3) mit Bulge 1 (Halbkreis, Mitte unten -> im Uhrzeigersinn: Bulge -1? unten herum)
+            const polyDxf = entities([["0", "LWPOLYLINE", "8", "0", "90", 2, "70", 0, "10", -3, "20", 3, "42", 1, "10", 3, "20", 3], ...plates]);
+            const check = async (text, label) => {
+                const result = await frame.evaluate(text => {
+                    const bevel = CrossSection.parseDxf(text, "U.dxf");
+                    const left = bevel.left; const right = bevel.right;
+                    const wall = (points, y) => {
+                        for (let i = 1; i < points.length; i++) {
+                            const [x0, y0] = points[i - 1]; const [x1, y1] = points[i];
+                            if (y >= y0 && y <= y1) return x0 + (x1 - x0) * (y - y0) / (y1 - y0);
+                        }
+                        return NaN;
+                    };
+                    return { width15: wall(right, 1.5) - wall(left, 1.5), width3: wall(right, 3) - wall(left, 3), top: wall(right, 20) - wall(left, 20),
+                        bottom: [left[0], right[0]], thickness: bevel.thickness, points: right.length };
+                }, text);
+                // exakt: bei y = 1.5 halbe Breite sqrt(9 - 1.5²) = 2.598
+                t.check(`${label}: radius follows the arc`, Math.abs(result.width15 - 2 * Math.sqrt(9 - 2.25)) < 0.05 && Math.abs(result.width3 - 6) < 1e-6 && Math.abs(result.top - 10) < 1e-6, JSON.stringify(result));
+                t.check(`${label}: bottom at y = 0, several arc points`, Math.abs(result.bottom[0][1]) < 1e-6 && result.points > 10 && result.thickness === 20, JSON.stringify(result));
+            };
+            await check(arcDxf, "ARC");
+            await check(polyDxf, "bulge");
+        }
     }
 ];

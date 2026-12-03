@@ -707,7 +707,7 @@
                 "No hot pass 1 schedule assigned.": "Kein Schedule für Hot Pass 1 zugeordnet.",
                 "No hot pass 2 schedule assigned.": "Kein Schedule für Hot Pass 2 zugeordnet.",
                 "Please enter a number ≥ 0.": "Bitte eine Zahl ≥ 0 eingeben.",
-                "No LINE or LWPOLYLINE entities found.": "Keine LINE- oder LWPOLYLINE-Elemente gefunden.",
+                "No LINE, ARC or LWPOLYLINE entities found.": "Keine LINE-, ARC- oder LWPOLYLINE-Elemente gefunden.",
                 "No groove walls found (non-horizontal inner edges).": "Keine Fugenflanken gefunden (nicht waagerechte innere Kanten).",
                 "The groove needs a wall on both sides.": "Die Fuge braucht auf beiden Seiten eine Flanke.",
                 "No wire feed / travel speed": "Kein Drahtvorschub / keine Schweißgeschwindigkeit",

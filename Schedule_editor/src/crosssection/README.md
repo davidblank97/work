@@ -8,7 +8,7 @@ Draws the bevel and the pass layout (hand root, hot pass 1/2, fill, compensation
   - Built-in „N1° (Hand)“ (id builtin-original) = `data/weld_crosssection/fuge orginal-Sketch.dxf` (gap 5 mm, 30° per side to 10 mm, ≈1° per side to 41 mm).
   - „Parametric“ (gap, lower angle/height, upper angle) and DXF imports (localStorage `crossSectionBevels`).
   - Beyond the last point a wall is extended with its last segment, so T is free.
-- **DXF import (`parseDxf`):** LINE and LWPOLYLINE in the ENTITIES section. Groove walls = non-horizontal edges that are not on the outer plate boundary (min/max x), split by the centre line and chained by y. The result is shifted to centre x = 0 and root y = 0; T = top of the walls.
+- **DXF import (`parseDxf`):** LINE, ARC and LWPOLYLINE (including bulges = arcs) in the ENTITIES section; arcs are split into straight pieces of at most 3°. Groove walls = non-horizontal edges that are not on the outer plate boundary (min/max x), split by the centre line and chained by y. The result is shifted to centre x = 0 and root y = 0; T = top of the walls.
 - **Area per pass:** wire feed / travel speed × π·d²/4 (d = wire diameter setting, default 0.8 mm).
   - Wire and travel come from `ChainsetApi.list()` (`editor/js/14-suite-api.js`: `wireFeedAvg`, `travelAvg`, `wireToTravel`, time-weighted over pulse/background with `segmentPhaseTimes`, length-weighted over segments).
   - The weld length cancels out.
