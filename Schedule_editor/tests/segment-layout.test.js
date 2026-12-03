@@ -39,5 +39,37 @@ module.exports = [
             t.check("no explicit placement with custom order", placed === 0, String(placed));
             t.check("reset order button shown", await frame.locator(".segment-panel .panel-header-btn").count() === 1);
         }
+    },
+    {
+        name: "total angle and turns editable with several segments",
+        async run(t) {
+            const { page, frame } = await t.openApp("editor");
+            await frame.setInputFiles("#fileInput", [t.file("Schedule_editor/data/samples/Test 2 Segmente.xml")]);
+            await page.waitForTimeout(400);
+            await frame.evaluate(() => showSection("segments"));
+            const state = () => frame.evaluate(() => {
+                const file = loadedFiles[0];
+                const data = segmentWeldData(file);
+                return { total: data.totalDegrees, angles: data.segmentData.map(item => item.angle), diameter: data.diameter, count: file.sections.segments.length };
+            });
+            const before = await state();
+            t.check("two segments with layer diameter", before.count === 2 && before.diameter > 0, JSON.stringify(before));
+            t.check("angle and turns are input fields", await frame.locator("input[aria-label='Total angle (°)']").count() === 1
+                && await frame.locator("input[aria-label='Total turns']").count() === 1);
+            await frame.fill("input[aria-label='Total angle (°)']", "720");
+            await frame.press("input[aria-label='Total angle (°)']", "Enter");
+            await page.waitForTimeout(200);
+            let after = await state();
+            t.check("total angle 720°, split evenly (360° each)", Math.abs(after.total - 720) < 0.01 && after.angles.every(angle => Math.abs(angle - 360) < 0.01), JSON.stringify(after));
+            await frame.fill("input[aria-label='Total turns']", "1.5");
+            await frame.press("input[aria-label='Total turns']", "Enter");
+            await page.waitForTimeout(200);
+            after = await state();
+            t.check("1.5 turns = 540°", Math.abs(after.total - 540) < 0.01, JSON.stringify(after));
+            await frame.click("#returnBtn");
+            await frame.click("#returnBtn");
+            after = await state();
+            t.check("undo restores the angles", Math.abs(after.total - before.total) < 1e-6, JSON.stringify([before.total, after.total]));
+        }
     }
 ];

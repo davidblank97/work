@@ -65,7 +65,7 @@
         }
 
         .launcher-content {
-            width: min(980px, 100%);
+            width: min(1040px, 100%);
         }
 
         .launcher-eyebrow {
@@ -151,10 +151,49 @@
             line-height: 1.15;
         }
 
+        .launcher-section {
+            margin: 28px 0 12px;
+            color: var(--text-muted);
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+        }
+
         .app-cards {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
             gap: 16px;
+        }
+
+        /* Apps in Entwicklung: kompakte Karten, Symbol links */
+        .app-cards.is-compact {
+            grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+        }
+
+        .app-cards.is-compact .app-card {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            grid-template-areas: "icon title" "icon text" "icon foot";
+            column-gap: 16px;
+            min-height: 0;
+            padding: 18px 20px;
+        }
+
+        .app-cards.is-compact .app-icon { grid-area: icon; margin-bottom: 0; }
+        .app-cards.is-compact h2 { grid-area: title; font-size: 17px; margin-bottom: 4px; }
+        .app-cards.is-compact p { grid-area: text; font-size: 13px; }
+        .app-cards.is-compact .app-dev-badge { grid-area: foot; justify-self: start; margin-top: 12px; }
+        .app-cards.is-compact .app-open { grid-area: foot; justify-self: end; padding-top: 12px; font-size: 13px; }
+
+        .app-dev-badge {
+            padding: 2px 9px;
+            border: 1px solid #e4b363;
+            border-radius: 999px;
+            color: #e4b363;
+            font-size: 11px;
+            font-weight: 650;
+            align-self: center;
         }
 
         .app-card {
@@ -356,6 +395,7 @@
                 </div>
             </div>
             <h1>Which tool do you want to open?</h1>
+            <h2 class="launcher-section">Tools</h2>
             <nav class="app-cards" aria-label="Applications">
                 <a class="app-card" href="#editor" data-app="editor">
                     <span class="app-running" data-running="editor" hidden>Open</span>
@@ -392,6 +432,9 @@
                     <p>Edit the pendant key layout (JOG, WELD, WELD2) and export the key_layout XML or a PDF preview.</p>
                     <span class="app-open">Open Pendant Layout →</span>
                 </a>
+            </nav>
+            <h2 class="launcher-section">In development</h2>
+            <nav class="app-cards is-compact" aria-label="Applications in development">
                 <a class="app-card" href="#chainset" data-app="chainset">
                     <span class="app-running" data-running="chainset" hidden>Open</span>
                     <span class="app-icon" aria-hidden="true">
@@ -404,6 +447,7 @@
                     </span>
                     <h2>Chainset Editor</h2>
                     <p>Chain the schedules loaded in the Schedule Editor into a chainset; forward and return travel shown in colour.</p>
+                    <span class="app-dev-badge">In development</span>
                     <span class="app-open">Open Chainset Editor →</span>
                 </a>
                 <a class="app-card" href="#crosssection" data-app="crosssection">
@@ -417,6 +461,7 @@
                     </span>
                     <h2>Weld Cross-Section</h2>
                     <p>Show the bevel and the pass layout: root, hot passes, fill, compensation and cap from the loaded schedules.</p>
+                    <span class="app-dev-badge">In development</span>
                     <span class="app-open">Open Weld Cross-Section →</span>
                 </a>
             </nav>

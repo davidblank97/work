@@ -225,6 +225,13 @@
                 "The last segment cannot be deleted.": "Das letzte Segment kann nicht gelöscht werden.",
                 "Weld seam length (mm)": "Nahtlänge (mm)",
                 "Total weld seam length (mm)": "Gesamte Nahtlänge (mm)",
+                "Total angle (°)": "Gesamtwinkel (°)",
+                "Total turns": "Umdrehungen gesamt",
+                "Edit the total angle; the weld seam length follows from the layer diameter and is split evenly over all segments": "Gesamtwinkel bearbeiten; die Nahtlänge ergibt sich aus dem Lagendurchmesser und wird gleichmäßig auf alle Segmente verteilt",
+                "Edit the total number of turns; the weld seam length follows from the layer diameter and is split evenly over all segments": "Anzahl der Umdrehungen bearbeiten; die Nahtlänge ergibt sich aus dem Lagendurchmesser und wird gleichmäßig auf alle Segmente verteilt",
+                "Please enter an angle greater than 0.": "Bitte einen Winkel größer als 0 eingeben.",
+                "Please enter a number of turns greater than 0.": "Bitte eine Anzahl Umdrehungen größer als 0 eingeben.",
+                "Applications in development": "Anwendungen in Entwicklung",
                 "Set weld seam length": "Nahtlänge festlegen",
                 "Edit segment length": "Segmentlänge bearbeiten",
                 "Edit the total weld seam length; it is split evenly over all segments": "Gesamte Nahtlänge bearbeiten; sie wird gleichmäßig auf alle Segmente verteilt",
@@ -796,6 +803,8 @@
                 [/Custom split · (\d+) segments/, "Eigene Aufteilung · $1 Segmente"],
                 [/Weld seam length (\S+) mm split into (\d+) segment\(s\) of (\S+) mm\./, "Nahtlänge $1 mm auf $2 Segment(e) zu je $3 mm verteilt."],
                 [/Weld seam length (\S+) mm split into (\d+) segment\(s\)\./, "Nahtlänge $1 mm auf $2 Segment(e) verteilt."],
+                [/Total angle (\S+)° \((\S+) mm\) split into (\d+) segment\(s\)\./, "Gesamtwinkel $1° ($2 mm) auf $3 Segment(e) verteilt."],
+                [/Total (\S+) turns \((\S+) mm\) split into (\d+) segment\(s\)\./, "$1 Umdrehungen ($2 mm) auf $3 Segment(e) verteilt."],
                 [/Weld seam length split evenly into (\d+) segment\(s\)\./, "Nahtlänge gleichmäßig auf $1 Segment(e) verteilt."],
                 [/Weld seam length kept at (\S+) mm; (\d+) other segment\(s\) set to (\S+) mm\./, "Nahtlänge bleibt bei $1 mm; $2 andere(s) Segment(e) auf $3 mm gesetzt."],
                 [/Warning: fixed segments \((\S+) mm\) reach the weld seam length \((\S+) mm\); other segments were not adjusted\./, "Warnung: feste Segmente ($1 mm) erreichen die Nahtlänge ($2 mm); die anderen Segmente wurden nicht angepasst."],
@@ -1246,7 +1255,7 @@
         }
 
         .launcher-content {
-            width: min(980px, 100%);
+            width: min(1040px, 100%);
         }
 
         .launcher-eyebrow {
@@ -1332,10 +1341,49 @@
             line-height: 1.15;
         }
 
+        .launcher-section {
+            margin: 28px 0 12px;
+            color: var(--text-muted);
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+        }
+
         .app-cards {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
             gap: 16px;
+        }
+
+        /* Apps in Entwicklung: kompakte Karten, Symbol links */
+        .app-cards.is-compact {
+            grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+        }
+
+        .app-cards.is-compact .app-card {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            grid-template-areas: "icon title" "icon text" "icon foot";
+            column-gap: 16px;
+            min-height: 0;
+            padding: 18px 20px;
+        }
+
+        .app-cards.is-compact .app-icon { grid-area: icon; margin-bottom: 0; }
+        .app-cards.is-compact h2 { grid-area: title; font-size: 17px; margin-bottom: 4px; }
+        .app-cards.is-compact p { grid-area: text; font-size: 13px; }
+        .app-cards.is-compact .app-dev-badge { grid-area: foot; justify-self: start; margin-top: 12px; }
+        .app-cards.is-compact .app-open { grid-area: foot; justify-self: end; padding-top: 12px; font-size: 13px; }
+
+        .app-dev-badge {
+            padding: 2px 9px;
+            border: 1px solid #e4b363;
+            border-radius: 999px;
+            color: #e4b363;
+            font-size: 11px;
+            font-weight: 650;
+            align-self: center;
         }
 
         .app-card {
@@ -1537,6 +1585,7 @@
                 </div>
             </div>
             <h1>Which tool do you want to open?</h1>
+            <h2 class="launcher-section">Tools</h2>
             <nav class="app-cards" aria-label="Applications">
                 <a class="app-card" href="#editor" data-app="editor">
                     <span class="app-running" data-running="editor" hidden>Open</span>
@@ -1573,6 +1622,9 @@
                     <p>Edit the pendant key layout (JOG, WELD, WELD2) and export the key_layout XML or a PDF preview.</p>
                     <span class="app-open">Open Pendant Layout →</span>
                 </a>
+            </nav>
+            <h2 class="launcher-section">In development</h2>
+            <nav class="app-cards is-compact" aria-label="Applications in development">
                 <a class="app-card" href="#chainset" data-app="chainset">
                     <span class="app-running" data-running="chainset" hidden>Open</span>
                     <span class="app-icon" aria-hidden="true">
@@ -1585,6 +1637,7 @@
                     </span>
                     <h2>Chainset Editor</h2>
                     <p>Chain the schedules loaded in the Schedule Editor into a chainset; forward and return travel shown in colour.</p>
+                    <span class="app-dev-badge">In development</span>
                     <span class="app-open">Open Chainset Editor →</span>
                 </a>
                 <a class="app-card" href="#crosssection" data-app="crosssection">
@@ -1598,6 +1651,7 @@
                     </span>
                     <h2>Weld Cross-Section</h2>
                     <p>Show the bevel and the pass layout: root, hot passes, fill, compensation and cap from the loaded schedules.</p>
+                    <span class="app-dev-badge">In development</span>
                     <span class="app-open">Open Weld Cross-Section →</span>
                 </a>
             </nav>
@@ -9459,37 +9513,53 @@
                 .forEach((text, index) => {
                     const cell = document.createElement("td");
                     if (index > 0 && index < 5) cell.className = "num";
-                    if (index === 1 && isLocked("segment_time")) {
-                        cell.textContent = plainNumber(totalLengthIn * 25.4, 1);
-                    } else if (index === 1) {
-                        // Gesamtlaenge = Schweissnahtlaenge: Eingabe verteilt gleichmaessig (wie das Feld).
+                    // Total length, angle and turns are editable: each value is converted into the weld seam length
+                    // (angle/turns via the layer diameter) and split evenly over all segments.
+                    const circumferenceIn = diameter ? diameter * Math.PI : 0;
+                    const totals = {
+                        1: { original: plainNumber(totalLengthIn * 25.4, 1), label: "Total weld seam length (mm)",
+                            title: "Edit the total weld seam length; it is split evenly over all segments",
+                            toInches: value => value / 25.4, error: "Please enter a weld seam length greater than 0.",
+                            done: value => `Weld seam length ${formatNumber(value, 2)} mm split into ${segments.length} segment(s).` },
+                        2: { original: plainNumber(totalDegrees, 1), label: "Total angle (°)",
+                            title: "Edit the total angle; the weld seam length follows from the layer diameter and is split evenly over all segments",
+                            toInches: value => value / 360 * circumferenceIn, error: "Please enter an angle greater than 0.",
+                            done: value => `Total angle ${formatNumber(value, 1)}° (${formatNumber(value / 360 * circumferenceIn * 25.4, 1)} mm) split into ${segments.length} segment(s).` },
+                        3: { original: plainNumber(totalDegrees / 360, 2), label: "Total turns",
+                            title: "Edit the total number of turns; the weld seam length follows from the layer diameter and is split evenly over all segments",
+                            toInches: value => value * circumferenceIn, error: "Please enter a number of turns greater than 0.",
+                            done: value => `Total ${formatNumber(value, 2)} turns (${formatNumber(value * circumferenceIn * 25.4, 1)} mm) split into ${segments.length} segment(s).` }
+                    };
+                    const editable = totals[index] && !isLocked("segment_time") && (index === 1 || diameter);
+                    if (editable) {
+                        const total = totals[index];
                         const field = document.createElement("input");
                         field.type = "text";
                         field.className = "overview-input";
-                        const original = plainNumber(totalLengthIn * 25.4, 1);
-                        field.value = original;
-                        field.setAttribute("aria-label", "Total weld seam length (mm)");
-                        field.title = "Edit the total weld seam length; it is split evenly over all segments";
+                        field.value = total.original;
+                        field.setAttribute("aria-label", total.label);
+                        field.title = total.title;
                         field.onkeydown = event => {
                             event.stopPropagation();
                             if (event.key === "Enter") { event.preventDefault(); field.blur(); }
-                            if (event.key === "Escape") { field.value = original; field.blur(); }
+                            if (event.key === "Escape") { field.value = total.original; field.blur(); }
                         };
                         field.onchange = () => {
-                            const mm = parseNumberInput(field.value);
-                            if (!(mm > 0)) {
-                                document.getElementById("status").textContent = "Please enter a weld seam length greater than 0.";
-                                field.value = original;
+                            const value = parseNumberInput(field.value);
+                            if (!(value > 0)) {
+                                document.getElementById("status").textContent = total.error;
+                                field.value = total.original;
                                 return;
                             }
-                            recordHistoryAction("Set weld seam length", () => {
-                                distributeSeamLength(file, mm / 25.4);
+                            recordHistoryAction(index === 1 ? "Set weld seam length" : index === 2 ? "Set total angle" : "Set total turns", () => {
+                                distributeSeamLength(file, total.toInches(value));
                                 renderSegmentList(file);
                             });
-                            document.getElementById("status").textContent =
-                                `Weld seam length ${formatNumber(mm, 2)} mm split into ${segments.length} segment(s).`;
+                            document.getElementById("status").textContent = total.done(value);
                         };
                         cell.appendChild(field);
+                    } else if (index === 1) {
+                        cell.textContent = plainNumber(totalLengthIn * 25.4, 1);
                     } else {
                         cell.textContent = text;
                     }

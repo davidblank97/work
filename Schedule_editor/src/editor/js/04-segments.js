@@ -393,37 +393,53 @@
                 .forEach((text, index) => {
                     const cell = document.createElement("td");
                     if (index > 0 && index < 5) cell.className = "num";
-                    if (index === 1 && isLocked("segment_time")) {
-                        cell.textContent = plainNumber(totalLengthIn * 25.4, 1);
-                    } else if (index === 1) {
-                        // Gesamtlaenge = Schweissnahtlaenge: Eingabe verteilt gleichmaessig (wie das Feld).
+                    // Total length, angle and turns are editable: each value is converted into the weld seam length
+                    // (angle/turns via the layer diameter) and split evenly over all segments.
+                    const circumferenceIn = diameter ? diameter * Math.PI : 0;
+                    const totals = {
+                        1: { original: plainNumber(totalLengthIn * 25.4, 1), label: "Total weld seam length (mm)",
+                            title: "Edit the total weld seam length; it is split evenly over all segments",
+                            toInches: value => value / 25.4, error: "Please enter a weld seam length greater than 0.",
+                            done: value => `Weld seam length ${formatNumber(value, 2)} mm split into ${segments.length} segment(s).` },
+                        2: { original: plainNumber(totalDegrees, 1), label: "Total angle (°)",
+                            title: "Edit the total angle; the weld seam length follows from the layer diameter and is split evenly over all segments",
+                            toInches: value => value / 360 * circumferenceIn, error: "Please enter an angle greater than 0.",
+                            done: value => `Total angle ${formatNumber(value, 1)}° (${formatNumber(value / 360 * circumferenceIn * 25.4, 1)} mm) split into ${segments.length} segment(s).` },
+                        3: { original: plainNumber(totalDegrees / 360, 2), label: "Total turns",
+                            title: "Edit the total number of turns; the weld seam length follows from the layer diameter and is split evenly over all segments",
+                            toInches: value => value * circumferenceIn, error: "Please enter a number of turns greater than 0.",
+                            done: value => `Total ${formatNumber(value, 2)} turns (${formatNumber(value * circumferenceIn * 25.4, 1)} mm) split into ${segments.length} segment(s).` }
+                    };
+                    const editable = totals[index] && !isLocked("segment_time") && (index === 1 || diameter);
+                    if (editable) {
+                        const total = totals[index];
                         const field = document.createElement("input");
                         field.type = "text";
                         field.className = "overview-input";
-                        const original = plainNumber(totalLengthIn * 25.4, 1);
-                        field.value = original;
-                        field.setAttribute("aria-label", "Total weld seam length (mm)");
-                        field.title = "Edit the total weld seam length; it is split evenly over all segments";
+                        field.value = total.original;
+                        field.setAttribute("aria-label", total.label);
+                        field.title = total.title;
                         field.onkeydown = event => {
                             event.stopPropagation();
                             if (event.key === "Enter") { event.preventDefault(); field.blur(); }
-                            if (event.key === "Escape") { field.value = original; field.blur(); }
+                            if (event.key === "Escape") { field.value = total.original; field.blur(); }
                         };
                         field.onchange = () => {
-                            const mm = parseNumberInput(field.value);
-                            if (!(mm > 0)) {
-                                document.getElementById("status").textContent = "Please enter a weld seam length greater than 0.";
-                                field.value = original;
+                            const value = parseNumberInput(field.value);
+                            if (!(value > 0)) {
+                                document.getElementById("status").textContent = total.error;
+                                field.value = total.original;
                                 return;
                             }
-                            recordHistoryAction("Set weld seam length", () => {
-                                distributeSeamLength(file, mm / 25.4);
+                            recordHistoryAction(index === 1 ? "Set weld seam length" : index === 2 ? "Set total angle" : "Set total turns", () => {
+                                distributeSeamLength(file, total.toInches(value));
                                 renderSegmentList(file);
                             });
-                            document.getElementById("status").textContent =
-                                `Weld seam length ${formatNumber(mm, 2)} mm split into ${segments.length} segment(s).`;
+                            document.getElementById("status").textContent = total.done(value);
                         };
                         cell.appendChild(field);
+                    } else if (index === 1) {
+                        cell.textContent = plainNumber(totalLengthIn * 25.4, 1);
                     } else {
                         cell.textContent = text;
                     }

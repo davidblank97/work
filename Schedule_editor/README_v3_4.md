@@ -56,7 +56,7 @@ Die Suite fasst den **Schedule Editor**, den **WDR Converter** (Welddata Convert
 
 ## Start
 
-`Lib_Schedule_Editor_v3_4.html` in einem aktuellen Browser oeffnen. Es erscheint eine **Startseite** mit fuenf Karten:
+`Lib_Schedule_Editor_v3_4.html` in einem aktuellen Browser oeffnen. Es erscheint eine **Startseite** mit den Hauptwerkzeugen (Schedule Editor, WDR Converter, Pendant Layout) und darunter, kompakt und gekennzeichnet, den Werkzeugen in Entwicklung (Chainset Editor, Weld Cross-Section):
 
 - **Schedule Editor:** Liburdi-Schedule-XML-Dateien bearbeiten, vergleichen und speichern (Beschreibung ab „Aufbau der Oberflaeche“).
 - **WDR Converter:** Schweissdaten-Aufzeichnungen (Liburdi Data Logs, CSV) auswerten: je CSV eine Heat-Input-Auswertung als Excel-Datei plus eine Sammeltabelle aller Raupen (siehe „WDR Converter: Heat-Input-Auswertung“), oder wie bisher nur die Rohdaten als .xlsx. Chrome/Edge fragen beim Start nach einem Zielordner und schreiben die Dateien direkt dorthin; andere Browser laden ein ZIP herunter. XML-Dateien werden unveraendert kopiert.
@@ -356,6 +356,8 @@ Die Werte in der Segment-Tabelle sind direkt editierbar (Klick in die Zahl, Ente
 - **Turns:** Laenge = Umdrehungen × π × `layer_diameter`
 - **Weld time:** Laenge = Zeit × mittlerer Vorschub des Segments; Eingabe als `320`, `5:20`, `1:05:20` oder `5 min 20 s`. Nur bei zwei oder mehr Segmenten mit gueltigen Vorschub-/Dwell-Werten editierbar.
 - **Total – Length:** entspricht dem Feld `Weld seam length` und verteilt gleichmaessig auf alle Segmente.
+
+**Total – Angle / Turns:** Gesamtwinkel (°) und Umdrehungen sind ebenfalls editierbar, auch bei mehreren Segmenten. Der Wert wird ueber den Lagendurchmesser (`layer_diameter`) in die Nahtlaenge umgerechnet und gleichmaessig auf alle Segmente verteilt (z. B. 720° bei zwei Segmenten = je 360°). Ohne Lagendurchmesser oder bei gesperrtem `segment_time` sind die Felder nur Anzeige.
 
 Bei nur einem Segment uebernimmt eine geaenderte Laenge direkt die Nahtlaenge.
 
