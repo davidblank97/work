@@ -251,6 +251,7 @@ Zeigt die Fuge und den Lagenaufbau im Querschnitt. Die Lagengroessen kommen aus 
   - Bei der Fuellung werden die Fuell-Schedules Raupe fuer Raupe abwechselnd verwendet, z. B. Fill-OUT und Fill-IN in einer Lage.
   - Die Tabelle zeigt Lagen und Raupen getrennt.
   - **Darstellung:** Die Raupen einer Lage sind geschichtet. Jede Raupe beginnt dick an ihrer Flanke und laeuft mit hohler Oberseite ueber einen Teil der Fugenbreite aus („Bead width (% of groove width)“, Standard 75 %). Die naechste Raupe liegt in der Mitte auf der vorigen. Das ist reine Darstellung; die Flaechen bleiben unveraendert.
+- **Alle ausblenden:** Der Button „Hide all“ neben „Schedules and pass types“ blendet alle Lagen in der Grafik aus, nur die Fuge bleibt sichtbar. „Show all“ zeigt sie wieder. Tabelle, Legende, SVG-Download und Programmuebersicht bleiben unveraendert; die Einstellung wird nicht gespeichert.
 - **Wurzel orbital oder von Hand:** Ist einem Schedule der Lagentyp „Root (orbital)“ zugeordnet (oder heisst es „Root“/„Wurzel“), wird die Wurzel aus diesem Schedule berechnet und ist die erste Raupe im Chainset. Sonst gibt es eine Handwurzel mit fester Hoehe nur, wenn das Haekchen „Hand root“ gesetzt ist (Standard: aus); sie steht nicht im Chainset. Ohne Haekchen beginnt der Aufbau direkt mit Hot Pass 1 am Fugengrund.
 - **Ausgleichslage:** fuellt bis zur Wanddicke. Weicht die noetige Flaeche um mehr als 5 % vom Schedule ab, steht ein Hinweis unter der Grafik.
 - **Decklage:**

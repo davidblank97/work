@@ -646,6 +646,7 @@
                 "J6° Orbital WHP": "J6° Orbital WHP",
                 "Original Orbital": "Original Orbital",
                 "Hand root": "Handwurzel",
+                "Hide all passes in the drawing above, only the bevel stays visible (the table is not changed)": "Alle Lagen in der Grafik oben ausblenden, nur die Fuge bleibt sichtbar (die Tabelle bleibt unverändert)",
                 "Hand-welded root without schedule (an orbital root comes from a schedule with pass type Root (orbital))": "Von Hand geschweißte Wurzel ohne Schedule (eine Orbital-Wurzel kommt aus einem Schedule mit Raupenart Root (orbital))",
                 "Root gap of the selected bevel; empty = gap of the drawing. Stored per bevel.": "Wurzelspalt der gewählten Fuge; leer = Spalt aus der Zeichnung. Wird je Fuge gespeichert.",
                 "Parametric": "Parametrisch",
@@ -19644,6 +19645,9 @@ input, select, textarea { font: inherit; }
         .xs-main { flex: 1; display: grid; grid-template-columns: minmax(480px, 1fr) 420px; gap: 16px; padding: 20px 24px; align-items: start; }
         .xs-side { display: flex; flex-direction: column; gap: 16px; }
         .xs-panel { border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-panel); padding: 14px 16px; }
+        .xs-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 10px; }
+        .xs-panel-head h2 { margin: 0; }
+        .xs-small-btn { padding: 3px 10px; font-size: 12px; }
         .xs-panel h2 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); }
 
         .xs-drawing svg { display: block; width: 100%; height: auto; max-height: 70vh; background: #1d1a17; border-radius: 6px; }
@@ -19747,7 +19751,10 @@ input, select, textarea { font: inherit; }
             </section>
 
             <section class="xs-panel">
-                <h2>Schedules and pass types</h2>
+                <div class="xs-panel-head">
+                    <h2>Schedules and pass types</h2>
+                    <button type="button" id="xsHidePassesBtn" class="btn-secondary xs-small-btn" aria-pressed="false" title="Hide all passes in the drawing above, only the bevel stays visible (the table is not changed)">Hide all</button>
+                </div>
                 <div id="xsSchedules" class="xs-list"></div>
             </section>
         </div>
@@ -20423,13 +20430,18 @@ input, select, textarea { font: inherit; }
             }
 
             let lastResult = null;
+            // „Hide all“: the drawing shows only the bevel (view only, not stored; table, legend and export unchanged)
+            let passesHidden = false;
+            const bevelView = result => ({ ...result, passes: [], beads: [], wingBeads: [], wingWidth: null });
             function render() {
                 const list = schedules();
                 renderSettings();
                 renderSchedules(list);
                 const result = layout(list);
                 lastResult = result;
-                $("xsDrawing").replaceChildren(drawing(result));
+                $("xsDrawing").replaceChildren(drawing(passesHidden ? bevelView(result) : result));
+                $("xsHidePassesBtn").textContent = passesHidden ? "Show all" : "Hide all";
+                $("xsHidePassesBtn").setAttribute("aria-pressed", String(passesHidden));
                 $("xsLegend").innerHTML = legend(result);
                 $("xsNotes").replaceChildren(...result.notes.map(note => { const line = document.createElement("div"); line.textContent = note; return line; }));
             }
@@ -20685,6 +20697,7 @@ input, select, textarea { font: inherit; }
             numberField("xsCapBead", "capBeadWidth");
             numberField("xsCapOffset", "capOffset");
             // root gap per bevel; empty = gap of the drawing
+            $("xsHidePassesBtn").onclick = () => { passesHidden = !passesHidden; render(); };
             $("xsGap").onchange = () => {
                 const text = $("xsGap").value.trim().replace(",", ".");
                 const value = Number(text);

@@ -637,6 +637,7 @@
                 "J6° Orbital WHP": "J6° Orbital WHP",
                 "Original Orbital": "Original Orbital",
                 "Hand root": "Handwurzel",
+                "Hide all passes in the drawing above, only the bevel stays visible (the table is not changed)": "Alle Lagen in der Grafik oben ausblenden, nur die Fuge bleibt sichtbar (die Tabelle bleibt unverändert)",
                 "Hand-welded root without schedule (an orbital root comes from a schedule with pass type Root (orbital))": "Von Hand geschweißte Wurzel ohne Schedule (eine Orbital-Wurzel kommt aus einem Schedule mit Raupenart Root (orbital))",
                 "Root gap of the selected bevel; empty = gap of the drawing. Stored per bevel.": "Wurzelspalt der gewählten Fuge; leer = Spalt aus der Zeichnung. Wird je Fuge gespeichert.",
                 "Parametric": "Parametrisch",

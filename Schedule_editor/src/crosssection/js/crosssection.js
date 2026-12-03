@@ -666,13 +666,18 @@
             }
 
             let lastResult = null;
+            // „Hide all“: the drawing shows only the bevel (view only, not stored; table, legend and export unchanged)
+            let passesHidden = false;
+            const bevelView = result => ({ ...result, passes: [], beads: [], wingBeads: [], wingWidth: null });
             function render() {
                 const list = schedules();
                 renderSettings();
                 renderSchedules(list);
                 const result = layout(list);
                 lastResult = result;
-                $("xsDrawing").replaceChildren(drawing(result));
+                $("xsDrawing").replaceChildren(drawing(passesHidden ? bevelView(result) : result));
+                $("xsHidePassesBtn").textContent = passesHidden ? "Show all" : "Hide all";
+                $("xsHidePassesBtn").setAttribute("aria-pressed", String(passesHidden));
                 $("xsLegend").innerHTML = legend(result);
                 $("xsNotes").replaceChildren(...result.notes.map(note => { const line = document.createElement("div"); line.textContent = note; return line; }));
             }
@@ -928,6 +933,7 @@
             numberField("xsCapBead", "capBeadWidth");
             numberField("xsCapOffset", "capOffset");
             // root gap per bevel; empty = gap of the drawing
+            $("xsHidePassesBtn").onclick = () => { passesHidden = !passesHidden; render(); };
             $("xsGap").onchange = () => {
                 const text = $("xsGap").value.trim().replace(",", ".");
                 const value = Number(text);

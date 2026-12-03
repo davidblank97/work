@@ -281,6 +281,12 @@ module.exports = [
             await xs.selectOption("#xsBevel", "builtin-orbital");
             t.check("root pushed through the land", await xs.locator("svg .xs-penetration").count() === 1);
             t.check("groove line under the root dashed", await xs.locator("svg .xs-root-outline[stroke-dasharray]").count() === 2);
+            // Hide all: nur die Fuge, Tabelle bleibt
+            await xs.click("#xsHidePassesBtn");
+            t.check("hide all: only the bevel", await xs.locator("#xsDrawing svg .xs-pass").count() === 0 && await xs.locator("#xsDrawing svg polygon").count() >= 2
+                && await xs.textContent("#xsHidePassesBtn") === "Show all" && (await xs.textContent("#xsLegend")).includes("Root (orbital)"));
+            await xs.click("#xsHidePassesBtn");
+            t.check("show all again", await xs.locator("#xsDrawing svg .xs-pass").count() > 0 && await xs.textContent("#xsHidePassesBtn") === "Hide all");
             await xs.selectOption("#xsBevel", "builtin-original");
             t.check("no penetration shape without land", await xs.locator("svg .xs-penetration").count() === 0);
             // Wing cap: cap 25 mm (4 beads), +5 mm per side = 35 mm -> 6 beads
