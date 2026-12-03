@@ -278,6 +278,10 @@ module.exports = [
             });
             t.check("orbital root from the schedule", root.orbital && root.schedule.startsWith("0402") && Math.abs(root.area - root.planned) < 1e-6, JSON.stringify(root));
             t.check("legend says orbital", (await xs.textContent("#xsLegend")).includes("Root (orbital)"));
+            await xs.selectOption("#xsBevel", "builtin-orbital");
+            t.check("root pushed through the land", await xs.locator("svg .xs-penetration").count() === 1);
+            await xs.selectOption("#xsBevel", "builtin-original");
+            t.check("no penetration shape without land", await xs.locator("svg .xs-penetration").count() === 0);
             // Wing cap: cap 25 mm (4 beads), +5 mm per side = 35 mm -> 6 beads
             await xs.fill("#xsCapWidth", "25");
             await xs.dispatchEvent("#xsCapWidth", "change");
@@ -369,7 +373,12 @@ module.exports = [
             t.check("walls shifted (whole groove 2 mm narrower)", Math.abs(topBefore - topAfter - 2) < 1e-6, `${topBefore} ${topAfter}`);
             t.check("gap stored per bevel", await frame.evaluate(() => JSON.parse(localStorage.getItem("crossSectionSettings")).gaps["builtin-j10-hand"]) === 3);
             await frame.selectOption("#xsBevel", "builtin-j6-orbital-whp");
-            { const g = await gapOf(), v = await frame.inputValue("#xsGap"); t.check("other bevel keeps its own gap", Math.abs(g - 3.69) < 0.01 && v === "", `${g} "${v}"`); }
+            { const g = await gapOf(), v = await frame.inputValue("#xsGap"); t.check("other bevel keeps its own gap (orbital: closed, gap 0)", Math.abs(g) < 1e-6 && v === "", `${g} "${v}"`); }
+            // Orbital-Fuge: Steg 1,5 mm, U-Boden 3,69 mm breit, Wanddicke 41 mm
+            const land = await frame.evaluate(() => { const g = CrossSection.geometry(undefined, { shrink: false }); return { land: g.land, bottom: g.widthAbove(1.5), below: g.widthAt(1), T: g.T }; });
+            t.check("orbital bevel: land 1.5 mm, closed below, groove bottom 3.69 mm", land.land === 1.5 && land.below === 0 && Math.abs(land.bottom - 3.69) < 0.01, JSON.stringify(land));
+            t.check("orbital bevel: wall thickness 41 incl. land", await frame.inputValue("#xsThickness") === "41");
+            t.check("label names the land", (await frame.textContent("svg")).includes("land 1.5 mm"));
             await frame.selectOption("#xsBevel", "builtin-j10-hand");
             await frame.fill("#xsGap", "");
             await frame.dispatchEvent("#xsGap", "change");

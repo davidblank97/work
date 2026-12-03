@@ -756,6 +756,7 @@
             },
             patterns: [
                 [/^drawing \(([\d.]+)\)$/, "Zeichnung ($1)"],
+                [/^Root penetration through the land \(([\d.]+) mm\)$/, "Wurzel durch den Steg gedrückt ($1 mm)"],
                 // Start page / titles
                 [/Liburdi Schedule Editor v?([\d.]+) [-–] Help/, "Liburdi Schedule Editor $1 – Hilfe"],
                 [/Pendant Key Layout Editor · Simplified v(\d+) — Offline \(JOG \/ WELD \/ WELD2 \+ PDF preview\) · XML format:/, "Pendant-Tastenlayout-Editor · vereinfacht v$1 — offline (JOG / WELD / WELD2 + PDF-Vorschau) · XML-Format:"],
@@ -997,6 +998,7 @@
                 // Weld Cross-Section
                 [/Groove (\S+) mm² · top width (\S+) mm · wire Ø (\S+) mm/, "Fuge $1 mm² · Breite oben $2 mm · Draht Ø $3 mm"],
                 [/T = (\S+) mm/, "T = $1 mm"],
+                [/root gap (\S+) mm · land (\S+) mm/, "Spalt $1 mm · Steg $2 mm"],
                 [/root gap (\S+) mm/, "Spalt $1 mm"],
                 [/cap (\S+) mm · wing cap (\S+) mm/, "Decklage $1 mm · Wing Cap $2 mm"],
                 [/cap (\S+) mm/, "Decklage $1 mm"],
