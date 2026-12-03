@@ -280,6 +280,7 @@ module.exports = [
             t.check("legend says orbital", (await xs.textContent("#xsLegend")).includes("Root (orbital)"));
             await xs.selectOption("#xsBevel", "builtin-orbital");
             t.check("root pushed through the land", await xs.locator("svg .xs-penetration").count() === 1);
+            t.check("groove line under the root dashed", await xs.locator("svg .xs-root-outline[stroke-dasharray]").count() === 2);
             await xs.selectOption("#xsBevel", "builtin-original");
             t.check("no penetration shape without land", await xs.locator("svg .xs-penetration").count() === 0);
             // Wing cap: cap 25 mm (4 beads), +5 mm per side = 35 mm -> 6 beads

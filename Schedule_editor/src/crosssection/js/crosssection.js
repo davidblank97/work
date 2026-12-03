@@ -468,6 +468,15 @@
                     const xl = rootLeft - 1; const xr = rootRight + 1;
                     make("path", { d: `M${fmt(xl)} 0 Q${fmt((xl + xr) / 2)} ${fmt(2 * reinf)} ${fmt(xr)} 0 Z`, fill: TYPE.root.color, stroke: "#1d1a17", "stroke-width": 1, class: "xs-pass is-root", ...stroke }, passGroup);
                 }
+                // Groove line covered by the root (land joint, groove bottom, walls up to the top of the root): dashed
+                if (rootPass) {
+                    const yTop = Math.min(T, rootPass.y1);
+                    ["left", "right"].forEach(side => {
+                        const x = y => (side === "left" ? geo.left(y) : geo.right(y));
+                        const points = [[x(0), 0], ...wallPoints(side, 0, yTop), [x(yTop), yTop]].map(([px, py]) => `${fmt(px)},${fmt(Y(py))}`).join(" ");
+                        make("polyline", { points, fill: "none", stroke: "#4a3f38", "stroke-width": 1, "stroke-dasharray": "3 2", class: "xs-root-outline", "pointer-events": "none", ...stroke }, svg);
+                    });
+                }
                 // Cap beads above T, laid from one side (setting „Cap direction“): each bead lies partly on the previous
                 // one, its top is lifted by the bead below on the overlapping side. The wing cap is a second row on top
                 // of the first cap, laid the same way. Visual only.
