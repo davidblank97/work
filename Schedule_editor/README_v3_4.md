@@ -221,7 +221,7 @@ Reiht die im Schedule Editor geladenen Schedules zu einem **Chainset** aneinande
 Zeigt die Fuge und den Lagenaufbau im Querschnitt. Die Lagengroessen kommen aus den im Schedule Editor geladenen Schedules; an den Schedules wird nichts geaendert.
 
 - **Fuge:**
-  - Eingebaut ist „J10° (Hand)“, die Fuge aus `data/weld_crosssection/fuge orginal-Sketch.dxf`: Spalt 5 mm, 30° je Seite bis 10 mm, dann ca. 1° je Seite.
+  - Eingebaut ist „N1° (Hand)“, die Fuge aus `data/weld_crosssection/fuge orginal-Sketch.dxf`: Spalt 5 mm, 30° je Seite bis 10 mm, dann ca. 1° je Seite.
   - Weitere Fugen ueber `Import DXF…` (LINE/LWPOLYLINE; die Fugenflanken sind die inneren, nicht waagerechten Kanten) oder als „Parametric“ (Spalt, unterer Winkel und Hoehe, oberer Winkel). Importierte Fugen bleiben im Browser gespeichert, `Delete bevel` entfernt sie.
   - Die **Wanddicke** ist frei einstellbar; die obere Flanke wird dazu verlaengert bzw. gekuerzt.
   - **Schrumpfung:** Die Fuge wird beim Schweissen oben schmaler (gemessen 17,5 → 12 mm). „Top width after welding“ gibt die Breite oben nach dem Schweissen an (je Fuge gespeichert, fuer die Original-Fuge 12 mm; leer = keine Schrumpfung).

@@ -631,7 +631,7 @@
                 "Open Weld Cross-Section →": "Nahtquerschnitt öffnen →",
                 "Show the bevel and the pass layout: root, hot passes, fill, compensation and cap from the loaded schedules.": "Fuge und Lagenaufbau anzeigen: Wurzel, Hot Passes, Füllung, Ausgleichslage und Decklage aus den geladenen Schedules.",
                 "Bevel": "Fuge",
-                "J10° (Hand)": "J10° (Hand)",
+                "N1° (Hand)": "N1° (Hand)",
                 "Parametric": "Parametrisch",
                 "Import DXF…": "DXF importieren…",
                 "Delete bevel": "Fuge löschen",
