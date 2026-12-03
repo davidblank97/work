@@ -216,6 +216,18 @@
             }
         };
         document.getElementById("localStorageBackupImportBtn").onclick = () => localStorageBackupFile.click();
+        // Clear the whole localStorage of the suite (all apps share it) and reload the suite.
+        document.getElementById("localStorageClearBtn").onclick = () => {
+            const count = (() => { try { return localStorage.length; } catch (error) { return 0; } })();
+            if (!window.confirm(`Delete all ${count} settings stored in the browser for the whole suite (editor, WDR, chainset, cross-section, language)? Loaded files that are not saved are lost. This cannot be undone.`)) return;
+            try {
+                localStorage.clear();
+            } catch (error) {
+                localStorageBackupStatus.textContent = `Could not clear the local storage: ${error.message}`;
+                return;
+            }
+            (window.top || window).location.reload();
+        };
         localStorageBackupFile.onchange = async event => {
             const file = event.target.files[0];
             if (!file) return;

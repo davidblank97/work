@@ -232,6 +232,8 @@
                 "Please enter an angle greater than 0.": "Bitte einen Winkel größer als 0 eingeben.",
                 "Please enter a number of turns greater than 0.": "Bitte eine Anzahl Umdrehungen größer als 0 eingeben.",
                 "Applications in development": "Anwendungen in Entwicklung",
+                "Delete all settings stored in the browser for the whole suite (all apps). Export a backup first if needed.": "Alle im Browser gespeicherten Einstellungen der ganzen Suite (alle Apps) löschen. Bei Bedarf vorher eine Sicherung exportieren.",
+                "Clear local storage…": "Local Storage leeren…",
                 "Set weld seam length": "Nahtlänge festlegen",
                 "Edit segment length": "Segmentlänge bearbeiten",
                 "Edit the total weld seam length; it is split evenly over all segments": "Gesamte Nahtlänge bearbeiten; sie wird gleichmäßig auf alle Segmente verteilt",
@@ -638,7 +640,7 @@
                 "Open Weld Cross-Section →": "Nahtquerschnitt öffnen →",
                 "Show the bevel and the pass layout: root, hot passes, fill, compensation and cap from the loaded schedules.": "Fuge und Lagenaufbau anzeigen: Wurzel, Hot Passes, Füllung, Ausgleichslage und Decklage aus den geladenen Schedules.",
                 "Bevel": "Fuge",
-                "Original (DXF)": "Original (DXF)",
+                "J10° (Hand)": "J10° (Hand)",
                 "Parametric": "Parametrisch",
                 "Import DXF…": "DXF importieren…",
                 "Delete bevel": "Fuge löschen",
@@ -840,6 +842,8 @@
                 [/Missing\/invalid values: (.+)/, "Fehlende/ungültige Werte: $1"],
                 [/Invalid override value: (.+)/, "Ungültiger Override-Wert: $1"],
                 [/Export failed: (.*)/, "Export fehlgeschlagen: $1"],
+                [/Delete all (\d+) settings stored in the browser for the whole suite \(editor, WDR, chainset, cross-section, language\)\? Loaded files that are not saved are lost\. This cannot be undone\./, "Alle $1 im Browser gespeicherten Einstellungen der ganzen Suite löschen (Editor, WDR, Chainset, Nahtquerschnitt, Sprache)? Nicht gespeicherte geladene Dateien gehen verloren. Das kann nicht rückgängig gemacht werden."],
+                [/Could not clear the local storage: (.*)/, "Local Storage konnte nicht geleert werden: $1"],
                 [/Import failed: (.*)/, "Import fehlgeschlagen: $1"],
                 [/Unknown backup entry: (.*)/, "Unbekannter Sicherungseintrag: $1"],
                 [/Invalid data for backup entry: (.*)/, "Ungültige Daten für Sicherungseintrag: $1"],
@@ -5410,6 +5414,24 @@
         html[lang="de"] [data-lang="en"] {
             display: none !important;
         }
+
+        /* Settings: Local Storage leeren (destruktiv) */
+        .btn-danger-outline {
+            height: 28px;
+            padding: 0 12px;
+            border: 1px solid var(--danger);
+            border-radius: 7px;
+            background: transparent;
+            color: var(--danger);
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-danger-outline:hover {
+            background: rgba(240, 120, 120, 0.12);
+            border-color: var(--danger-hover);
+            color: var(--danger-hover);
+        }
     </style>
 
 <div id="sidebar">
@@ -7254,6 +7276,11 @@
             <section class="settings-section">
                 <h4>Backup</h4>
                 <p>Editor settings as JSON (import reloads the page).</p>
+            </section>
+            <section class="settings-section">
+                <h4>Reset</h4>
+                <p>Delete all settings stored in the browser for the whole suite (all apps). Export a backup first if needed.</p>
+                <button id="localStorageClearBtn" class="btn-danger-outline" type="button">Clear local storage…</button>
             </section>
             <input id="localStorageBackupFile" type="file" accept=".json,application/json" hidden>
             <p id="localStorageBackupStatus" class="storage-backup-status" role="status" aria-live="polite"></p>
@@ -13566,6 +13593,18 @@ ${globalKeys.length ? `
             }
         };
         document.getElementById("localStorageBackupImportBtn").onclick = () => localStorageBackupFile.click();
+        // Clear the whole localStorage of the suite (all apps share it) and reload the suite.
+        document.getElementById("localStorageClearBtn").onclick = () => {
+            const count = (() => { try { return localStorage.length; } catch (error) { return 0; } })();
+            if (!window.confirm(`Delete all ${count} settings stored in the browser for the whole suite (editor, WDR, chainset, cross-section, language)? Loaded files that are not saved are lost. This cannot be undone.`)) return;
+            try {
+                localStorage.clear();
+            } catch (error) {
+                localStorageBackupStatus.textContent = `Could not clear the local storage: ${error.message}`;
+                return;
+            }
+            (window.top || window).location.reload();
+        };
         localStorageBackupFile.onchange = async event => {
             const file = event.target.files[0];
             if (!file) return;
@@ -19734,7 +19773,7 @@ input, select, textarea { font: inherit; }
             // then about 1° per side up to 41 mm.
             const BUILTIN_BEVELS = [{
                 id: "builtin-original",
-                name: "Original (DXF)",
+                name: "J10° (Hand)",
                 left: [[-2.5, 0], [-8.273502692, 10], [-8.814609295, 41]],
                 right: [[2.5, 0], [8.273502692, 10], [8.814609705, 41]],
                 thickness: 41

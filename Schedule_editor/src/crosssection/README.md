@@ -5,7 +5,7 @@ Draws the bevel and the pass layout (hand root, hot pass 1/2, fill, compensation
 - **Files:** `index.html`, `style.css`, `js/crosssection.js` (one IIFE; `window.CrossSection` exposes `geometry`, `layout`, `parseDxf`, `schedules`, `settings` for tests).
 - **Coordinates:** mm, x across the groove (0 = centre), y from the root (0 = inside of the pipe) up to the wall thickness T.
 - **Bevels:** left/right wall as point lists.
-  - Built-in „Original (DXF)“ = `data/weld_crosssection/fuge orginal-Sketch.dxf` (gap 5 mm, 30° per side to 10 mm, ≈1° per side to 41 mm).
+  - Built-in „J10° (Hand)“ (id builtin-original) = `data/weld_crosssection/fuge orginal-Sketch.dxf` (gap 5 mm, 30° per side to 10 mm, ≈1° per side to 41 mm).
   - „Parametric“ (gap, lower angle/height, upper angle) and DXF imports (localStorage `crossSectionBevels`).
   - Beyond the last point a wall is extended with its last segment, so T is free.
 - **DXF import (`parseDxf`):** LINE and LWPOLYLINE in the ENTITIES section. Groove walls = non-horizontal edges that are not on the outer plate boundary (min/max x), split by the centre line and chained by y. The result is shifted to centre x = 0 and root y = 0; T = top of the walls.

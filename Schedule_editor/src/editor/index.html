@@ -436,6 +436,11 @@
                 <h4>Backup</h4>
                 <p>Editor settings as JSON (import reloads the page).</p>
             </section>
+            <section class="settings-section">
+                <h4>Reset</h4>
+                <p>Delete all settings stored in the browser for the whole suite (all apps). Export a backup first if needed.</p>
+                <button id="localStorageClearBtn" class="btn-danger-outline" type="button">Clear local storage…</button>
+            </section>
             <input id="localStorageBackupFile" type="file" accept=".json,application/json" hidden>
             <p id="localStorageBackupStatus" class="storage-backup-status" role="status" aria-live="polite"></p>
             <div class="modal-actions storage-modal-actions">

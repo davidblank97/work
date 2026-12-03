@@ -27,7 +27,7 @@
             // then about 1° per side up to 41 mm.
             const BUILTIN_BEVELS = [{
                 id: "builtin-original",
-                name: "Original (DXF)",
+                name: "J10° (Hand)",
                 left: [[-2.5, 0], [-8.273502692, 10], [-8.814609295, 41]],
                 right: [[2.5, 0], [8.273502692, 10], [8.814609705, 41]],
                 thickness: 41

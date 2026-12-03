@@ -221,7 +221,7 @@ Reiht die im Schedule Editor geladenen Schedules zu einem **Chainset** aneinande
 Zeigt die Fuge und den Lagenaufbau im Querschnitt. Die Lagengroessen kommen aus den im Schedule Editor geladenen Schedules; an den Schedules wird nichts geaendert.
 
 - **Fuge:**
-  - Eingebaut ist „Original (DXF)“, die Fuge aus `data/weld_crosssection/fuge orginal-Sketch.dxf`: Spalt 5 mm, 30° je Seite bis 10 mm, dann ca. 1° je Seite.
+  - Eingebaut ist „J10° (Hand)“, die Fuge aus `data/weld_crosssection/fuge orginal-Sketch.dxf`: Spalt 5 mm, 30° je Seite bis 10 mm, dann ca. 1° je Seite.
   - Weitere Fugen ueber `Import DXF…` (LINE/LWPOLYLINE; die Fugenflanken sind die inneren, nicht waagerechten Kanten) oder als „Parametric“ (Spalt, unterer Winkel und Hoehe, oberer Winkel). Importierte Fugen bleiben im Browser gespeichert, `Delete bevel` entfernt sie.
   - Die **Wanddicke** ist frei einstellbar; die obere Flanke wird dazu verlaengert bzw. gekuerzt.
   - **Schrumpfung:** Die Fuge wird beim Schweissen oben schmaler (gemessen 17,5 → 12 mm). „Top width after welding“ gibt die Breite oben nach dem Schweissen an (je Fuge gespeichert, fuer die Original-Fuge 12 mm; leer = keine Schrumpfung).
@@ -572,6 +572,8 @@ Die Anzeige in der Kopfzeile nennt die Zahl ungespeicherter Dateien. Beim Schlie
 ## Lokale Einstellungen
 
 Ausgeblendete, wichtige und gesperrte Parameter, die Parameter-Reihenfolge, die XDR-Schemas, eigene Head-Werte, Einheiten, Aenderungsprotokoll und Sidebar-Ausklappzustaende werden im `localStorage` des Browsers gespeichert. Diese Einstellungen sind browser- und profilbezogen. Beschaedigte Eintraege werden beim Start ignoriert und durch Standardwerte ersetzt. Das Aenderungsprotokoll (`Tools > Change Log`) bleibt ueber Sitzungen erhalten. Die XDR-Schema-Versionen liegen ebenfalls dort (`scheduleEditorXdrSchemas`, aktive Version in `scheduleEditorActiveXdr`). Mit `Tools > Settings` koennen diese Daten als JSON exportiert und spaeter wieder importiert werden (auch Sprache, WPS-Bereiche, Safety Margin, Nahtname und „Prepared by“).
+
+**Local Storage leeren:** Unter `Settings › Reset` loescht „Clear local storage…“ nach einer Sicherheitsabfrage alle im Browser gespeicherten Einstellungen der ganzen Suite (alle Apps, auch Sprache, Zielbereiche, WPS, Nahtquerschnitt, Chainset) und laedt die Suite neu. Vorher bei Bedarf mit „Export JSON“ sichern.
 
 Der Editor erwartet Schedule-XML-Dateien mit den bekannten Liburdi-Bereichen. Nicht passende oder fehlerhafte XML-Dateien werden beim Laden abgewiesen.
 

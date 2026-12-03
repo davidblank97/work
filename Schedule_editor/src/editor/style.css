@@ -3707,3 +3707,21 @@
         html[lang="de"] [data-lang="en"] {
             display: none !important;
         }
+
+        /* Settings: Local Storage leeren (destruktiv) */
+        .btn-danger-outline {
+            height: 28px;
+            padding: 0 12px;
+            border: 1px solid var(--danger);
+            border-radius: 7px;
+            background: transparent;
+            color: var(--danger);
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-danger-outline:hover {
+            background: rgba(240, 120, 120, 0.12);
+            border-color: var(--danger-hover);
+            color: var(--danger-hover);
+        }

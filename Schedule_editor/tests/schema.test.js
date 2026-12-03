@@ -93,5 +93,32 @@ module.exports = [
             await page.waitForTimeout(150);
             t.check("invalid XDR rejected", (await frame2.textContent("#status")).includes("XDR not loaded"));
         }
+    },
+    {
+        name: "settings: clear the whole local storage",
+        async run(t) {
+            const { page, frame } = await t.openApp("editor", {
+                beforeLoad: page => page.addInitScript(() => {
+                    if (!sessionStorage.getItem("seeded")) {
+                        sessionStorage.setItem("seeded", "1");
+                        localStorage.setItem("scheduleSuiteLanguage", "en");
+                        localStorage.setItem("crossSectionSettings", "{}");
+                        localStorage.setItem("hiddenFields", "[\"pri_amp\"]");
+                    }
+                })
+            });
+            await frame.click("#localStorageBackupBtn");
+            t.check("button in Settings", await frame.locator("#localStorageClearBtn").count() === 1);
+            // Abbrechen: nichts geloescht
+            page.once("dialog", dialog => dialog.dismiss());
+            await frame.click("#localStorageClearBtn");
+            t.check("cancel keeps the storage", await page.evaluate(() => localStorage.length) >= 3);
+            // Bestaetigen: alles geloescht, Suite neu geladen
+            page.once("dialog", dialog => dialog.accept());
+            await Promise.all([page.waitForEvent("load"), frame.click("#localStorageClearBtn")]);
+            // nach dem Neuladen legt der Editor nur seine Standardwerte (eingebautes XDR) neu an
+            const keys = await page.evaluate(() => Object.keys(localStorage));
+            t.check("stored settings deleted", !keys.includes("hiddenFields") && !keys.includes("crossSectionSettings") && !keys.includes("scheduleSuiteLanguage"), keys.join());
+        }
     }
 ];
