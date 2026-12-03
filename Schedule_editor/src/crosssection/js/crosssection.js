@@ -870,10 +870,9 @@
                     if (!editor) await new Promise(resolve => setTimeout(resolve, 100));
                 }
                 if (!editor) { status("The Chainset Editor could not be started."); return false; }
-                const scopeText = { full: "", fill: " (up to fill, without compensation and cap)", cap: " (cap only)" }[scope];
                 const loopText = loop.loopcount ? `, loop to ${loop.loopto} × ${loop.loopcount}` : "";
-                const note = `Weld Cross-Section: ${sequence.beads} bead(s)${scopeText}${loopText}, T = ${round(sequence.result.T)} mm, ${currentBevel().name}`;
-                const done = editor.setSequence(loop.entries, { note, loopto: loop.loopto, loopcount: loop.loopcount });
+                // the note of the chainset stays empty
+                const done = editor.setSequence(loop.entries, { loopto: loop.loopto, loopcount: loop.loopcount });
                 status(done ? `Chainset with ${sequence.beads} bead(s) and ${sequence.beads} return travel(s) created${loopText ? ` (${loop.entries.length} entries${loopText})` : ""}.` : "Chainset not created.");
                 return done;
             }

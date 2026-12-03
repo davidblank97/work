@@ -1,7 +1,7 @@
 # Suite shell (start page + router)
 
 - **`shell.html`:** the document head and the start page with the `#launcher` cards (styles inline): section „Tools“ (`nav.app-cards`, large cards) and section „In development“ (`nav.app-cards.is-compact`, compact cards with `.app-dev-badge`).
-  - It also holds the suite bar `#suite-bar`, the `#app-host` and one include per app template.
+  - It also holds the suite bar `#suite-bar` (order: Start, Schedule Editor, Chainset Editor, Weld Cross-Section, WDR Converter, Pendant Layout), the `#app-host` and one include per app template.
   - The header comment of the built file lives here.
 - **`router.js`:** `APPS` maps a route to its template.
   - `getFrame(route)` creates one iframe per app (`srcdoc` = template HTML with `<base href>` = suite URL, same origin). The iframe is kept alive when switching.

@@ -162,7 +162,7 @@ module.exports = [
                 && entries.every((name, i) => (i % 2 ? name === returnName : name === expected.beads[i / 2])), JSON.stringify(entries.slice(0, 8)));
             t.check("first bead hot pass 1, no hand root", entries[0].startsWith("0402") && !entries.includes("manual"));
             t.check("return tiles blue", hasReturn ? await cs.locator(".cs-tile.is-reverse").count() === expected.beads.length : true);
-            t.check("note from the cross-section", (await cs.evaluate(() => ChainsetEditor.state.note)).startsWith("Weld Cross-Section:"));
+            t.check("note stays empty", (await cs.evaluate(() => ChainsetEditor.state.note)) === "");
 
             // nur Decklage (ersetzt nach Rueckfrage), ohne Schleife
             page.on("dialog", dialog => dialog.accept());
@@ -170,9 +170,10 @@ module.exports = [
                 await page.click("#suite-bar [data-route=crosssection]");
                 await xs.selectOption("#xsChainsetScope", scope);
                 if (loop) await xs.check("#xsUseLoop"); else await xs.uncheck("#xsUseLoop");
-                const before = await cs.evaluate(() => ChainsetEditor.state.note + ChainsetEditor.state.entries.length);
+                // Marker in der Notiz: das neue Chainset setzt sie wieder leer
+                await cs.evaluate(() => { ChainsetEditor.state.note = "__before__"; });
                 await xs.click("#xsChainsetBtn");
-                await cs.waitForFunction(old => ChainsetEditor.state.note + ChainsetEditor.state.entries.length !== old, before);
+                await cs.waitForFunction(() => ChainsetEditor.state.note === "");
                 return cs.evaluate(() => ({ entries: ChainsetEditor.state.entries.map(entry => entry.fileName), loopto: ChainsetEditor.state.loopto, loopcount: ChainsetEditor.state.loopcount }));
             };
             let chain = await create("cap", false);

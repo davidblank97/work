@@ -13,6 +13,8 @@ module.exports = [
             const { page } = await t.newPage();
             await page.goto(t.suiteUrl);
             t.check("five cards (editor, WDR, pendant, chainset, cross-section)", await page.locator(".app-card").count() === 5);
+            t.check("suite bar order: editor, chainset, cross-section, WDR, pendant",
+                (await page.$$eval("#suite-bar [data-route]", buttons => buttons.map(b => b.dataset.route).filter(Boolean).join())) === "editor,chainset,crosssection,wdr,pendant");
             t.check("tools and in-development sections", await page.locator("nav.app-cards:not(.is-compact) .app-card").count() === 3
                 && await page.locator("nav.app-cards.is-compact .app-card .app-dev-badge").count() === 2);
             await page.click('a[data-app="pendant"]');

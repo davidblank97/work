@@ -68,7 +68,7 @@ Die Suite fasst den **Schedule Editor**, den **WDR Converter** (Welddata Convert
 Nach der Auswahl wird die Anwendung geoeffnet. Oben erscheint eine schmale Leiste:
 
 - `⌂ Start` fuehrt zur Startseite zurueck.
-- `Schedule Editor` / `WDR Converter` / `Pendant Layout` wechseln direkt zwischen den Anwendungen.
+- `Schedule Editor` / `Chainset Editor` / `Weld Cross-Section` / `WDR Converter` / `Pendant Layout` (in dieser Reihenfolge) wechseln direkt zwischen den Anwendungen.
 
 Einmal geoeffnete Anwendungen laufen weiter: Geladene XML-Dateien, Undo-Verlauf und Auswahl bleiben beim Wechsel erhalten, auf der Startseite sind sie mit `Open` markiert. Erst beim Schliessen oder Neuladen des Browser-Tabs gehen sie verloren (der Editor warnt bei ungespeicherten Aenderungen). Die Adresse merkt sich die gewaehlte Anwendung (`…v3_4.html#editor` bzw. `#wdr`); solche Links und die Zurueck-Taste des Browsers funktionieren.
 
@@ -262,7 +262,7 @@ Zeigt die Fuge und den Lagenaufbau im Querschnitt. Die Lagengroessen kommen aus 
   - **Richtung („Cap direction“):** Die Decklage wird von einer Seite aufgebaut, links → rechts (Standard) oder rechts → links. Jede Raupe liegt teilweise auf der vorigen.
 - **Zuordnung:** Die Lagentypen werden aus dem Dateinamen erkannt (Hotpass1, Hotpass2, Fill, Comp, Cap) und lassen sich je Schedule aendern („Not used“ blendet eines aus).
 - **Chainset erstellen:**
-  - `Create chainset` erzeugt aus dem Lagenaufbau ein Chainset: alle Raupen von Hot Pass 1 bis zur Decklage in Schweissreihenfolge (Lage fuer Lage, Raupe fuer Raupe, die Decklage in der eingestellten Richtung). Nach **jeder** Raupe, auch der letzten, steht das Rueckfahr-Programm. Die Handwurzel ist kein Schedule und kommt nicht vor.
+  - `Create chainset` erzeugt aus dem Lagenaufbau ein Chainset: alle Raupen von Hot Pass 1 bis zur Decklage in Schweissreihenfolge (Lage fuer Lage, Raupe fuer Raupe, die Decklage in der eingestellten Richtung). Nach **jeder** Raupe, auch der letzten, steht das Rueckfahr-Programm. Die Handwurzel ist kein Schedule und kommt nicht vor. Die Notiz (`note`) des Chainsets bleibt leer.
   - **Umfang** (Auswahl neben dem Button): „Hot pass 1 → cap“ (alles), „Hot pass 1 → fill“ (ohne Ausgleichslage und Decklage, weil die Ausgleichslage meist von Hand geschweisst wird) oder „Cap only“ (nur Decklage). Auch hier steht nach jeder Raupe eine Rueckfahrt.
   - **Schleife** (Haekchen „Loop“, Standard an): Die Maschine kann nur das Ende eines Chainsets wiederholen (nach dem letzten Schedule zurueck zu „Loop to“, „Loop count“-mal). Wiederholt sich am Ende dieselbe Folge, wird sie nur einmal geschrieben, z. B. die Decklage mit 4 Raupen als `Cap, Rueckfahrt` mit Loop to 0 und Loop count 3. Der Chainset Editor zeigt die Schleife als Bogen.
   - **Rueckfahr-Programm:** Schedule mit dem Lagentyp „Return travel“. Er wird automatisch erkannt, wenn alle Segmente `reverse_travel` = 1 haben (z. B. `0009-Ruecklauf_Rev1.xml`) oder der Name „Rueck…“/„Return“ enthaelt; sonst in der Liste auswaehlen. Ohne Rueckfahr-Programm erscheint eine Meldung.
