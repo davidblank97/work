@@ -221,7 +221,9 @@ Reiht die im Schedule Editor geladenen Schedules zu einem **Chainset** aneinande
 Zeigt die Fuge und den Lagenaufbau im Querschnitt. Die Lagengroessen kommen aus den im Schedule Editor geladenen Schedules; an den Schedules wird nichts geaendert.
 
 - **Fuge:**
-  - Eingebaut ist „N1° (Hand)“, die Fuge aus `data/weld_crosssection/fuge orginal-Sketch.dxf`: Spalt 5 mm, 30° je Seite bis 10 mm, dann ca. 1° je Seite.
+  - Eingebaut sind fuenf Fugen aus `data/weld_crosssection/`: „N1° (Hand)“ (Spalt 5 mm, 30° je Seite bis 10 mm, dann ca. 1° je Seite; 41 mm), „J10° (Hand)“ (41 mm), „J6° (Hand)“ (25 mm), „J6° Orbital WHP“ (39,5 mm) und „Original Orbital“ (12,5 mm). Beim Wechsel der Fuge wird ihre Wanddicke uebernommen.
+  - **Wurzelspalt je Fuge:** „Root gap (mm)“ gilt fuer die gewaehlte Fuge und wird je Fuge gespeichert. Leer = Spalt aus der Zeichnung (steht grau im Feld). Beide Flanken werden dazu um die halbe Differenz nach aussen bzw. innen verschoben; die ganze Fuge wird also breiter bzw. schmaler.
+  - **Ohne Schedules** (im Schedule Editor nichts geladen) wird nur die Fuge gezeichnet, ohne Lagen und ohne Hinweise.
   - Weitere Fugen ueber `Import DXF…` (Linien, Polylinien und Radien/Boegen; die Fugenflanken sind die inneren, nicht waagerechten Kanten) oder als „Parametric“ (Spalt, unterer Winkel und Hoehe, oberer Winkel). Importierte Fugen bleiben im Browser gespeichert, `Delete bevel` entfernt sie.
   - Die **Wanddicke** ist frei einstellbar; die obere Flanke wird dazu verlaengert bzw. gekuerzt.
   - **Schrumpfung:** Die Fuge wird beim Schweissen oben schmaler (gemessen 17,5 → 12 mm). „Top width after welding“ gibt die Breite oben nach dem Schweissen an (je Fuge gespeichert, fuer die Original-Fuge 12 mm; leer = keine Schrumpfung).
@@ -248,7 +250,7 @@ Zeigt die Fuge und den Lagenaufbau im Querschnitt. Die Lagengroessen kommen aus 
   - Bei der Fuellung werden die Fuell-Schedules Raupe fuer Raupe abwechselnd verwendet, z. B. Fill-OUT und Fill-IN in einer Lage.
   - Die Tabelle zeigt Lagen und Raupen getrennt.
   - **Darstellung:** Die Raupen einer Lage sind geschichtet. Jede Raupe beginnt dick an ihrer Flanke und laeuft mit hohler Oberseite ueber einen Teil der Fugenbreite aus („Bead width (% of groove width)“, Standard 75 %). Die naechste Raupe liegt in der Mitte auf der vorigen. Das ist reine Darstellung; die Flaechen bleiben unveraendert.
-- **Wurzel orbital oder von Hand:** Ist einem Schedule der Lagentyp „Root (orbital)“ zugeordnet (oder heisst es „Root“/„Wurzel“), wird die Wurzel aus diesem Schedule berechnet und ist die erste Raupe im Chainset. Sonst gilt die Handwurzel mit fester Hoehe; sie steht nicht im Chainset.
+- **Wurzel orbital oder von Hand:** Ist einem Schedule der Lagentyp „Root (orbital)“ zugeordnet (oder heisst es „Root“/„Wurzel“), wird die Wurzel aus diesem Schedule berechnet und ist die erste Raupe im Chainset. Sonst gibt es eine Handwurzel mit fester Hoehe nur, wenn das Haekchen „Hand root“ gesetzt ist (Standard: aus); sie steht nicht im Chainset. Ohne Haekchen beginnt der Aufbau direkt mit Hot Pass 1 am Fugengrund.
 - **Ausgleichslage:** fuellt bis zur Wanddicke. Weicht die noetige Flaeche um mehr als 5 % vom Schedule ab, steht ein Hinweis unter der Grafik.
 - **Decklage:**
   - Gesamtbreite einstellbar (leer = Fugenbreite oben + 10 mm).

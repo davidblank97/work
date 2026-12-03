@@ -56,12 +56,12 @@ module.exports = [
                 return { types: r.passes.map(pass => pass.type), beadCounts, last: r.passes[r.passes.length - 1].y1, T: r.T, beads: r.beads.length,
                     filled: r.filled, groove: r.grooveArea, notes: r.notes };
             });
-            t.check("order root → hot pass 1 → hot pass 2 → fill → compensation", result.types.slice(0, 4).join() === "root,hotpass1,hotpass2,fill"
+            t.check("order hot pass 1 → hot pass 2 → fill → compensation (no hand root by default)", result.types.slice(0, 3).join() === "hotpass1,hotpass2,fill"
                 && result.types[result.types.length - 1] === "compensation", result.types.join());
             t.check("2 beads per fill and compensation layer, 1 per hot pass", result.beadCounts.fill.every(count => count === 2)
                 && result.beadCounts.compensation.every(count => count === 2) && result.beadCounts.hotpass1.join() === "1" && result.beadCounts.fill.length > 10, JSON.stringify(result.beadCounts));
             t.check("compensation ends at the wall thickness, groove filled", Math.abs(result.last - result.T) < 1e-9 && Math.abs(result.filled - result.groove) < 1e-6, JSON.stringify(result));
-            t.check("drawing: one colour class per pass type", await xs.locator("svg .xs-pass.is-root").count() >= 1
+            t.check("drawing: one colour class per pass type", await xs.locator("svg .xs-pass.is-root").count() === 0
                 && await xs.locator("svg .xs-pass.is-hotpass1").count() === 1 && await xs.locator("svg .xs-pass.is-hotpass2").count() === 1
                 && await xs.locator("svg .xs-pass.is-compensation").count() >= 1 && await xs.locator("svg .xs-pass.is-cap").count() === result.beads);
 
@@ -265,8 +265,10 @@ module.exports = [
             await page.waitForTimeout(400);
             await page.click("#suite-bar [data-route=crosssection]");
             const xs = await waitForAppFrame(page, "crosssection");
-            // Hand root: fixed 4 mm
-            t.check("hand root by default", await xs.evaluate(() => { const r = CrossSection.layout().passes[0]; return r.type === "root" && !r.orbital && r.y1 === 4; }));
+            // Handwurzel: standardmaessig aus, mit Haekchen feste 4 mm
+            t.check("no hand root by default", await xs.evaluate(() => CrossSection.layout().passes[0].type === "hotpass1"));
+            await xs.check("#xsHandRoot");
+            t.check("hand root when switched on", await xs.evaluate(() => { const r = CrossSection.layout().passes[0]; return r.type === "root" && !r.orbital && r.y1 === 4; }));
             // 0402 as orbital root -> area from the schedule, first bead of the chainset
             await xs.selectOption("select[aria-label='Pass type of 0402-Hotpass1.xml']", "root");
             const root = await xs.evaluate(() => {
@@ -342,6 +344,36 @@ module.exports = [
             };
             await check(arcDxf, "ARC");
             await check(polyDxf, "bulge");
+        }
+    },
+    {
+        name: "built-in bevels, root gap per bevel, bevel only without schedules",
+        async run(t) {
+            const { frame } = await t.openApp("crosssection");
+            const names = await frame.$$eval("#xsBevel option", options => options.map(option => option.textContent));
+            t.check("five built-in bevels", ["N1° (Hand)", "J10° (Hand)", "J6° (Hand)", "J6° Orbital WHP", "Original Orbital"].every(name => names.includes(name)), names.join(" | "));
+            // ohne Schedules: nur die Fuge
+            const empty = await frame.evaluate(() => { const r = CrossSection.layout(); return { passes: r.passes.length, beads: r.beads.length, notes: r.notes.length }; });
+            t.check("no schedules: bevel only, no notes", empty.passes === 0 && empty.beads === 0 && empty.notes === 0, JSON.stringify(empty));
+            t.check("no passes drawn", await frame.locator("svg .xs-pass").count() === 0 && await frame.locator("svg polygon").count() >= 2);
+            // Spalt je Fuge
+            await frame.selectOption("#xsBevel", "builtin-j10-hand");
+            t.check("thickness from the bevel", await frame.inputValue("#xsThickness") === "41");
+            const gapOf = () => frame.evaluate(() => CrossSection.geometry().widthAt(0));
+            t.check("gap of the drawing 5 mm", Math.abs(await gapOf() - 5) < 1e-6);
+            const topBefore = await frame.evaluate(() => CrossSection.geometry(undefined, { shrink: false }).widthAt(20));
+            await frame.fill("#xsGap", "3");
+            await frame.dispatchEvent("#xsGap", "change");
+            t.check("gap 3 mm applied", Math.abs(await gapOf() - 3) < 1e-6);
+            const topAfter = await frame.evaluate(() => CrossSection.geometry(undefined, { shrink: false }).widthAt(20));
+            t.check("walls shifted (whole groove 2 mm narrower)", Math.abs(topBefore - topAfter - 2) < 1e-6, `${topBefore} ${topAfter}`);
+            t.check("gap stored per bevel", await frame.evaluate(() => JSON.parse(localStorage.getItem("crossSectionSettings")).gaps["builtin-j10-hand"]) === 3);
+            await frame.selectOption("#xsBevel", "builtin-j6-orbital-whp");
+            { const g = await gapOf(), v = await frame.inputValue("#xsGap"); t.check("other bevel keeps its own gap", Math.abs(g - 3.69) < 0.01 && v === "", `${g} "${v}"`); }
+            await frame.selectOption("#xsBevel", "builtin-j10-hand");
+            await frame.fill("#xsGap", "");
+            await frame.dispatchEvent("#xsGap", "change");
+            t.check("empty = gap of the drawing again", Math.abs(await gapOf() - 5) < 1e-6);
         }
     }
 ];

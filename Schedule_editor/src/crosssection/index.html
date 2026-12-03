@@ -42,6 +42,8 @@
                     <label>Wall thickness (mm) <input type="number" id="xsThickness" class="xs-input xs-number" min="1" step="0.5"></label>
                     <label title="The groove narrows at the top during welding; empty = no shrinkage. Stored per bevel.">Top width after welding (mm) <input type="number" id="xsShrink" class="xs-input xs-number" min="0" step="0.5"></label>
                     <label>Wire diameter (mm) <input type="number" id="xsWire" class="xs-input xs-number" min="0.1" step="0.1"></label>
+                    <label title="Root gap of the selected bevel; empty = gap of the drawing. Stored per bevel.">Root gap (mm) <input type="number" id="xsGap" class="xs-input xs-number" min="0" step="0.1"></label>
+                    <label class="xs-check-row" title="Hand-welded root without schedule (an orbital root comes from a schedule with pass type Root (orbital))"><span>Hand root</span> <input type="checkbox" id="xsHandRoot"></label>
                     <label>Root height (mm) <input type="number" id="xsRootHeight" class="xs-input xs-number" min="0" step="0.5"></label>
                     <label>Root reinforcement (mm) <input type="number" id="xsRootReinf" class="xs-input xs-number" min="0" step="0.1"></label>
                     <label>Beads per layer: hot pass 1 <input type="number" id="xsBeadsHotpass1" class="xs-input xs-number" min="1" step="1"></label>
@@ -60,7 +62,6 @@
                     <label>Wing cap direction <select id="xsWingDirection" class="xs-input"><option value="ltr">Left → right</option><option value="rtl">Right → left</option></select></label>
                 </div>
                 <div id="xsParametric" class="xs-form xs-parametric">
-                    <label>Root gap (mm) <input type="number" id="xsGap" class="xs-input xs-number" min="0" step="0.5"></label>
                     <label>Lower angle per side (°) <input type="number" id="xsAngle1" class="xs-input xs-number" min="0" max="80" step="0.5"></label>
                     <label>Lower height (mm) <input type="number" id="xsHeight1" class="xs-input xs-number" min="0" step="0.5"></label>
                     <label>Upper angle per side (°) <input type="number" id="xsAngle2" class="xs-input xs-number" min="0" max="80" step="0.5"></label>

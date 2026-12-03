@@ -632,6 +632,13 @@
                 "Show the bevel and the pass layout: root, hot passes, fill, compensation and cap from the loaded schedules.": "Fuge und Lagenaufbau anzeigen: Wurzel, Hot Passes, Füllung, Ausgleichslage und Decklage aus den geladenen Schedules.",
                 "Bevel": "Fuge",
                 "N1° (Hand)": "N1° (Hand)",
+                "J10° (Hand)": "J10° (Hand)",
+                "J6° (Hand)": "J6° (Hand)",
+                "J6° Orbital WHP": "J6° Orbital WHP",
+                "Original Orbital": "Original Orbital",
+                "Hand root": "Handwurzel",
+                "Hand-welded root without schedule (an orbital root comes from a schedule with pass type Root (orbital))": "Von Hand geschweißte Wurzel ohne Schedule (eine Orbital-Wurzel kommt aus einem Schedule mit Raupenart Root (orbital))",
+                "Root gap of the selected bevel; empty = gap of the drawing. Stored per bevel.": "Wurzelspalt der gewählten Fuge; leer = Spalt aus der Zeichnung. Wird je Fuge gespeichert.",
                 "Parametric": "Parametrisch",
                 "Import DXF…": "DXF importieren…",
                 "Delete bevel": "Fuge löschen",
@@ -748,6 +755,7 @@
                 "(empty)": "(leer)"
             },
             patterns: [
+                [/^drawing \(([\d.]+)\)$/, "Zeichnung ($1)"],
                 // Start page / titles
                 [/Liburdi Schedule Editor v?([\d.]+) [-–] Help/, "Liburdi Schedule Editor $1 – Hilfe"],
                 [/Pendant Key Layout Editor · Simplified v(\d+) — Offline \(JOG \/ WELD \/ WELD2 \+ PDF preview\) · XML format:/, "Pendant-Tastenlayout-Editor · vereinfacht v$1 — offline (JOG / WELD / WELD2 + PDF-Vorschau) · XML-Format:"],

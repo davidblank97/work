@@ -23,18 +23,32 @@
             // Return travel program: not part of the cross-section, put between the beads when a chainset is created
             const RETURN_TYPE = { key: "return", label: "Return travel", color: "#6aa8e8" };
 
-            // Original bevel (data/weld_crosssection/fuge orginal-Sketch.dxf): root gap 5 mm, 30° per side up to 10 mm,
-            // then about 1° per side up to 41 mm.
-            const BUILTIN_BEVELS = [{
-                id: "builtin-original",
-                name: "N1° (Hand)",
-                left: [[-2.5, 0], [-8.273502692, 10], [-8.814609295, 41]],
-                right: [[2.5, 0], [8.273502692, 10], [8.814609705, 41]],
-                thickness: 41
-            }];
+            // Built-in bevels from the DXF files in data/weld_crosssection/ (walls from the root y = 0 upwards, mm; radii split
+            // into pieces of at most 3°). The thickness is that of the drawing; it can be changed in the app.
+            const BUILTIN_BEVELS = [
+                { id: "builtin-original", name: "N1° (Hand)", thickness: 41,
+                    left: [[-2.5, 0], [-8.273502692, 10], [-8.814609295, 41]],
+                    right: [[2.5, 0], [8.273502692, 10], [8.814609705, 41]] },
+                { id: "builtin-j10-hand", name: "J10° (Hand)", thickness: 41,
+                    left: [[-2.5,0],[-4.521,3.5],[-4.801,3.608],[-5.076,3.731],[-5.344,3.867],[-5.606,4.016],[-5.859,4.178],[-6.104,4.352],[-6.34,4.539],[-6.566,4.737],[-6.782,4.946],[-6.987,5.166],[-7.181,5.396],[-7.363,5.635],[-7.533,5.884],[-7.691,6.14],[-7.835,6.404],[-7.966,6.675],[-8.083,6.952],[-8.186,7.234],[-8.275,7.521],[-8.349,7.813],[-8.409,8.108],[-14.209,41]],
+                    right: [[2.5,0],[4.521,3.5],[4.801,3.608],[5.076,3.731],[5.344,3.867],[5.606,4.016],[5.859,4.178],[6.104,4.352],[6.34,4.539],[6.566,4.737],[6.782,4.946],[6.987,5.166],[7.181,5.396],[7.363,5.635],[7.533,5.884],[7.691,6.14],[7.835,6.404],[7.966,6.675],[8.083,6.952],[8.186,7.234],[8.275,7.521],[8.349,7.813],[8.409,8.108],[14.209,41]] },
+                { id: "builtin-j6-hand", name: "J6° (Hand)", thickness: 25,
+                    left: [[-2.5,0],[-4.521,3.5],[-4.806,3.61],[-5.086,3.735],[-5.359,3.874],[-5.624,4.027],[-5.881,4.193],[-6.129,4.372],[-6.368,4.563],[-6.597,4.766],[-6.816,4.981],[-7.023,5.207],[-7.218,5.442],[-7.401,5.688],[-7.571,5.942],[-7.728,6.205],[-7.871,6.476],[-8.001,6.753],[-8.116,7.037],[-8.216,7.326],[-8.302,7.62],[-8.372,7.918],[-8.427,8.219],[-8.467,8.522],[-10.199,25]],
+                    right: [[2.5,0],[4.521,3.5],[4.806,3.61],[5.086,3.735],[5.359,3.874],[5.624,4.027],[5.881,4.193],[6.129,4.372],[6.368,4.563],[6.597,4.766],[6.816,4.981],[7.023,5.207],[7.218,5.442],[7.401,5.688],[7.571,5.942],[7.728,6.205],[7.871,6.476],[8.001,6.753],[8.116,7.037],[8.216,7.326],[8.302,7.62],[8.372,7.918],[8.427,8.219],[8.467,8.522],[10.199,25]] },
+                { id: "builtin-j6-orbital-whp", name: "J6° Orbital WHP", thickness: 39.5,
+                    left: [[-1.845,0],[-1.945,0.002],[-2.044,0.01],[-2.143,0.022],[-2.242,0.04],[-2.339,0.062],[-2.435,0.089],[-2.529,0.121],[-2.622,0.157],[-2.713,0.198],[-2.802,0.244],[-2.888,0.293],[-2.972,0.348],[-3.053,0.406],[-3.131,0.468],[-3.206,0.534],[-3.277,0.604],[-3.345,0.677],[-3.409,0.753],[-3.469,0.833],[-3.525,0.915],[-3.577,1],[-7.907,8.5],[-11.166,39.5]],
+                    right: [[1.845,0],[1.945,0.002],[2.044,0.01],[2.143,0.022],[2.242,0.04],[2.339,0.062],[2.435,0.089],[2.529,0.121],[2.622,0.157],[2.713,0.198],[2.802,0.244],[2.888,0.293],[2.972,0.348],[3.053,0.406],[3.131,0.468],[3.206,0.534],[3.277,0.604],[3.345,0.677],[3.409,0.753],[3.469,0.833],[3.525,0.915],[3.577,1],[7.907,8.5],[11.166,39.5]] },
+                { id: "builtin-orbital", name: "Original Orbital", thickness: 12.5,
+                    left: [[-1.511,0],[-1.616,0.003],[-1.72,0.011],[-1.824,0.025],[-1.927,0.044],[-2.029,0.068],[-2.129,0.098],[-2.228,0.133],[-2.324,0.173],[-2.419,0.218],[-2.511,0.268],[-2.6,0.323],[-2.687,0.382],[-2.77,0.446],[-2.849,0.514],[-2.925,0.586],[-2.997,0.662],[-3.065,0.741],[-3.129,0.824],[-3.188,0.911],[-3.243,1],[-3.293,1.092],[-3.338,1.187],[-3.378,1.283],[-3.413,1.382],[-3.443,1.482],[-3.467,1.584],[-3.486,1.687],[-3.5,1.791],[-4.626,12.5]],
+                    right: [[1.511,0],[1.612,0.003],[1.713,0.01],[1.813,0.023],[1.913,0.041],[2.011,0.064],[2.108,0.091],[2.204,0.124],[2.298,0.161],[2.39,0.203],[2.48,0.25],[2.567,0.301],[2.651,0.357],[2.733,0.417],[2.811,0.48],[2.886,0.548],[2.958,0.619],[3.026,0.694],[3.09,0.772],[3.15,0.854],[3.206,0.938],[3.257,1.025],[3.304,1.115],[3.347,1.206],[3.385,1.3],[3.417,1.396],[3.446,1.493],[3.469,1.591],[3.487,1.691],[3.5,1.791],[4.626,12.5]] }
+            ];
             const DEFAULTS = {
                 bevel: "builtin-original", thickness: 41, wireDiameter: 0.8, rootHeight: 4, rootReinforcement: 1,
+                // hand-welded root (no schedule): off by default
+                handRoot: false,
+                // root gap per bevel id (null/missing = gap of the drawing)
                 capWidth: null, capBeadWidth: 10, capOffset: 5,
+                gaps: {},
                 gap: 5, angle1: 30, height1: 10, angle2: 1,
                 // groove top width after welding per bevel (shrinkage); null = no shrinkage
                 shrink: {},
@@ -60,7 +74,7 @@
             };
             const writeJson = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch (error) { /* ignore */ } };
             const stored = readJson(SETTINGS_KEY, {});
-            const settings = { ...DEFAULTS, ...stored, shrink: { ...(stored.shrink || {}) }, beads: { ...DEFAULTS.beads, ...(stored.beads || {}) } };
+            const settings = { ...DEFAULTS, ...stored, shrink: { ...(stored.shrink || {}) }, gaps: { ...(stored.gaps || {}) }, beads: { ...DEFAULTS.beads, ...(stored.beads || {}) } };
             const thickness = () => Math.max(1, Number(settings.thickness) || DEFAULTS.thickness);
             const beadsPerLayer = type => Math.max(1, Math.round(Number(settings.beads[type]) || 1));
             // Groove top width after welding for the current bevel (null = no shrinkage)
@@ -82,7 +96,18 @@
                 return { id: "parametric", name: "Parametric", right: [[g, 0], [x1, h1], [x2, h1 + 100]], left: [[-g, 0], [-x1, h1], [-x2, h1 + 100]] };
             }
             const allBevels = () => [...BUILTIN_BEVELS, ...storedBevels(), parametricBevel()];
-            const currentBevel = () => allBevels().find(bevel => bevel.id === settings.bevel) || BUILTIN_BEVELS[0];
+            // gap of the drawing at the root (y = 0)
+            const drawingGap = bevel => wallX(bevel.right, 0) - wallX(bevel.left, 0);
+            // root gap set for a bevel (null = gap of the drawing)
+            const gapSetting = id => (Number.isFinite(settings.gaps[id]) && settings.gaps[id] >= 0 ? settings.gaps[id] : null);
+            // The selected bevel with the root gap applied: both walls are shifted sideways by half the difference.
+            const currentBevel = () => {
+                const raw = allBevels().find(bevel => bevel.id === settings.bevel) || BUILTIN_BEVELS[0];
+                const gap = gapSetting(raw.id);
+                if (gap === null) return raw;
+                const shift = (gap - drawingGap(raw)) / 2;
+                return { ...raw, left: raw.left.map(([x, y]) => [x - shift, y]), right: raw.right.map(([x, y]) => [x + shift, y]) };
+            };
 
             // Wall x at height y: linear between the points, beyond the ends extended with the end segment.
             function wallX(points, y) {
@@ -160,6 +185,8 @@
             // Layers from the root upwards. A layer spans the full groove width and holds n beads side by side
             // (beads per layer per pass type); each bead has the area of its schedule.
             function layout(list = schedules(), geo = geometry()) {
+                // no schedules loaded: draw only the bevel (and the hand root, if switched on)
+                const bevelOnly = !list.length;
                 const T = geo.T;
                 const layers = [];
                 const notes = [];
@@ -181,14 +208,14 @@
                     const beads = Array.from({ length: beadsPerLayer("root") }, () => ({ schedule: rootSchedule.name, planned: rootSchedule.area }));
                     y = addLayer("root", 0, rootSchedule.area * beads.length, beads);
                     layers[layers.length - 1].orbital = true;
-                } else {
+                } else if (settings.handRoot) {
                     const rootTop = Math.min(T, Math.max(0, Number(settings.rootHeight) || 0));
                     if (rootTop > 0) y = addLayer("root", 0, 0, [{ schedule: "manual", planned: geo.areaBetween(0, rootTop) }], rootTop);
                 }
                 // 2. Hot pass 1 and 2: one layer each with n beads
                 for (const type of ["hotpass1", "hotpass2"]) {
                     const schedule = usable(type)[0];
-                    if (!schedule) { notes.push(`No ${TYPE[type].label.toLowerCase()} schedule assigned.`); continue; }
+                    if (!schedule) { if (!bevelOnly) notes.push(`No ${TYPE[type].label.toLowerCase()} schedule assigned.`); continue; }
                     if (y >= T) break;
                     const beads = Array.from({ length: beadsPerLayer(type) }, () => ({ schedule: schedule.name, planned: schedule.area }));
                     y = addLayer(type, y, schedule.area * beads.length, beads);
@@ -197,7 +224,7 @@
                 const fills = usable("fill");
                 const comp = usable("compensation")[0];
                 const compLayer = comp ? comp.area * beadsPerLayer("compensation") : 0;
-                if (!fills.length) notes.push("No fill schedule assigned.");
+                if (!fills.length) if (!bevelOnly) notes.push("No fill schedule assigned.");
                 let bead = 0;
                 while (fills.length && y < T - 1e-6 && layers.length < 500) {
                     const beads = Array.from({ length: beadsPerLayer("fill") }, (_, i) => {
@@ -225,7 +252,7 @@
                             y = addLayer("compensation", y, remaining / number, beads, i === number - 1 ? T : null);
                         }
                     } else {
-                        notes.push(`No compensation schedule assigned: ${round(geo.areaBetween(y, T))} mm² up to the wall thickness remain open.`);
+                        if (!bevelOnly) notes.push(`No compensation schedule assigned: ${round(geo.areaBetween(y, T))} mm² up to the wall thickness remain open.`);
                     }
                 }
                 // 5. Cap above T: overlapping beads, parabolic segments
@@ -243,7 +270,7 @@
                         capBeads.push({ type: "cap", schedule: cap.name, x: -span / 2 + i * offset, width: beadWidth, height, area: cap.area, planned: cap.area });
                     }
                 } else {
-                    notes.push("No cap schedule assigned.");
+                    if (!bevelOnly) notes.push("No cap schedule assigned.");
                 }
                 // 6. Wing cap: second cap layer over the first with its own total width, bead width, offset and direction
                 //    (own schedule, otherwise the cap schedule)
@@ -262,7 +289,7 @@
                             wingBeads.push({ type: "wingcap", schedule: wing.name, x: -span / 2 + i * wingOffset, width: wingBeadWidth, height, area: wing.area, planned: wing.area });
                         }
                     } else {
-                        notes.push("No schedule for the wing cap (wing cap or cap).");
+                        if (!bevelOnly) notes.push("No schedule for the wing cap (wing cap or cap).");
                     }
                 }
                 const grooveArea = geo.areaBetween(0, T);
@@ -582,8 +609,15 @@
                 ["xsWingWidth", "xsWingBead", "xsWingOffset", "xsWingDirection"].forEach(id => { $(id).disabled = !settings.wingCap; });
                 if (document.activeElement !== $("xsWingWidth")) $("xsWingWidth").value = settings.wingWidth ?? "";
                 $("xsWingWidth").placeholder = `auto (${round((lastResult?.capWidth ?? Math.ceil(geometry().widthAt(thickness()) + 10)) + 10)})`;
+                $("xsHandRoot").checked = Boolean(settings.handRoot);
+                ["xsRootHeight", "xsRootReinf"].forEach(id => { $(id).disabled = !settings.handRoot; });
+                const rawBevel = allBevels().find(bevel => bevel.id === settings.bevel) || BUILTIN_BEVELS[0];
+                // Fokus schuetzt die Eingabe nur, solange dieselbe Fuge gewaehlt bleibt.
+                if (document.activeElement !== $("xsGap") || $("xsGap").dataset.bevel !== rawBevel.id) $("xsGap").value = gapSetting(rawBevel.id) ?? "";
+                $("xsGap").dataset.bevel = rawBevel.id;
+                $("xsGap").placeholder = `drawing (${round(drawingGap(rawBevel), 2)})`;
                 const fields = { xsWingBead: "wingBeadWidth", xsWingOffset: "wingOffset", xsCoverage: "beadCoverage", xsThickness: "thickness", xsWire: "wireDiameter", xsRootHeight: "rootHeight", xsRootReinf: "rootReinforcement",
-                    xsCapBead: "capBeadWidth", xsCapOffset: "capOffset", xsGap: "gap", xsAngle1: "angle1", xsHeight1: "height1", xsAngle2: "angle2" };
+                    xsCapBead: "capBeadWidth", xsCapOffset: "capOffset", xsAngle1: "angle1", xsHeight1: "height1", xsAngle2: "angle2" };
                 Object.entries(fields).forEach(([id, key]) => { if (document.activeElement !== $(id)) $(id).value = settings[key]; });
                 if (document.activeElement !== $("xsCapWidth")) $("xsCapWidth").value = settings.capWidth ?? "";
                 const shrink = shrinkTarget();
@@ -848,7 +882,17 @@
             numberField("xsCapWidth", "capWidth", { allowEmpty: true });
             numberField("xsCapBead", "capBeadWidth");
             numberField("xsCapOffset", "capOffset");
-            numberField("xsGap", "gap");
+            // root gap per bevel; empty = gap of the drawing
+            $("xsGap").onchange = () => {
+                const text = $("xsGap").value.trim().replace(",", ".");
+                const value = Number(text);
+                if (text !== "" && (!Number.isFinite(value) || value < 0)) { status("Please enter a number ≥ 0."); renderSettings(); return; }
+                const id = (allBevels().find(bevel => bevel.id === settings.bevel) || BUILTIN_BEVELS[0]).id;
+                if (text === "") delete settings.gaps[id]; else settings.gaps[id] = value;
+                saveSettings();
+                render();
+            };
+            $("xsHandRoot").onchange = () => { settings.handRoot = $("xsHandRoot").checked; saveSettings(); render(); };
             numberField("xsAngle1", "angle1");
             numberField("xsHeight1", "height1");
             numberField("xsAngle2", "angle2");
@@ -923,6 +967,6 @@
             window.addEventListener("suite-show", () => render());
 
             // For tests and debugging
-            window.CrossSection = { settings, geometry, layout, parseDxf, schedules, render, PASS_TYPES, wireArea, shrinkTarget, chainsetSequence, createChainset, compressTailLoop, overviewExport };
+            window.CrossSection = { currentBevel, settings, geometry, layout, parseDxf, schedules, render, PASS_TYPES, wireArea, shrinkTarget, chainsetSequence, createChainset, compressTailLoop, overviewExport };
             render();
         })();
