@@ -20,17 +20,18 @@ module.exports = [
             t.check("prepared by in the header", (await overview.textContent(".meta")).includes("Prepared by M. Muster"), await overview.textContent(".meta"));
             const headings = await overview.$$eval("h2", items => items.map(item => item.textContent));
             // ohne WPS und ohne hervorgehobene Global-Werte: kein WPS- und kein Global-Abschnitt
-            t.check("section order", JSON.stringify(headings) === JSON.stringify(["Files", "Segments – main values", "Overrides (%)", "Heat input"]), headings.join(" | "));
-            t.check("three files listed", await overview.locator("h2:text('Files') + table tbody tr").count() === 3);
-            // Track diameter: outer_diameter (Zoll) als mm mit Laufring-Bezeichnung
+            t.check("section order", JSON.stringify(headings) === JSON.stringify(["Segments – main values", "Overrides (%)", "Heat input"]), headings.join(" | "));
+            // Keine Files-Tabelle: Head und Track diameter (outer_diameter als mm mit Laufring) im Kopf
             const expectedTrack = await frame.evaluate(() => {
                 const inch = Number([...loadedFiles[0].sections.description.children].find(child => child.tagName === "outer_diameter").textContent);
                 const ring = matchOuterDiameter(inch);
-                return ring ? `${OUTER_DIAMETERS[ring]} (${ring})` : (inch * 25.4).toFixed(2);
+                return ring ? `${OUTER_DIAMETERS[ring]} mm (${ring})` : `${(inch * 25.4).toFixed(2)} mm`;
             });
-            const fileTable = await overview.$$eval("h2:text-is('Files') + table tr", rows => rows.map(row => [...row.children].map(cell => cell.textContent.trim())));
-            const trackColumn = fileTable[0].findIndex(text => text.startsWith("Track diameter"));
-            t.check("track diameter column", trackColumn === 3 && fileTable[1][trackColumn] === expectedTrack, JSON.stringify([trackColumn, fileTable[1], expectedTrack]));
+            const meta = await overview.textContent(".meta");
+            const head = await frame.evaluate(() => loadedFiles[0].xml.documentElement.getAttribute("head"));
+            t.check("head and track diameter in the header", meta.includes(`Head ${head} · Track diameter ${expectedTrack}`), meta);
+            t.check("no files table, no warning", await overview.locator("table.files, p.legend.is-fail").count() === 0 && !headings.includes("Files"));
+            t.check("no safety margin in the header", !/safety margin/i.test(meta), meta);
             // Segmente: je Schedule eine Zeile, Werte als Spalten unter Gruppenkoepfen
             const segmentRows = await overview.$$eval("h2:text-is('Segments – main values') ~ table.segments tbody td.schedule", cells => cells.map(cell => cell.textContent));
             t.check("one row per schedule and segment", JSON.stringify(segmentRows.slice(0, 3)) === JSON.stringify(["0402-Hotpass1", "0403-Hotpass2", "0408-Cap"]), JSON.stringify(segmentRows));
@@ -55,10 +56,19 @@ module.exports = [
             t.check("heat input overrides and wire_max", overrideRows.join(",") === "pri_amp_max,bkg_amp_max,avc_override_max,travel_max,dwell_max,excursion_max,wire_max", overrideRows.join(","));
             t.check("overrides: unit only in the heading", !(await overview.locator("h2:text-is('Overrides (%)') + table.matrix td.num").first().textContent()).includes("%"));
             // Einheitliche Tabellen: Zebra-Streifen (jede zweite Zeile), Heat-Tabelle mit 5 Spalten
-            const zebra = await overview.$$eval("h2:text-is('Files') + table tbody tr", rows => rows.map(row => row.classList.contains("alt")));
-            t.check("zebra rows", JSON.stringify(zebra) === "[false,true,false]", JSON.stringify(zebra));
+            const zebra = await overview.$$eval("table.segments tbody tr", rows => rows.map(row => row.classList.contains("alt")));
+            t.check("zebra rows", JSON.stringify(zebra.slice(0, 3)) === "[false,true,false]", JSON.stringify(zebra));
             t.check("heat table: 5 columns", await overview.locator("table.heat thead th").count() === 5);
             t.check("no units in segment cells", (await overview.$$eval("table.segments tbody td.num", cells => cells.map(cell => cell.textContent))).every(text => /^(-?[\d.,]+|–)$/.test(text)));
+            // Safety margin: bei der Grafik, nicht im Kopf
+            const marginHtml = await frame.evaluate(() => {
+                localStorage.setItem("scheduleEditorHeatMargin", JSON.stringify({ mode: "percent", value: 2, side: "both" }));
+                const html = buildProgramOverviewHtml("Naht", "");
+                localStorage.removeItem("scheduleEditorHeatMargin");
+                const doc = new DOMParser().parseFromString(html, "text/html");
+                return { meta: doc.querySelector(".meta").textContent, heat: [...doc.querySelectorAll("h2")].find(h => h.textContent === "Heat input").nextElementSibling.textContent };
+            });
+            t.check("safety margin next to the chart", marginHtml.heat.startsWith("Safety margin 2 %") && !/margin/i.test(marginHtml.meta), JSON.stringify(marginHtml));
             t.check("print button", await overview.locator("button", { hasText: "Print / Save as PDF" }).count() === 1);
             const pdf = await overview.pdf({ format: "A4", landscape: true });
             t.check("PDF can be generated", pdf.length > 20000, String(pdf.length));
@@ -96,13 +106,12 @@ module.exports = [
             t.check("page breaks: blocks and tables kept together", breaks.sections && breaks.tables && breaks.headings, JSON.stringify(breaks));
             t.check("WPS number in the header", (await overview.textContent(".meta")).includes("WPS HIC-T-1"));
             t.check("WPS source", (await overview.textContent("h2:text-is('WPS – ranges and check') + div")).includes("wps.pdf, page 24"));
-            const range = await overview.locator("table.wps:not(.check) tbody tr").first().innerText();
-            t.check("ranges table", range.includes("Füllage (m-141)") && range.includes("0402, 0403") && range.includes("108 – 300") && range.includes("80 – 300") && range.includes("0.46 – 1.52"), range);
+            t.check("no separate ranges table", await overview.locator("table.wps:not(.check)").count() === 0);
+            const range = (await overview.locator("table.wps.check tbody tr.group").first().innerText()).replace(/\s+/g, " ");
+            t.check("ranges in the group row", range.includes("Füllage (m-141)") && range.includes("0.46 – 1.52"), range);
             const checkRows = await overview.$$eval("table.wps.check tbody tr:not(.group)", rows => rows.map(row => row.innerText.replace(/\s+/g, " ")));
             t.check("check rows for assigned files", checkRows.length === 2 && checkRows[0].startsWith("0402-Hotpass1 180 140") && /(OK|Override|Outside)$/.test(checkRows[0]), JSON.stringify(checkRows));
             t.check("unassigned file named", (await overview.textContent("table.wps.check + p.legend")).includes("not assigned to a WPS pass: 0408"));
-            const files = await overview.locator("h2:text-is('Files') + table tbody tr").first().innerText();
-            t.check("files: WPS pass column", files.includes("Füllage (m-141)"), files);
         }
     },
     {

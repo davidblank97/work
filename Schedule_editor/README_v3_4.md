@@ -388,7 +388,7 @@ Aenderungen werden direkt im geladenen XML-DOM gespeichert. Die urspruengliche D
 
 **Laufring:** Neben `outer_diameter` (Bereich `Description`) gibt es ein Auswahlfeld mit den Laufringen (Track) G10 bis G38 (330, 381, 514, 565, 615, 666, 717, 768, 819, 920, 971, 1022 mm, wie im `batch_editor`). Die Auswahl schreibt den Durchmesser in Zoll (mm / 25,4, sechs Nachkommastellen) ins XML. Passt der aktuelle Wert zu einem Laufring (±0,5 mm), ist sie vorausgewaehlt, sonst steht dort `Custom`. Die Aenderung laesst sich rueckgaengig machen, wird wie andere Description-Werte auf markierte Dateien uebertragen und ist bei gesperrtem `outer_diameter` (🔒) deaktiviert.
 
-**Kontrolle Laufring-Durchmesser:** Alle geladenen Schedules mit `outer_diameter` muessen denselben Wert haben; Programme ohne Durchmesser (0, z. B. ein Ruecklaufprogramm) werden nicht verglichen. Weicht eine Datei ab, erscheint oben eine gelbe Warnleiste („Track diameter differs: … in most files; …“), die Datei bekommt in der Dateiliste das Zeichen `Ø`, Batch Save fragt vor dem Download nach (Trotzdem speichern / Abbrechen) und die Programmuebersicht markiert den Wert rot. Referenz ist der Wert, den die meisten Dateien haben.
+**Kontrolle Laufring-Durchmesser:** Alle geladenen Schedules mit `outer_diameter` muessen denselben Wert haben; Programme ohne Durchmesser (0, z. B. ein Ruecklaufprogramm) werden nicht verglichen. Weicht eine Datei ab, erscheint oben eine gelbe Warnleiste („Track diameter differs: … in most files; …“), die Datei bekommt in der Dateiliste das Zeichen `Ø`, Batch Save fragt vor dem Download nach (Trotzdem speichern / Abbrechen) und die Programmuebersicht nennt den abweichenden Wert in einer roten Zeile unter dem Kopf. Referenz ist der Wert, den die meisten Dateien haben.
 
 Beim Wechsel des Heads werden die Jog-Parameter fuer `NGRT + H-HEAD` (auch `NGRT-Head`) oder `H2-FV-100S` automatisch auf die jeweiligen Standardwerte gesetzt. Andere Head-Namen veraendern diese Parameter nicht.
 
@@ -557,18 +557,18 @@ Darunter steht eine gemeinsame Tabelle: je Datei eine Kopfzeile mit Name und Gre
 - `Change Log`: Zeigt protokollierte Aenderungen. Jedes `Saved` (bzw. `Downloaded`) laesst sich per Klick aufklappen und zeigt die einzelnen Aenderungen dieses Speicherns: `~ changed` mit altem und neuem Wert, `+ added` und `− removed` (z. B. nach einem Upgrade). Gespeicherte Feldaenderungen stehen nur noch dort; oben erscheinen ungespeicherte Aenderungen und die Speicher-Eintraege. `Clear log` loescht alle Eintraege nach Rueckfrage; mit Undo lassen sie sich wiederherstellen.
 - `XML Viewer`: Oeffnet den schreibgeschuetzten XML-Inhalt der aktiven Datei.
 - `Program Overview (PDF)`: Fragt zuerst nach dem **Nahtnamen** und **„Prepared by“** (Ersteller; erscheint oben rechts im Kopf, beide werden beim naechsten Mal vorgeschlagen). Der Nahtname wird als Ueberschrift und Fenstertitel – damit auch als PDF-Dateiname – verwendet; bleibt er leer, erscheint die Standard-Ueberschrift „Program overview“. Oeffnet dann eine Druckansicht (A4 quer), die alle geladenen Dateien zusammenfasst. Mit `Print / Save as PDF` wird daraus ueber den Druckdialog eine PDF-Datei („Als PDF speichern“). Die Seiten enthalten:
-  1. eine Dateiliste mit Nummer, Name, Head, **Track diameter** (Laufring-Durchmesser in mm aus `outer_diameter`, mit Laufring-Bezeichnung, z. B. `666 (G24)`), Anzahl Segmente, WPS-Lage, Heat-Input-Zielbereich, Schema-Status und Speicherstand. Die Version steht nur dabei, wenn sie sich unterscheidet; sonst steht sie im Kopf, zusammen mit der WPS-Nummer;
-  2. die Hauptwerte der Segmente als Tabelle mit **einer Zeile je Schedule und Segment** (Name wie in allen Tabellen: Dateiname ohne `.xml`, z. B. „0402-Hotpass1“; bei mehreren Segmenten mit „ · S2“) und den Werten als Spalten.
+  Im **Kopf** (rechts) stehen „Prepared by“, Datum, Schema- und Dateiversion, **Head und Track diameter** (Laufring-Durchmesser in mm aus `outer_diameter`, mit Laufring-Bezeichnung, z. B. `666 mm (G24)`) und die WPS-Nummer. Eine eigene Dateitabelle gibt es nicht mehr. Haben die Schedules unterschiedliche Head- oder Laufring-Werte, steht unter dem Kopf eine rote Zeile mit den abweichenden Schedules (z. B. „Track diameter differs: 717 (G26) in 0403-Hotpass2 – 666 (G24) in most files.“).
+
+  1. die Hauptwerte der Segmente als Tabelle mit **einer Zeile je Schedule und Segment** (Name wie in allen Tabellen: Dateiname ohne `.xml`, z. B. „0402-Hotpass1“; bei mehreren Segmenten mit „ · S2“) und den Werten als Spalten.
      - Spaltengruppen: Strom, Spannung, Vorschub, Draht (je P = Puls / B = Grund), Pendeln (In / Exc / Out), danach weitere mit ★ markierte Segmentwerte. Eine eigene, per Ziehen festgelegte Reihenfolge gilt hier nicht.
      - Spalten mit ueberall gleichem Wert sind grau. Bei vielen Werten wird an Gruppengrenzen in eine zweite Tabelle geteilt (hoechstens 14 Wertespalten je Tabelle).
      - Zeilen, die in allen Dateien gleich sind, erscheinen grau, damit Unterschiede auffallen;
-  3. die hervorgehobenen (★) Werte aus `Global`, nur wenn welche markiert sind;
-  4. die Overrides in Prozent (Ueberschrift „Overrides (%)“, Zellen ohne %-Zeichen; `pri_amp_max`, `bkg_amp_max`, `avc_override_max`, `travel_max`, `dwell_max`, `excursion_max`, `wire_max`), 0 % grau;
-  5. das Heat-Input-Diagramm (inklusive Ziel-Bereich und Grenzen) mit kurzer Tabelle (Schedule, Nominal, Bereich mit Overrides, Zielbereich nur als „min – max“, Status). Mittelstrom und Vorschub stehen in der Segmenttabelle;
-  6. falls „Show in program overview“ in der Weld Cross-Section gesetzt ist: die Zeichnung mit einer schlanken Tabelle nur aus Lage (Farbfeld) und zugeordneten Schedules, ohne Flaechen und Hinweise.
-  7. zum Schluss, falls eine WPS uebernommen ist: **WPS – ranges and check**
-     - die WPS-Bereiche je Lage (Strom, Spannung, Vorschub, Draht, Heat Input) mit den zugeordneten Schedules;
-     - die Pruefung wie im Editor (Puls/Grund getrennt, Status OK / Override / Outside).
+  2. die hervorgehobenen (★) Werte aus `Global`, nur wenn welche markiert sind;
+  3. die Overrides in Prozent (Ueberschrift „Overrides (%)“, Zellen ohne %-Zeichen; `pri_amp_max`, `bkg_amp_max`, `avc_override_max`, `travel_max`, `dwell_max`, `excursion_max`, `wire_max`), 0 % grau;
+  4. das Heat-Input-Diagramm (inklusive Ziel-Bereich und Grenzen; eine gesetzte **Safety Margin** steht fett in der Zeile ueber dem Diagramm, nicht im Kopf) mit kurzer Tabelle (Schedule, Nominal, Bereich mit Overrides, Zielbereich nur als „min – max“, Status). Mittelstrom und Vorschub stehen in der Segmenttabelle;
+  5. falls „Show in program overview“ in der Weld Cross-Section gesetzt ist: die Zeichnung mit einer schlanken Tabelle nur aus Lage (Farbfeld) und zugeordneten Schedules, ohne Flaechen und Hinweise.
+  6. zum Schluss, falls eine WPS uebernommen ist: **WPS – ranges and check**
+     - eine Tabelle: die Pruefung wie im Editor (Puls/Grund getrennt, Status OK / Override / Outside). Die WPS-Bereiche stehen in der Gruppenzeile jeder Lage, darunter die zugeordneten Schedules (keine eigene Bereichstabelle mehr).
 
   Seitenumbrueche: Jeder Abschnitt wird nach Moeglichkeit zusammen auf einer Seite gedruckt; Tabellen werden nicht zerschnitten (nur wenn eine Tabelle laenger als eine Seite ist, wird sie geteilt und der Tabellenkopf wiederholt).
 

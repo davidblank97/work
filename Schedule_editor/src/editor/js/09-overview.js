@@ -134,12 +134,6 @@
             const store = readWpsStore();
             if (!store || !store.rows.length) return "";
             const fields = WPS_FIELD_KEYS;
-            const ranges = '<table class="wps"><thead><tr><th>Pass</th><th>Schedules</th>'
-                + fields.map(key => `<th class="num">${escapeHtml(WPS_FIELDS[key].label)}<br><small>${escapeHtml(WPS_FIELDS[key].unit)}</small></th>`).join("")
-                + "</tr></thead><tbody>"
-                + store.rows.map(row => `<tr><td><strong>${escapeHtml(row.label)}</strong></td><td>${escapeHtml(row.files.join(", ") || "–")}</td>`
-                    + fields.map(key => `<td class="num">${escapeHtml(describeWpsRange(row[key], key))}</td>`).join("") + "</tr>").join("")
-                + "</tbody></table>";
             const mean = store.checkMode === "mean";
             const results = files.map(file => wpsCheckFile(file, store)).filter(result => result.rows.length);
             const unassigned = files.filter(file => !store.rows.some(row => row.files.includes(fileTargetKey(file)))).map(fileShortLabel);
@@ -183,13 +177,10 @@
             });
             check += "</tbody></table>";
             const source = [store.wpsNumber ? `WPS ${store.wpsNumber}` : "", store.document ? `${store.document}${store.page ? `, page ${store.page}` : ""}` : ""].filter(Boolean).join(" · ");
-            // Zwei Bloecke: Ueberschrift + Bereiche bleiben zusammen, die Pruefung als eigener Block (nicht zerschnitten).
+            // Ein Block: die Bereiche je Lage stehen in den Gruppenzeilen der Pruefung.
             return `<section class="block">
     <h2>WPS – ranges and check</h2>
     <div class="muted">${escapeHtml(source)}${mean ? " · current, voltage, travel and wire checked as time-weighted mean" : ""}</div>
-    ${ranges}
-    </section>
-    <section class="block">
     ${results.length ? check : '<p class="muted">No loaded schedule is assigned to a WPS pass.</p>'}
     <p class="legend">P = pulse, B = background${unassigned.length ? ` · not assigned to a WPS pass: ${escapeHtml(unassigned.join(", "))}` : ""}</p>
     </section>`;
@@ -303,30 +294,23 @@
             const schema = getActiveXdr();
             const now = new Date();
             const versions = [...new Set(files.map(file => getFileVersion(file).version || "–"))];
-            const showVersion = versions.length > 1;
-            const wpsPassOf = file => wpsStore?.rows.filter(row => row.files.includes(fileTargetKey(file))).map(row => row.label).join(", ") || "–";
             const trackMismatch = trackDiameterMismatch(files);
-            const fileList = files.map(file => {
-                const head = file.xml.documentElement.getAttribute("head") || "–";
-                const result = getSchemaResult(file);
-                const schemaText = result ? (result.errors ? `${result.errors} error(s)` : "OK") : "–";
-                const fileTargets = targetsForFile(file, targets).map(target => `${target.min ?? "–"} – ${target.max ?? "–"}`).join(" · ") || "–";
-                return `<tr><td><strong>${escapeHtml(fileShortLabel(file))}</strong></td><td>${escapeHtml(file.name)}</td><td>${escapeHtml(head)}</td>`
-                    + `<td class="num${trackMismatch?.deviating.some(entry => entry.file === file) ? " is-fail" : ""}">${escapeHtml(trackDiameterOf(file).label)}</td>`
-                    + `<td class="num">${file.sections.segments.length}</td>`
-                    + (wpsStore ? `<td>${escapeHtml(wpsPassOf(file))}</td>` : "")
-                    + `<td class="num">${escapeHtml(fileTargets)}</td>`
-                    + (showVersion ? `<td>v${escapeHtml(getFileVersion(file).version || "–")}</td>` : "")
-                    + `<td class="${result?.errors ? "is-fail" : ""}">${escapeHtml(schemaText)}</td>`
-                    + `<td>${isFileDirty(file) ? "unsaved changes" : needsDownload(file) ? "saved, not downloaded" : "saved"}</td></tr>`;
-            }).join("");
-            const fileHead = '<tr><th>No.</th><th>File</th><th>Head</th><th class="num">Track diameter<br><small>mm</small></th><th class="num">Segments</th>'
-                + (wpsStore ? "<th>WPS pass</th>" : "") + '<th class="num">Heat input target<br><small>kJ/mm</small></th>'
-                + (showVersion ? "<th>Version</th>" : "") + "<th>Schema</th><th>State</th></tr>";
+            const trackLabels = files.map(file => trackDiameterOf(file)).filter(entry => entry.key !== "–");
+            const trackText = trackMismatch ? trackMismatch.reference : trackLabels[0]?.label || "";
+            const headOf = file => file.xml.documentElement.getAttribute("head") || "–";
+            const headCounts = new Map();
+            files.forEach(file => headCounts.set(headOf(file), (headCounts.get(headOf(file)) || 0) + 1));
+            const heads = [...headCounts.entries()].sort((a, b) => b[1] - a[1]).map(entry => entry[0]);
+            const machineLine = [heads.length && !(heads.length === 1 && heads[0] === "–") ? `Head ${heads.join(" / ")}` : "",
+                trackText ? `Track diameter ${trackText.replace(/^(\S+)/, "$1 mm")}` : ""].filter(Boolean).join(" · ");
+            const warnings = [
+                trackMismatch ? `Track diameter differs: ${trackMismatch.deviating.map(entry => `${entry.label} in ${overviewScheduleName(entry.file)}`).join(", ")} – ${trackMismatch.reference} in most files.` : "",
+                heads.length > 1 ? `Head differs: ${files.filter(file => headOf(file) !== heads[0]).map(file => `${headOf(file)} in ${overviewScheduleName(file)}`).join(", ")} – ${heads[0]} in most files.` : ""
+            ].filter(Boolean);
             const metaLines = [author ? `Prepared by ${author}` : "", now.toLocaleString(),
-                [schema ? `Schema v${schema.version}` : "", !showVersion && versions[0] !== "–" ? `files v${versions[0]}` : ""].filter(Boolean).join(" · "),
-                wpsStore?.wpsNumber ? `WPS ${wpsStore.wpsNumber}` : "",
-                readHeatMargin().value ? `Heat input safety margin ${describeHeatMargin()}` : ""].filter(Boolean);
+                [schema ? `Schema v${schema.version}` : "", versions.some(version => version !== "–") ? `files ${versions.map(version => `v${version}`).join(" / ")}` : ""].filter(Boolean).join(" · "),
+                machineLine,
+                wpsStore?.wpsNumber ? `WPS ${wpsStore.wpsNumber}` : ""].filter(Boolean);
             const percent = (key, value) => String(Number(Number(value).toFixed(DISPLAY_DECIMALS)));
 
             return `<!DOCTYPE html>
@@ -400,12 +384,7 @@
         <div class="meta">${metaLines.map(escapeHtml).join("<br>")}</div>
     </header>
 
-    <section class="block">
-    <h2>Files</h2>
-    <table><thead>${fileHead}</thead>
-    <tbody>${fileList}</tbody></table>
-    ${trackMismatch ? `<p class="legend is-fail">Track diameter differs: ${escapeHtml(trackMismatch.reference)} in most files.</p>` : ""}
-    </section>
+${warnings.map(text => `    <p class="legend is-fail">${escapeHtml(text)}</p>`).join("\n")}
 
     <section class="block">
     <h2>Segments – main values</h2>
@@ -425,7 +404,7 @@ ${globalKeys.length ? `
 
     <section class="block">
     <h2>Heat input</h2>
-    <div class="muted">Bar: min–max, dot: nominal, red: target range${readHeatMargin().value ? ` · yellow: safety margin ${escapeHtml(describeHeatMargin())}` : ""}</div>
+    <div class="muted">${readHeatMargin().value ? `<strong>Safety margin ${escapeHtml(describeHeatMargin())}</strong> · Bar: min–max, dot: nominal, red: target range, yellow: safety margin` : "Bar: min–max, dot: nominal, red: target range"}</div>
     <div class="chart">${buildOverviewHeatChart(entriesByFile)}</div>
     ${buildOverviewHeatTable(entriesByFile)}
     </section>

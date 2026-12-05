@@ -33,9 +33,8 @@ module.exports = [
             await frame.click("#programOverviewBtn");
             const [overview] = await Promise.all([context.waitForEvent("page"), frame.click("#overviewConfirmBtn")]);
             await overview.waitForLoadState();
-            const marked = await overview.$$eval("h2:text-is('Files') + table td.is-fail", cells => cells.map(cell => cell.textContent));
-            t.check("overview marks the deviating diameter", marked.includes("717 (G26)"), marked.join(" | "));
-            t.check("overview note", (await overview.textContent("p.legend.is-fail")).includes("Track diameter differs"));
+            const note = await overview.textContent("p.legend.is-fail");
+            t.check("overview note names the deviating diameter", note.includes("Track diameter differs") && note.includes("717 (G26) in 0403"), note);
             await overview.close();
 
             // Wieder gleich -> keine Warnung
