@@ -371,6 +371,7 @@
     .heat-range { opacity: 0.55; } .heat-nominal { stroke: #fff; stroke-width: 2; }
     .heat-column.is-outside .heat-range { stroke: #b42318; stroke-width: 2; } .heat-column.is-outside .heat-nominal { stroke: #b42318; }
     .heat-target-line { stroke: #d92d20; stroke-width: 2; }
+    .heat-target-band { fill: #2f9e6e; fill-opacity: 0.1; }
     .heat-margin-line { stroke: #d9a400; stroke-width: 2; stroke-dasharray: 5 3; }
     .heat-margin-label { fill: #9a7400; font-size: 10px; font-weight: 700; }
     .heat-target-label, .heat-group-label, .heat-warning { fill: #1d1a17; font-size: 11px; font-weight: 700; }

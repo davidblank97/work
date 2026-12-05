@@ -589,7 +589,7 @@
                 // Blasses Band zwischen Min und Max: dort sollen die Werte liegen
                 groupTargets.forEach(item => {
                     if (item.min === null || item.max === null || item.max <= item.min) return;
-                    make("rect", { x: x(item.min), y: groupTop - 2, width: x(item.max) - x(item.min), height: groupBottom - groupTop + 2, class: "heat-target-band" });
+                    make("rect", { x: x(item.min), y: groupTop - 2, width: x(item.max) - x(item.min), height: groupBottom - groupTop + 2, class: "heat-target-band", fill: "#67c6a7", "fill-opacity": 0.1 });
                 });
                 groupTargets.forEach(item => {
                     [[item.min, "min"], [item.max, "max"]].forEach(([value, bound]) => {
