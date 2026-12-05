@@ -997,6 +997,107 @@
         }
 
         /* Ansicht "WPS Import / Check" */
+        // Return travel programs (all segments reverse_travel = 1 or named like it) belong to no WPS pass.
+        function isReturnTravelFile(file) {
+            try { return chainsetDirection(file).direction === "reverse" || suitePassType(file.name) === "return"; } catch (error) { return false; }
+        }
+
+        // Assignment per schedule: one row per loaded schedule (4-digit key) with a choice of the WPS pass.
+        // A schedule belongs to one pass at most; the choice changes row.files of the draft (applied with „Apply“).
+        // Keys assigned in the WPS but not loaded stay listed (grey) so they are not lost.
+        function renderWpsAssignment(working, markDirty, onChange) {
+            const panel = document.createElement("div");
+            panel.className = "wps-assign";
+            const head = document.createElement("div");
+            head.className = "wps-assign-head";
+            const title = document.createElement("h4");
+            title.className = "wps-assign-title";
+            const auto = document.createElement("button");
+            auto.type = "button";
+            auto.className = "btn-secondary";
+            auto.id = "wpsAutoAssignBtn";
+            auto.textContent = "Assign automatically by name";
+            auto.title = "Assign every loaded schedule to the WPS pass of the same pass type (from the file name: Root, Hot pass, Fill, Comp, Cap); replaces the current assignment.";
+            auto.onclick = () => {
+                working.rows.forEach(row => { row.files = []; });
+                assignWpsFiles(working.rows);
+                markDirty();
+                renderWps();
+            };
+            head.append(title, auto);
+            panel.appendChild(head);
+
+            const loaded = new Map();
+            loadedFiles.forEach(file => {
+                const key = fileTargetKey(file);
+                if (!loaded.has(key)) loaded.set(key, { key, names: [], isReturn: true });
+                const entry = loaded.get(key);
+                entry.names.push(file.name);
+                entry.isReturn = entry.isReturn && isReturnTravelFile(file);
+            });
+            const missing = [...new Set(working.rows.flatMap(row => row.files))].filter(key => !loaded.has(key))
+                .map(key => ({ key, names: [], isReturn: false, missing: true }));
+            const entries = [...loaded.values(), ...missing];
+            const rowOf = key => working.rows.findIndex(row => row.files.includes(key));
+
+            const list = document.createElement("div");
+            list.className = "wps-assign-list";
+            const selects = [];
+            const update = () => {
+                let open = 0;
+                entries.forEach((entry, index) => {
+                    const unassigned = rowOf(entry.key) < 0 && !entry.isReturn && !entry.missing;
+                    if (unassigned) open++;
+                    selects[index].line.classList.toggle("is-unassigned", unassigned);
+                });
+                title.textContent = `Schedule assignment${open ? ` · ${open} not assigned` : ""}`;
+                title.classList.toggle("is-open", open > 0);
+            };
+            entries.forEach(entry => {
+                const line = document.createElement("label");
+                line.className = "wps-assign-line";
+                line.dataset.key = entry.key;
+                if (entry.missing) line.classList.add("is-missing");
+                const key = document.createElement("span");
+                key.className = "wps-assign-key";
+                key.textContent = entry.key;
+                const name = document.createElement("span");
+                name.className = "wps-assign-name";
+                name.textContent = entry.missing ? "not loaded" : entry.isReturn ? `${entry.names.join(", ")} · return travel` : entry.names.join(", ");
+                name.title = name.textContent;
+                const select = document.createElement("select");
+                select.className = "wps-assign-select";
+                select.setAttribute("aria-label", `WPS pass of ${entry.key}`);
+                const fill = () => {
+                    const current = rowOf(entry.key);
+                    select.replaceChildren(new Option("— none —", "", false, current < 0));
+                    working.rows.forEach((row, index) => select.add(new Option(row.label || `Row ${index + 1}`, String(index), false, index === current)));
+                };
+                fill();
+                select.onchange = () => {
+                    working.rows.forEach(row => { row.files = row.files.filter(item => item !== entry.key); });
+                    if (select.value !== "") working.rows[Number(select.value)].files.push(entry.key);
+                    markDirty();
+                    update();
+                    onChange();
+                };
+                line.append(key, name, select);
+                list.appendChild(line);
+                selects.push({ line, fill });
+            });
+            if (!entries.length) {
+                const empty = document.createElement("p");
+                empty.className = "wps-empty";
+                empty.textContent = "Load schedules in the editor to assign them to the WPS passes.";
+                list.appendChild(empty);
+            }
+            panel.appendChild(list);
+            update();
+            // labels of the passes changed: refresh the choices
+            panel.refreshLabels = () => selects.forEach(item => item.fill());
+            return panel;
+        }
+
         function renderWps() {
             commitPendingEdit();
             const content = document.getElementById("content");
@@ -1136,10 +1237,12 @@
             const head = document.createElement("thead");
             head.innerHTML = "<tr><th>Pass</th><th>Type</th><th>Schedules (4-digit no.)</th>"
                 + WPS_FIELD_KEYS.map(key => `<th colspan="2">${WPS_FIELDS[key].label}</th>`).join("") + "<th></th></tr>"
-                + "<tr class=\"heat-unit-row\"><th></th><th></th><th>comma-separated</th>"
+                + "<tr class=\"heat-unit-row\"><th></th><th></th><th>see assignment</th>"
                 + WPS_FIELD_KEYS.map(key => `<th>min ${WPS_FIELDS[key].unit}</th><th>max</th>`).join("") + "<th></th></tr>";
             table.appendChild(head);
             const body = document.createElement("tbody");
+            const filesCells = [];
+            const assignment = renderWpsAssignment(working, markDirty, () => filesCells.forEach(item => { item.cell.textContent = item.row.files.join(", ") || "—"; }));
             working.rows.forEach((row, rowIndex) => {
                 const tr = document.createElement("tr");
                 tr.dataset.row = String(rowIndex);
@@ -1153,14 +1256,19 @@
                     td.appendChild(field);
                     return td;
                 };
-                tr.appendChild(textCell(row.label, value => { row.label = value; }, "wps-label-input"));
+                tr.appendChild(textCell(row.label, value => { row.label = value; assignment.refreshLabels(); }, "wps-label-input"));
                 const typeCell = document.createElement("td");
                 const select = document.createElement("select");
                 WPS_PASS_TYPES.forEach(type => select.add(new Option(type, type, false, type === row.passType)));
                 select.onchange = () => { row.passType = select.value; markDirty(); };
                 typeCell.appendChild(select);
                 tr.appendChild(typeCell);
-                tr.appendChild(textCell(row.files.join(", "), value => { row.files = value.split(/[\s,;]+/).filter(Boolean); }, "wps-files-input"));
+                // assigned schedules (read only; chosen in the list „Schedule assignment“ above)
+                const filesCell = document.createElement("td");
+                filesCell.className = "wps-files-cell";
+                filesCell.textContent = row.files.join(", ") || "—";
+                filesCells.push({ cell: filesCell, row });
+                tr.appendChild(filesCell);
                 WPS_FIELD_KEYS.forEach(key => {
                     const parts = WPS_SUB_PARTS.filter(part => row[key][part]);
                     ["min", "max"].forEach(bound => {
@@ -1208,6 +1316,7 @@
                 body.appendChild(tr);
             });
             table.appendChild(body);
+            rangePanel.appendChild(assignment);
             const wrap = document.createElement("div");
             wrap.className = "heat-table-wrap";
             wrap.appendChild(table);
@@ -1281,7 +1390,7 @@
             const summaryLine = document.createElement("p");
             summaryLine.className = "wps-summary";
             summaryLine.id = "wpsSummary";
-            const unassigned = results.filter(result => !result.rows.length).map(result => fileShortLabel(result.file));
+            const unassigned = results.filter(result => !result.rows.length && !isReturnTravelFile(result.file)).map(result => fileShortLabel(result.file));
             summaryLine.textContent = loadedFiles.length
                 ? `${checked.length} file(s) checked · ${counts.fail} value(s) outside the WPS · ${counts.warn} value(s) with override range outside`
                     + (unassigned.length ? ` · no WPS row: ${unassigned.join(", ")}` : "")

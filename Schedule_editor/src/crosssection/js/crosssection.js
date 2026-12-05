@@ -818,7 +818,13 @@
                 const list = schedules();
                 const result = layout(list);
                 const returnTravel = list.find(item => item.type === "return");
-                if (!returnTravel) return { error: "No return travel schedule assigned (pass type „Return travel“)." };
+                if (!returnTravel) {
+                    // loaded (detected by the editor) but set to another pass type, or not loaded at all
+                    const unassigned = list.find(item => item.passType === "return");
+                    return unassigned
+                        ? { error: `The return travel program ${unassigned.name} is loaded but not assigned as „Return travel“. Set its pass type to „Return travel“ in the list „Schedules and pass types“.` }
+                        : { error: "No return travel program loaded. Open the return travel schedule in the Schedule Editor (or assign the pass type „Return travel“ to a loaded schedule), then create the chainset again." };
+                }
                 const beads = [];
                 if (scope !== "cap") {
                     result.passes.filter(pass => (pass.type !== "root" || pass.orbital) && (scope === "full" || pass.type !== "compensation"))
@@ -859,7 +865,8 @@
             async function createChainset(scope = settings.chainsetScope) {
                 if (!SCOPES.includes(scope)) scope = "full";
                 const sequence = chainsetSequence({ scope });
-                if (sequence.error) { status(sequence.error); return false; }
+                // visible message (the chainset needs a return travel after every bead)
+                if (sequence.error) { status(sequence.error); alert(sequence.error); return false; }
                 const loop = settings.useLoop ? compressTailLoop(sequence.names) : { entries: sequence.names, loopto: 0, loopcount: 0 };
                 const apps = window.parent.SuiteApps;
                 if (!apps) { status("The Chainset Editor is not available."); return false; }

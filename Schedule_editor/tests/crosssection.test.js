@@ -143,7 +143,13 @@ module.exports = [
             }
             // ohne Rueckfahrt: Fehlermeldung
             await xs.selectOption(`select[aria-label='Pass type of ${returnName}']`, "other");
-            t.check("no return travel: error", (await xs.evaluate(() => CrossSection.chainsetSequence())).error.includes("No return travel"));
+            const noReturn = (await xs.evaluate(() => CrossSection.chainsetSequence())).error;
+            t.check("return travel loaded but not assigned: error", hasReturn ? noReturn.includes("is loaded but not assigned") : noReturn.includes("No return travel program loaded"), noReturn);
+            // Meldung als Dialog, kein Chainset
+            const dialogText = new Promise(resolve => page.once("dialog", dialog => { resolve(dialog.message()); dialog.accept(); }));
+            await xs.click("#xsChainsetBtn");
+            const shown = await dialogText;
+            t.check("message box without return travel", shown === noReturn, shown);
             await xs.selectOption(`select[aria-label='Pass type of ${returnName}']`, "return");
 
             const expected = await xs.evaluate(() => {

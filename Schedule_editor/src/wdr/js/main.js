@@ -21,6 +21,7 @@
 
         /* Einstellungen der Heat-Input-Auswertung (bleiben im Browser gespeichert) */
         const WDR_SETTINGS_KEY = 'wdrEvaluationSettings';
+        const WDR_GAS_TYPES = ['Ar 4.6', 'Ar/He 50/50'];
         const evaluationPanel = document.getElementById('evaluation-panel');
         const evalInput = id => document.getElementById(id);
 
@@ -34,6 +35,8 @@
                 periodSeconds: number('eval-period', WDR_DEFAULT_SETTINGS.periodSeconds),
                 wireDiameter: number('eval-wire-diameter', WDR_DEFAULT_SETTINGS.wireDiameter),
                 wireDensity: number('eval-wire-density', WDR_DEFAULT_SETTINGS.wireDensity),
+                gasFlow: number('eval-gas-flow', WDR_DEFAULT_SETTINGS.gasFlow),
+                gasType: WDR_GAS_TYPES.includes(evalInput('eval-gas-type').value) ? evalInput('eval-gas-type').value : WDR_DEFAULT_SETTINGS.gasType,
                 summary: evalInput('eval-summary').checked,
                 useTargets: evalInput('eval-targets').checked,
                 rawSheet: evalInput('eval-raw').checked
@@ -45,6 +48,8 @@
             evalInput('eval-period').value = settings.periodSeconds;
             evalInput('eval-wire-diameter').value = settings.wireDiameter;
             evalInput('eval-wire-density').value = settings.wireDensity;
+            evalInput('eval-gas-flow').value = settings.gasFlow ?? WDR_DEFAULT_SETTINGS.gasFlow;
+            evalInput('eval-gas-type').value = WDR_GAS_TYPES.includes(settings.gasType) ? settings.gasType : WDR_DEFAULT_SETTINGS.gasType;
             evalInput('eval-summary').checked = settings.summary !== false;
             evalInput('eval-targets').checked = settings.useTargets !== false;
             evalInput('eval-raw').checked = settings.rawSheet === true;
@@ -68,7 +73,7 @@
             const stored = JSON.parse(localStorage.getItem(WDR_SETTINGS_KEY) || 'null');
             if (stored && typeof stored === 'object') applyEvaluationSettings({ ...WDR_DEFAULT_SETTINGS, ...stored });
         } catch (error) { /* gespeicherte Einstellungen ignorieren */ }
-        document.querySelectorAll('#evaluation-panel input, input[name="format"]').forEach(input => {
+        document.querySelectorAll('#evaluation-panel input, #evaluation-panel select, input[name="format"]').forEach(input => {
             input.addEventListener('change', () => {
                 try { localStorage.setItem(WDR_SETTINGS_KEY, JSON.stringify(readEvaluationSettings())); } catch (error) { /* ohne Speicher weiter */ }
                 updateEvaluationPanel();

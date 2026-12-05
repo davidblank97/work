@@ -174,6 +174,8 @@
             periodSeconds: 1.0,
             wireDiameter: 0.8,          // mm, Schweissdraht
             wireDensity: 7.85,          // g/cm³, Stahl
+            gasFlow: 12,                // l/min, Schutzgas
+            gasType: "Ar 4.6",          // "Ar 4.6" oder "Ar/He 50/50" (nur Angabe in der Ausgabe)
             summary: true,
             useTargets: true,
             rawSheet: false             // Blatt "Raw data" mit allen Logspalten (Datei etwa doppelt so gross)
@@ -309,6 +311,8 @@
             result.wireLength = wireValid ? wireCm / 100 : NaN; // m
             const wireArea = Math.PI * (settings.wireDiameter / 2) ** 2; // mm²
             result.wireMass = wireValid ? result.wireLength * wireArea * settings.wireDensity / 1000 : NaN; // m·mm²·g/cm³ = g -> kg
+            // Schutzgas: Durchfluss × Schweisszeit (Dauer des Logs, ohne Vor-/Nachstroemen)
+            result.gasVolume = Number.isFinite(result.weldTime) && settings.gasFlow > 0 ? result.weldTime / 60 * settings.gasFlow : NaN; // l
             return {
                 settings, n, a, b, rangeNote, periodSeconds, setpoints,
                 units: { travel: data.uom[indexes.travel] || "", heat: indexes.heat >= 0 ? (data.uom[indexes.heat] || "") : "", wire: indexes.wire >= 0 ? (data.uom[indexes.wire] || "") : "" },

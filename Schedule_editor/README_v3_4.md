@@ -108,7 +108,8 @@ Liest die Parametertabelle einer **WPS als digitale PDF** ein (Text markierbar; 
    - Enthaelt die PDF mehrere WPS (z. B. HIC-O01-1P auf Seite 24 und HIC-O01-2P auf Seite 27), kann die WPS ausgewaehlt werden; die WPS-Nummer wird aus dem Kopf gelesen.
 2. **Pruefen und korrigieren:**
    - Die erkannten Werte stehen in einer Tabelle zum Bearbeiten. Der gelesene Text ist zum Vergleich aufklappbar.
-   - Je Lage werden die Schedules ueber die 4-stellige Nummer zugeordnet. Die Vorbelegung kommt aus den geladenen Dateien nach Lagentyp: Root, Hot pass, Fill (Comp ohne eigene Zeile), Cap.
+   - **Zuordnung der Schedules** (Liste ueber der Tabelle): Jeder geladene Schedule hat eine Zeile mit einer Auswahlliste der WPS-Lagen. Ein Schedule gehoert zu genau einer Lage; „— none —“ hebt die Zuordnung auf. Nicht zugeordnete Schedules sind gelb markiert, die Ueberschrift zaehlt sie. Rueckfahr-Programme brauchen keine Lage. Zugeordnete, aber nicht geladene Nummern bleiben grau gestrichelt stehen.
+   - Die Vorbelegung kommt aus den Dateinamen nach Lagentyp: Root, Hot pass, Fill (Comp ohne eigene Zeile), Cap. `Assign automatically by name` stellt diese Vorbelegung wieder her. Die Spalte „Schedules“ der Tabelle zeigt die Zuordnung nur an. Gespeichert wird mit `Apply`.
    - **Bitte immer mit dem Dokument vergleichen.**
 3. **Apply:**
    - Speichert die Bereiche im Browser.
@@ -155,6 +156,7 @@ Ersetzt die Excel-Vorlage `template_metric_Short.xlsx` (gleiche Kennwerte, aber 
   - Die Lage (Root/Hot pass/Fill/Cap) kommt aus dem Schedule-Namen, die Raupe aus dem Dateinamen (`L21_B42` oder `Layer 7 Bead 12`).
   - Dazu kommen Zielbereich und Status sowie je Lage MIN/MAX/AVERAGE als Formeln.
   - **Schweisszeit** (Dauer des Logs, h:mm:ss) und **Drahtverbrauch** (Laenge in m und Masse in kg, Drahtvorschub ueber die ganze Schweissung aufsummiert) je Raupe, mit Summenzeile und Summen je Lage. Drahtdurchmesser (Standard 0,8 mm) und Dichte (Standard Stahl 7,85 g/cm³) sind im Panel einstellbar.
+  - **Schutzgas** je Raupe in Litern = Durchfluss (l/min) × Schweisszeit (Dauer des Logs, ohne Vor- und Nachstroemen), mit Summenzeile und Summen je Lage. Durchfluss (Standard 12 l/min) und Gasart (Ar 4.6 oder Ar/He 50/50) stehen im Panel unter „Shielding gas“; die Gasart steht in der Spaltenueberschrift und im Blatt „Factors and limits“ jeder Auswertung.
 - **Einstellungen** (Panel 2, im Browser gespeichert):
   - **Process factor k:** Standard 0,6 wie Maschine und Editor; 1 = Lichtbogenenergie.
   - **Auswertebereich:** immer der Dauerbetrieb laut Sollwerten des Logs (ohne Up- und Downslope); ohne Sollwerte das ganze Log. Die festen Zeilen 1000–121000 der Vorlage gibt es nicht mehr.
@@ -262,7 +264,7 @@ Zeigt die Fuge und den Lagenaufbau im Querschnitt. Die Lagengroessen kommen aus 
   - **Richtung („Cap direction“):** Die Decklage wird von einer Seite aufgebaut, links → rechts (Standard) oder rechts → links. Jede Raupe liegt teilweise auf der vorigen.
 - **Zuordnung:** Die Lagentypen werden aus dem Dateinamen erkannt (Hotpass1, Hotpass2, Fill, Comp, Cap) und lassen sich je Schedule aendern („Not used“ blendet eines aus).
 - **Chainset erstellen:**
-  - `Create chainset` erzeugt aus dem Lagenaufbau ein Chainset: alle Raupen von Hot Pass 1 bis zur Decklage in Schweissreihenfolge (Lage fuer Lage, Raupe fuer Raupe, die Decklage in der eingestellten Richtung). Nach **jeder** Raupe, auch der letzten, steht das Rueckfahr-Programm. Die Handwurzel ist kein Schedule und kommt nicht vor. Die Notiz (`note`) des Chainsets bleibt leer.
+  - `Create chainset` erzeugt aus dem Lagenaufbau ein Chainset: alle Raupen von Hot Pass 1 bis zur Decklage in Schweissreihenfolge (Lage fuer Lage, Raupe fuer Raupe, die Decklage in der eingestellten Richtung). Nach **jeder** Raupe, auch der letzten, steht das Rueckfahr-Programm. Die Handwurzel ist kein Schedule und kommt nicht vor. Ist kein Rueckfahr-Programm geladen (oder steht es nicht auf „Return travel“), erscheint eine Meldung und es wird kein Chainset erstellt. Die Notiz (`note`) des Chainsets bleibt leer.
   - **Umfang** (Auswahl neben dem Button): „Hot pass 1 → cap“ (alles), „Hot pass 1 → fill“ (ohne Ausgleichslage und Decklage, weil die Ausgleichslage meist von Hand geschweisst wird) oder „Cap only“ (nur Decklage). Auch hier steht nach jeder Raupe eine Rueckfahrt.
   - **Schleife** (Haekchen „Loop“, Standard an): Die Maschine kann nur das Ende eines Chainsets wiederholen (nach dem letzten Schedule zurueck zu „Loop to“, „Loop count“-mal). Wiederholt sich am Ende dieselbe Folge, wird sie nur einmal geschrieben, z. B. die Decklage mit 4 Raupen als `Cap, Rueckfahrt` mit Loop to 0 und Loop count 3. Der Chainset Editor zeigt die Schleife als Bogen.
   - **Rueckfahr-Programm:** Schedule mit dem Lagentyp „Return travel“. Er wird automatisch erkannt, wenn alle Segmente `reverse_travel` = 1 haben (z. B. `0009-Ruecklauf_Rev1.xml`) oder der Name „Rueck…“/„Return“ enthaelt; sonst in der Liste auswaehlen. Ohne Rueckfahr-Programm erscheint eine Meldung.

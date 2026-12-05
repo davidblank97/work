@@ -3391,8 +3391,79 @@
             width: 112px;
         }
 
-        .wps-range-table .wps-files-input {
-            width: 84px;
+        .wps-range-table .wps-files-cell {
+            min-width: 84px;
+            color: var(--text-muted);
+            font-size: 12px;
+            white-space: nowrap;
+        }
+
+        /* Zuordnung je Schedule */
+        .wps-assign {
+            margin: 4px 0 14px;
+        }
+
+        .wps-assign-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 8px;
+        }
+
+        .wps-assign-title {
+            margin: 0;
+            font-size: 13px;
+        }
+
+        .wps-assign-title.is-open {
+            color: var(--warning);
+        }
+
+        .wps-assign-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 6px 12px;
+        }
+
+        .wps-assign-line {
+            display: grid;
+            grid-template-columns: 48px minmax(0, 1fr) 150px;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 8px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            background: var(--bg-input);
+            font-size: 12.5px;
+        }
+
+        .wps-assign-line.is-unassigned {
+            border-color: var(--warning);
+            box-shadow: inset 3px 0 0 var(--warning);
+        }
+
+        .wps-assign-line.is-missing {
+            border-style: dashed;
+            opacity: 0.7;
+        }
+
+        .wps-assign-key {
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .wps-assign-name {
+            overflow: hidden;
+            color: var(--text-muted);
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .wps-assign-select {
+            width: 100%;
+            padding: 3px 6px;
+            font-size: 12px;
         }
 
         .wps-range-table select {

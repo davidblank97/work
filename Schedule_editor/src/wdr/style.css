@@ -330,7 +330,8 @@
             margin-top: 0;
         }
 
-        .radio-label input.eval-number {
+        .radio-label input.eval-number,
+        .radio-label select.eval-number {
             width: 76px;
             height: auto;
             padding: 4px 7px;
@@ -343,7 +344,10 @@
             accent-color: auto;
         }
 
-        .radio-label input.eval-number:focus {
+        .radio-label select.eval-number { width: auto; }
+
+        .radio-label input.eval-number:focus,
+        .radio-label select.eval-number:focus {
             outline: 2px solid var(--accent);
             outline-offset: 1px;
         }

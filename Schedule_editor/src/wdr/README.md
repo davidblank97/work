@@ -10,7 +10,7 @@ Converts Liburdi data logs (CSV). Output format `evaluation` (the default) creat
     - the range is the steady state from the SETPOINT block, before the down-slope; without set points, the whole log;
     - the windows are the oscillation period (In-Dwell + Out-Dwell + 2×Excursion), otherwise `periodSeconds`;
     - Method A is computed per sample, Method C is the logged value, plus energy/distance;
-    - it also returns weld time and wire length and mass (`wireDiameter`, `wireDensity`).
+    - it also returns weld time, wire length and mass (`wireDiameter`, `wireDensity`) and the shielding gas volume `gasVolume` in litres (`gasFlow` l/min × weld time; `gasType` „Ar 4.6“ or „Ar/He 50/50“ is only printed). Summary: column U „Shielding gas“, total and per-pass sums.
   - Further helpers: `wdrPassType`, `wdrBeadId`, `wdrTargetsForSchedule` (reads the editor's `scheduleEditorHeatInputTargets`), `wdrTargetStatus`.
 - `xlsx-writer.js`:
   - `XlSheet` (streams rows, omits cell refs where possible, inline strings) and `xlBuildWorkbook` (JSZip, scatter charts via `xlScatterChartXml`).

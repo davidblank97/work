@@ -72,7 +72,8 @@ const rowValues = (frame, label) => frame.evaluate(text => {
     const rowElement = [...document.querySelectorAll(".wps-range-table tbody tr")].find(tr => tr.querySelector(".wps-label-input").value === text);
     if (!rowElement) return null;
     const inputs = [...rowElement.querySelectorAll("input")].map(input => input.value);
-    return { label: inputs[0], files: inputs[1], numbers: inputs.slice(2), type: rowElement.querySelector("select").value };
+    const files = rowElement.querySelector(".wps-files-cell").textContent;
+    return { label: inputs[0], files: files === "—" ? "" : files, numbers: inputs.slice(1), type: rowElement.querySelector("select").value };
 }, label);
 
 module.exports = [
@@ -106,6 +107,19 @@ module.exports = [
             t.check("fill row", fill && fill.type === "Fill", JSON.stringify(fill));
             t.check("unit note", (await frame.textContent("#content")).includes("converted from cm/min"));
             t.check("raw text shown", (await frame.textContent(".wps-raw pre")).includes("Schweißanweisung"));
+
+            // Zuordnung je Schedule: Auswahlliste, genau eine Lage, gelb ohne Zuordnung, automatisch nach Namen
+            const assign = "select[aria-label='WPS pass of 0402']";
+            t.check("assignment list: 0402 in Hotpass", (await frame.$eval(assign, select => select.selectedOptions[0].textContent)) === "Hotpass");
+            const rootIndex = await frame.$eval(assign, select => [...select.options].find(option => option.textContent === "Wurzel").value);
+            await frame.selectOption(assign, rootIndex);
+            t.check("assignment exclusive (moved to root)", (await rowValues(frame, "Wurzel")).files === "0402" && (await rowValues(frame, "Hotpass")).files === "");
+            await frame.selectOption(assign, "");
+            t.check("not assigned: marked", await frame.locator(".wps-assign-line.is-unassigned[data-key='0402']").count() === 1
+                && (await frame.textContent(".wps-assign-title")).includes("1 not assigned"));
+            t.check("apply enabled after assignment change", await frame.isEnabled("#wpsApplyBtn"));
+            await frame.click("#wpsAutoAssignBtn");
+            t.check("assign automatically by name", (await rowValues(frame, "Hotpass")).files === "0402" && await frame.locator(".wps-assign-line.is-unassigned").count() === 0);
 
             // Zelle bearbeiten, uebernehmen
             await frame.fill(".wps-range-table tbody tr:first-child .wps-heat-max", "1,0");
@@ -402,8 +416,8 @@ module.exports = [
                 && run4.wire.bkg.max === 90 && run4.heat.min === 0.45 && run4.heat.max === 0.66, JSON.stringify(run4));
             t.check("split inputs shown", await frame.locator(".wps-range-table .wps-current-pri-min").count() === 2 && await frame.locator(".wps-range-table .wps-wire-bkg-max").count() === 2);
             // Pulsstrom gegen P, Grundstrom gegen B: 0408 (Run 4+): pri 180 > P 190? nein; bkg 150 = B max 150 -> innerhalb
-            await frame.fill(".wps-range-table tbody tr:nth-child(1) .wps-files-input", "0404");
-            await frame.fill(".wps-range-table tbody tr:nth-child(2) .wps-files-input", "0408");
+            await frame.selectOption("select[aria-label='WPS pass of 0404']", "0");
+            await frame.selectOption("select[aria-label='WPS pass of 0408']", "1");
             await frame.fill(".wps-range-table tbody tr:nth-child(2) .wps-current-pri-max", "170");
             await frame.click("#wpsApplyBtn");
             const store = await frame.evaluate(() => JSON.parse(localStorage.getItem("scheduleEditorWpsRanges")));

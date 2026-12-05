@@ -199,17 +199,21 @@ module.exports = [
             const summary = out.files[summaryName]["Heat input"];
             const row = summary[2];
             t.check("summary row", row[0] === "Cap" && row[1] === "L21_B42" && near(row[6], 0.36) && near(row[8], 0.36), JSON.stringify(row));
-            t.check("summary status", String(row[21]).startsWith("outside Cap") && String(row[20]) === "Cap 0.4 – 0.6", JSON.stringify(row.slice(15)));
+            t.check("summary status", String(row[22]).startsWith("outside Cap") && String(row[21]) === "Cap 0.4 – 0.6", JSON.stringify(row.slice(15)));
+            // Schutzgas: Standard 12 l/min Ar 4.6 × 29.99 s
+            const gasL = 29.99 / 60 * 12;
+            t.check("summary gas per bead", near(row[20], gasL, 1e-9) && summary[1][20] === "l" && String(summary[0][20]).includes("Ar 4.6"), JSON.stringify([summary[0][20], summary[1][20], row[20]]));
+            t.check("factors: gas", near(factorValue(factors, "Shielding gas (l)"), gasL, 1e-9));
             // Draht 100 cm/min ueber 29.99 s = 0.49983 m; Ø 0.8 mm Stahl (7.85 g/cm³) -> 0.4998 · 0.50265 · 7.85 g
             const wireM = 29.99 / 60; // m (100 cm/min)
             const wireKg = wireM * Math.PI * 0.4 * 0.4 * 7.85 / 1000;
             t.check("summary weld time and wire", near(row[17], 29.99 / 86400, 1e-9) && near(row[18], wireM, 1e-9) && near(row[19], wireKg, 1e-8), JSON.stringify(row.slice(17, 20)));
             t.check("summary units", summary[1][17] === "h:mm:ss" && summary[1][18] === "m" && summary[1][19] === "kg", JSON.stringify(summary[1].slice(17, 20)));
             const total = summary.find(line => line[0] === "Total") || [];
-            t.check("summary total", near(total[17], 29.99 / 86400, 1e-9) && near(total[19], wireKg, 1e-8), JSON.stringify(total));
+            t.check("summary total", near(total[17], 29.99 / 86400, 1e-9) && near(total[19], wireKg, 1e-8) && near(total[20], gasL, 1e-9), JSON.stringify(total));
             const blockIndex = summary.findIndex(line => line[3] === "MIN" && line[4] === "MAX" && line[5] === "AVERAGE");
             const group = summary[blockIndex + 1] || [];
-            t.check("summary group block", blockIndex > 2 && group[0] === "Cap" && near(group[3], 0.36) && near(group[5], 0.36) && group[6] === 1 && near(group[8], wireKg, 1e-8), JSON.stringify(summary.slice(3)));
+            t.check("summary group block", blockIndex > 2 && group[0] === "Cap" && near(group[3], 0.36) && near(group[5], 0.36) && group[6] === 1 && near(group[8], wireKg, 1e-8) && near(group[9], gasL, 1e-9), JSON.stringify(summary.slice(3)));
         }
     },
     {
@@ -217,8 +221,11 @@ module.exports = [
         async run(t) {
             const { frame } = await t.openApp("wdr");
             await frame.uncheck("#eval-summary");
+            await frame.fill("#eval-gas-flow", "10");
+            await frame.dispatchEvent("#eval-gas-flow", "change");
+            await frame.selectOption("#eval-gas-type", "Ar/He 50/50");
             const stored = await frame.evaluate(() => JSON.parse(localStorage.getItem("wdrEvaluationSettings") || "null"));
-            t.check("settings stored", stored && stored.summary === false && stored.processFactor === 0.6, JSON.stringify(stored));
+            t.check("settings stored", stored && stored.summary === false && stored.processFactor === 0.6 && stored.gasFlow === 10 && stored.gasType === "Ar/He 50/50", JSON.stringify(stored));
             const csvPath = t.file("Schedule_editor/data/wdr/DL_2026-11-10_14-16-55_Layer 7 Bead 12 Out _764.000_712.000_0.csv");
             const csvLines = fs.readFileSync(csvPath, "utf8").split(/\r?\n/);
             const rawRow5 = csvLines[csvLines.indexOf("DATA_UOM") + 3].split(",").map(Number); // zweite Datenzeile

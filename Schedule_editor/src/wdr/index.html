@@ -78,6 +78,16 @@
                     </label>
                 </div>
                 <div class="eval-group">
+                    <span class="eval-title" title="Gas consumption per bead = flow × weld time (duration of the log, without pre- and post-flow). In the summary per bead, per pass and in total.">Shielding gas (gas consumption in the summary)</span>
+                    <label class="radio-label">Flow
+                        <input type="number" class="eval-number" id="eval-gas-flow" min="0.1" step="0.5" value="12"> l/min, gas
+                        <select id="eval-gas-type" class="eval-number">
+                            <option value="Ar 4.6">Ar 4.6</option>
+                            <option value="Ar/He 50/50">Ar/He 50/50</option>
+                        </select>
+                    </label>
+                </div>
+                <div class="eval-group">
                     <label class="radio-label"><input type="checkbox" id="eval-summary" checked> Summary workbook of all beads (Heat_input_summary_&lt;date&gt;.xlsx)</label>
                     <label class="radio-label"><input type="checkbox" id="eval-raw"> Add the sheet "Raw data" with all log columns (about twice the file size)</label>
                     <label class="radio-label"><input type="checkbox" id="eval-targets" checked> Check against the heat input target ranges of the Schedule Editor</label>
