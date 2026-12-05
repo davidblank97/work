@@ -40,12 +40,10 @@ module.exports = [
             t.check("segment groups", segmentGroups.slice(0, 5).join("|") === "Current (A)|Voltage / AHC (V)|Travel speed (in/min)|Wire feed (in/min)|Oscillation (s)", segmentGroups.join("|"));
             const subHeads = await overview.$$eval("h2:text-is('Segments – main values') ~ table.segments thead tr:nth-child(2) th", cells => cells.map(cell => cell.textContent));
             t.check("P/B and In/Exc/Out sub-columns", subHeads.slice(0, 2).join() === "P,B" && ["In", "Exc", "Out"].every(text => subHeads.includes(text)), subHeads.join(","));
-            const slopeGrey = await overview.evaluate(() => {
-                const table = [...document.querySelectorAll("table.segments")].find(item => [...item.querySelectorAll("th")].some(th => th.textContent === "slope"));
-                const index = [...table.querySelectorAll("thead tr:nth-child(2) th")].findIndex(th => th.textContent === "slope") + 1;
-                return [...table.querySelectorAll("tbody tr")].every(row => row.children[index].classList.contains("same"));
-            });
-            t.check("same values grey", slopeGrey);
+            // Immer schwarze Schrift: keine grauen Zellen (gleiche Werte, 0) in den Tabellen
+            const grey = await overview.evaluate(() => [...document.querySelectorAll("table td:not(.is-warn):not(.is-fail), table th")]
+                .map(cell => getComputedStyle(cell).color).filter(color => color !== "rgb(0, 0, 0)"));
+            t.check("table text black", grey.length === 0 && !(await overview.textContent("body")).includes("grey: same value"), grey.slice(0, 5).join(" | "));
             const expectedStart = ["pri_amp", "bkg_amp", "pri_ahc", "bkg_ahc", "pri_travel", "bkg_travel", "pri_wire", "bkg_wire", "indwell", "excursion", "outdwell"];
             const segmentKeys = await overview.$$eval("h2:text-is('Segments – main values') ~ table.segments thead tr:nth-child(2) th", cells => cells.map(cell => cell.title));
             t.check("segment columns grouped", JSON.stringify(segmentKeys.slice(0, expectedStart.length)) === JSON.stringify(expectedStart), segmentKeys.join(","));

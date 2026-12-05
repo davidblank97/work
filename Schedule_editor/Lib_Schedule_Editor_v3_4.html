@@ -12795,14 +12795,10 @@
                         return;
                     }
                     const values = chunk.map(column => valueOf(column, row));
-                    const distinct = new Set(values.filter(value => value !== null));
                     const cells = values.map(value => overviewValue(row, value, format));
                     const unit = cells.find(cell => cell.unit)?.unit || "";
-                    html += `<tr${distinct.size <= 1 && chunk.length > 1 ? ' class="same"' : ""}><td class="key">${escapeHtml(row)}${unit ? ` <small>${escapeHtml(unit)}</small>` : ""}</td>`
-                        + values.map((value, index) => {
-                            const zero = value !== null && Number(value) === 0;
-                            return `<td class="num${zero ? " zero" : ""}">${escapeHtml(cells[index].text)}</td>`;
-                        }).join("") + "</tr>";
+                    html += `<tr><td class="key">${escapeHtml(row)}${unit ? ` <small>${escapeHtml(unit)}</small>` : ""}</td>`
+                        + cells.map(cell => `<td class="num">${escapeHtml(cell.text)}</td>`).join("") + "</tr>";
                 });
                 html += "</tbody></table>";
             }
@@ -12838,7 +12834,6 @@
                 const values = segments.map(segment => keys.map(({ key }) => valueOf(segment, key)));
                 const cells = values.map(row => row.map((value, index) => overviewValue(keys[index].key, value)));
                 const units = keys.map((_, index) => cells.map(row => row[index].unit).find(Boolean) || "");
-                const same = keys.map((_, index) => segments.length > 1 && new Set(values.map(row => row[index]).filter(value => value !== null)).size <= 1);
                 // Einheit der Gruppe: eine gemeinsame Einheit ersetzt die im Titel; ohne Einheit bleibt der Titel
                 // (Standardeinheit, z. B. „Current (A)“); gemischt steht sie je Spalte unter dem Kopf.
                 const groupInfo = new Map(chunk.map(group => {
@@ -12852,12 +12847,7 @@
                     + keys.map(({ key, group, first }, index) => `<th class="num${first ? " sep" : ""}" title="${escapeHtml(key)}">${escapeHtml(tag(key, group))}`
                         + `${groupInfo.get(group).perColumn && units[index] ? `<br><small>${escapeHtml(units[index])}</small>` : ""}</th>`).join("") + "</tr>";
                 const body = segments.map((segment, row) => `<tr><td class="schedule">${escapeHtml(segment.label)}</td>`
-                    + keys.map(({ key, first }, index) => {
-                        const value = values[row][index];
-                        const zero = value !== null && Number(value) === 0;
-                        const classes = ["num", first ? "sep" : "", same[index] ? "same" : "", zero ? "zero" : ""].filter(Boolean).join(" ");
-                        return `<td class="${classes}">${escapeHtml(cells[row][index].text)}</td>`;
-                    }).join("") + "</tr>").join("");
+                    + keys.map(({ first }, index) => `<td class="num${first ? " sep" : ""}">${escapeHtml(cells[row][index].text)}</td>`).join("") + "</tr>").join("");
                 return `<table class="segments"><thead>${head}</thead><tbody>${body}</tbody></table>`;
             }).join("");
         }
@@ -13102,16 +13092,15 @@
     td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
     td.key { font-family: Consolas, monospace; white-space: nowrap; }
     .sep { border-left: 1px solid #e0d6cc; }
-    tr.group td { padding-top: 7px; background: #faf4ee; color: #9a4a12; font-weight: 700; border-top: 1px solid #d8c8b9; }
-    tr.group td.range { color: #6b5f55; font-weight: 600; }
-    tr.same td, td.same { color: #8c8178; }
-    table.segments th.group-head { text-align: center; color: #9a4a12; }
+    /* Tabellen: immer schwarze Schrift (Kopf, Einheiten, Gruppenzeilen); nur Status rot/gelb */
+    table, table small { color: #000; }
+    tr.group td { padding-top: 7px; background: #faf4ee; font-weight: 700; border-top: 1px solid #d8c8b9; }
+    tr.group td.range { font-weight: 600; }
+    table.segments th.group-head { text-align: center; }
     table.segments td.schedule { white-space: nowrap; font-weight: 700; }
-    td.zero { color: #a99d93; }
     .is-warn { color: #a15c07; font-weight: 700; }
     .is-fail { color: #b42318; font-weight: 700; }
     td.status { white-space: nowrap; font-weight: 700; }
-    td.status.is-ok, td.status.is-na, td.status.is-off { color: #6b5f55; }
     .swatch { display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 50%; vertical-align: middle; }
     .chart { background: #fff; border: 1px solid #e3d9cf; padding: 6px; break-inside: avoid; }
     .chart svg { display: block; width: 100%; height: auto; }
@@ -13146,7 +13135,7 @@ ${warnings.map(text => `    <p class="legend is-fail">${escapeHtml(text)}</p>`).
     <section class="block">
     <h2>Segments – main values</h2>
     ${overviewSegmentTable(overviewSegmentRows(segmentKeys), segmentColumnsList, (column, key) => directChildValue(column.segment, key))}
-    <p class="legend">P = pulse, B = background · grey: same value everywhere</p>
+    <p class="legend">P = pulse, B = background</p>
     </section>
 ${globalKeys.length ? `
     <section class="block">

@@ -561,10 +561,9 @@ Darunter steht eine gemeinsame Tabelle: je Datei eine Kopfzeile mit Name und Gre
 
   1. die Hauptwerte der Segmente als Tabelle mit **einer Zeile je Schedule und Segment** (Name wie in allen Tabellen: Dateiname ohne `.xml`, z. B. „0402-Hotpass1“; bei mehreren Segmenten mit „ · S2“) und den Werten als Spalten.
      - Spaltengruppen: Strom, Spannung, Vorschub, Draht (je P = Puls / B = Grund), Pendeln (In / Exc / Out), danach weitere mit ★ markierte Segmentwerte. Eine eigene, per Ziehen festgelegte Reihenfolge gilt hier nicht.
-     - Spalten mit ueberall gleichem Wert sind grau. Bei vielen Werten wird an Gruppengrenzen in eine zweite Tabelle geteilt (hoechstens 14 Wertespalten je Tabelle).
-     - Zeilen, die in allen Dateien gleich sind, erscheinen grau, damit Unterschiede auffallen;
+     - Bei vielen Werten wird an Gruppengrenzen in eine zweite Tabelle geteilt (hoechstens 14 Wertespalten je Tabelle).
   2. die hervorgehobenen (★) Werte aus `Global`, nur wenn welche markiert sind;
-  3. die Overrides in Prozent (Ueberschrift „Overrides (%)“, Zellen ohne %-Zeichen; `pri_amp_max`, `bkg_amp_max`, `avc_override_max`, `travel_max`, `dwell_max`, `excursion_max`, `wire_max`), 0 % grau;
+  3. die Overrides in Prozent (Ueberschrift „Overrides (%)“, Zellen ohne %-Zeichen; `pri_amp_max`, `bkg_amp_max`, `avc_override_max`, `travel_max`, `dwell_max`, `excursion_max`, `wire_max`);
   4. das Heat-Input-Diagramm (inklusive Ziel-Bereich und Grenzen; eine gesetzte **Safety Margin** steht fett in der Zeile ueber dem Diagramm, nicht im Kopf) mit kurzer Tabelle (Schedule, Nominal, Bereich mit Overrides, Zielbereich nur als „min – max“, Status). Mittelstrom und Vorschub stehen in der Segmenttabelle;
   5. falls „Show in program overview“ in der Weld Cross-Section gesetzt ist: die Zeichnung mit einer schlanken Tabelle nur aus Lage (Farbfeld) und zugeordneten Schedules, ohne Flaechen und Hinweise.
   6. zum Schluss, falls eine WPS uebernommen ist: **WPS – ranges and check**
@@ -572,7 +571,7 @@ Darunter steht eine gemeinsame Tabelle: je Datei eine Kopfzeile mit Name und Gre
 
   Seitenumbrueche: Jeder Abschnitt wird nach Moeglichkeit zusammen auf einer Seite gedruckt; Tabellen werden nicht zerschnitten (nur wenn eine Tabelle laenger als eine Seite ist, wird sie geteilt und der Tabellenkopf wiederholt).
 
-  Alle Tabellen haben dasselbe Aussehen: Zeilen abwechselnd weiss / hellgrau (nach jeder Gruppenzeile neu), duenne Spaltenlinien, kraeftigere Linien an Gruppengrenzen. **Einheiten stehen nur im Tabellenkopf** (bzw. bei Global hinter dem Parameternamen), die Zellen zeigen nur Zahlen. Lange Erklaerzeilen entfallen; unter den Tabellen steht hoechstens eine kurze Legende (z. B. „P = pulse, B = background“). Die Farben (Zebra-Zeilen, Tabellenkopf, Farbfelder der Cross-Section) werden auch beim Drucken bzw. „Als PDF speichern“ mitgedruckt, ohne dass im Druckdialog „Hintergrundgrafiken“ gesetzt werden muss.
+  Alle Tabellen haben dasselbe Aussehen: Zeilen abwechselnd weiss / hellgrau (nach jeder Gruppenzeile neu), duenne Spaltenlinien, kraeftigere Linien an Gruppengrenzen. **Einheiten stehen nur im Tabellenkopf** (bzw. bei Global hinter dem Parameternamen), die Zellen zeigen nur Zahlen. Lange Erklaerzeilen entfallen; unter den Tabellen steht hoechstens eine kurze Legende (z. B. „P = pulse, B = background“). Die Schrift in den Tabellen ist immer schwarz (auch gleiche Werte und 0); farbig sind nur Abweichungen (rot = ausserhalb, gelb = Override). Die Farben (Zebra-Zeilen, Tabellenkopf, Farbfelder der Cross-Section) werden auch beim Drucken bzw. „Als PDF speichern“ mitgedruckt, ohne dass im Druckdialog „Hintergrundgrafiken“ gesetzt werden muss.
 
   Welche Global-Werte und zusaetzlichen Segmentwerte erscheinen, steuert die Markierung mit ★; Einheiten werden wie im Editor eingestellt angezeigt. Bei vielen Dateien werden die Tabellen Global und Overrides in Bloecke zu acht (Overrides: zehn) Spalten aufgeteilt.
 - `Schema Check`: Prueft alle geladenen Dateien gegen das aktive XDR-Schema (siehe „Schema-Pruefung (XDR)“).
