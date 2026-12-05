@@ -106,7 +106,7 @@ module.exports = [
                 await frame.evaluate(name => { try { showSection(name); } catch (error) { /* section missing */ } }, section);
                 await page.waitForTimeout(100);
             }
-            for (const selector of ["#compareBtn", "#heatInputBtn", "#heatTabWps", "#wpsFitOverridesBtn", "#heatTabHeat", "#schemaCheckBtn", "#hiddenManagerBtn", "#changeLogBtn"]) await click(selector);
+            for (const selector of ["#compareBtn", "#heatInputBtn", "#wpsFitOverridesBtn", "#schemaCheckBtn", "#hiddenManagerBtn", "#changeLogBtn"]) await click(selector);
             for (const selector of ["#helpBtn", "#localStorageBackupBtn", "#batchSaveBtn"]) { await click(selector); await escape(); }
             await click("#xmlViewerBtn");
             await click("#programOverviewBtn");

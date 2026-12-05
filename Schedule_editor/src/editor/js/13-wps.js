@@ -1053,10 +1053,49 @@
                     info.textContent = step.info;
                     button.appendChild(info);
                 }
-                button.onclick = () => document.getElementById(step.target)?.scrollIntoView({ behavior: "smooth", block: "start" });
+                button.onclick = () => {
+                    // zugeklapptes Panel erst aufklappen
+                    const panelId = step.target === "wpsImportPanel" ? "wpsImportPanel"
+                        : ["wpsRangePanel", "wpsAssignPanel", "wpsApplyBar"].includes(step.target) ? "wpsRangePanel" : null;
+                    const panel = panelId && document.getElementById(panelId);
+                    if (panel?.classList.contains("is-collapsed")) panel.querySelector(".wps-collapse-toggle")?.click();
+                    document.getElementById(step.target)?.scrollIntoView({ behavior: "smooth", block: "start" });
+                };
                 item.appendChild(button);
                 return item;
             }));
+        }
+
+        // Zuklappen der WPS-Panels (Laden, Bereiche): nur wenn eine WPS uebernommen ist und kein Entwurf offen ist.
+        // Zustand je Sitzung; Standard zugeklappt, damit der Heat Input nach oben rueckt.
+        let wpsPanelOpen = { import: false, ranges: false };
+        function makeWpsCollapsible(panel, key, title, info) {
+            const open = wpsPanelOpen[key];
+            panel.classList.toggle("is-collapsed", !open);
+            const toggle = document.createElement("button");
+            toggle.type = "button";
+            toggle.className = "wps-collapse-toggle";
+            const arrow = document.createElement("span");
+            arrow.className = "wps-collapse-arrow";
+            const label = document.createElement("span");
+            label.textContent = title.textContent;
+            const infoText = document.createElement("span");
+            infoText.className = "wps-collapsed-info";
+            infoText.textContent = info;
+            toggle.append(arrow, label, infoText);
+            const show = state => {
+                arrow.textContent = state ? "▾" : "▸";
+                infoText.hidden = state;
+                toggle.setAttribute("aria-expanded", String(state));
+                toggle.title = state ? "Hide section" : "Show section";
+            };
+            show(open);
+            toggle.onclick = () => {
+                const state = panel.classList.toggle("is-collapsed") === false;
+                wpsPanelOpen[key] = state;
+                show(state);
+            };
+            title.replaceChildren(toggle);
         }
 
         // Assignment per schedule: one row per loaded schedule (4-digit key) with a choice of the WPS pass.
@@ -1155,11 +1194,11 @@
             return panel;
         }
 
-        function renderWps() {
-            commitPendingEdit();
-            const content = document.getElementById("content");
-            content.innerHTML = "";
-            appendHeatToolHeader(content);
+        // Alter Name: zeichnet die ganze Seite Heat Input & WPS neu (05-heat-input.js)
+        function renderWps() { renderHeatTool(); }
+
+        // WPS-Teil der Seite; der Heat Input kommt in den Platzhalter #heatInputSection (vor der WPS-Pruefung).
+        function renderWpsSections(content) {
             const store = readWpsStore();
             const working = wpsDraft || (store ? { document: store.document, wpsNumber: store.wpsNumber, page: store.page ?? null, rows: store.rows.map(normalizeWpsRow), notes: [], lines: null } : null);
             // Step bar: load → check ranges → assign → apply → check / fit
@@ -1174,6 +1213,12 @@
             const importPanel = document.createElement("div");
             importPanel.className = "panel wps-panel";
             importPanel.id = "wpsImportPanel";
+            const importTitle = document.createElement("h3");
+            importTitle.className = "wps-title";
+            importTitle.textContent = "WPS document";
+            importPanel.appendChild(importTitle);
+            const collapsible = Boolean(store) && !wpsDraft;
+            if (collapsible) makeWpsCollapsible(importPanel, "import", importTitle, store.document || "entered manually");
             const drop = document.createElement("div");
             drop.className = "wps-drop";
             const input = document.createElement("input");
@@ -1243,7 +1288,10 @@
                     wpsDraft = { document: "", wpsNumber: "", rows: assignWpsFiles(["Root", "Hot pass", "Fill", "Cap"].map(type => normalizeWpsRow({ label: type, passType: type }))), notes: [], lines: null };
                     renderWps();
                 };
-                content.append(empty, manual);
+                const slot = document.createElement("div");
+                slot.id = "heatInputSection";
+                importPanel.append(empty, manual);
+                content.appendChild(slot);
                 updateSteps();
                 return;
             }
@@ -1449,6 +1497,11 @@
                 rangePanel.appendChild(details);
             }
             content.appendChild(rangePanel);
+            if (collapsible) makeWpsCollapsible(rangePanel, "ranges", title,
+                `${working.wpsNumber ? `WPS ${working.wpsNumber} · ` : ""}${working.rows.length} passes`);
+            const heatSlot = document.createElement("div");
+            heatSlot.id = "heatInputSection";
+            content.appendChild(heatSlot);
 
             /* Pruefung */
             if (!store) { updateSteps(); return; }

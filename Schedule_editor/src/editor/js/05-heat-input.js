@@ -696,54 +696,59 @@
         window.addEventListener("resize", () => {
             window.clearTimeout(heatInputResizeTimer);
             heatInputResizeTimer = window.setTimeout(() => {
-                if (document.getElementById("heatInputBtn")?.classList.contains("active") && heatToolTab === "heat") renderHeatInput();
+                if (document.getElementById("heatInputBtn")?.classList.contains("active") && document.getElementById("heatInputSection")) renderHeatTool();
             }, 150);
         });
 
-        // Ein Werkzeug "Heat Input & WPS" mit zwei Reitern: Heat Input (dieses Modul) und WPS Import / Check (13-wps.js).
-        let heatToolTab = "heat";
+        // Ein Werkzeug "Heat Input & WPS" auf einer Seite, in Ablauf-Reihenfolge: Schritt-Leiste, WPS laden,
+        // Bereiche + Zuordnung (13-wps.js), Heat Input (dieses Modul, im Platzhalter #heatInputSection), WPS-Pruefung.
         function renderHeatTool() {
-            if (heatToolTab === "wps") renderWps();
-            else renderHeatInput();
+            commitPendingEdit();
+            const content = document.getElementById("content");
+            const scroll = content.scrollTop;
+            content.innerHTML = "";
+            appendHeatToolHeader(content);
+            renderWpsSections(content);
+            let slot = document.getElementById("heatInputSection");
+            if (!slot) { slot = document.createElement("div"); slot.id = "heatInputSection"; content.appendChild(slot); }
+            renderHeatInputSection(slot);
+            content.scrollTop = scroll;
         }
-        function openHeatTool(tab) {
-            heatToolTab = tab;
+        // section: "wps" oder "heat" scrollt nach dem Oeffnen zum Bereich
+        function openHeatTool(section) {
             commitPendingEdit();
             document.querySelectorAll("#sidebar .sidebar-item").forEach(el => el.classList.remove("active"));
             document.getElementById("heatInputBtn").classList.add("active");
+            document.getElementById("content").scrollTop = 0;
             renderHeatTool();
+            const target = { wps: "wpsImportPanel", heat: "heatInputPanel" }[section];
+            if (target) document.getElementById(target)?.scrollIntoView({ block: "start" });
         }
-        // Ueberschrift und Reiter oben in der Ansicht
+        // Ueberschrift oben in der Ansicht
         function appendHeatToolHeader(content) {
             const heading = document.createElement("h2");
             heading.textContent = "Heat Input & WPS";
-            const tabs = document.createElement("div");
-            tabs.className = "heat-tool-tabs";
-            tabs.setAttribute("role", "tablist");
-            [["heat", "Heat Input", "heatTabHeat"], ["wps", "WPS Import / Check", "heatTabWps"]].forEach(([tab, label, id]) => {
-                const button = document.createElement("button");
-                button.type = "button";
-                button.id = id;
-                button.className = `heat-tool-tab${heatToolTab === tab ? " is-active" : ""}`;
-                button.setAttribute("role", "tab");
-                button.setAttribute("aria-selected", String(heatToolTab === tab));
-                button.textContent = label;
-                button.onclick = () => { if (heatToolTab !== tab) openHeatTool(tab); };
-                tabs.appendChild(button);
-            });
-            content.append(heading, tabs);
+            content.appendChild(heading);
         }
 
-        function renderHeatInput() {
-            commitPendingEdit();
-            const content = document.getElementById("content");
-            content.innerHTML = "";
-            appendHeatToolHeader(content);
+        // Alte Namen: alle Aufrufer zeichnen die ganze Seite neu
+        function renderHeatInput() { renderHeatTool(); }
+
+        function renderHeatInputSection(content) {
+            const panel = document.createElement("div");
+            panel.className = "panel heat-input-panel";
+            panel.id = "heatInputPanel";
+            const panelTitle = document.createElement("h3");
+            panelTitle.className = "wps-title";
+            panelTitle.textContent = "Heat input";
+            panel.appendChild(panelTitle);
+            content.appendChild(panel);
 
             if (activeFile < 0 || activeFile >= loadedFiles.length) {
                 const message = document.createElement("p");
+                message.className = "heat-chart-empty";
                 message.textContent = "Please load an XML file first.";
-                content.appendChild(message);
+                panel.appendChild(message);
                 return;
             }
 
@@ -754,8 +759,6 @@
                 .filter(({ file }) => !heatInputHiddenFileIds.has(file.id));
             const entriesByFile = visibleFiles.map(({ file, fileIndex }) => ({ ...heatInputCheck(file, targets), fileIndex }));
 
-            const panel = document.createElement("div");
-            panel.className = "panel";
             const body = document.createElement("div");
             body.className = "panel-content open";
 
@@ -802,7 +805,6 @@
                 empty.textContent = "All files are hidden. Tick a file above to show it.";
                 body.appendChild(empty);
                 panel.appendChild(body);
-                content.appendChild(panel);
                 return;
             }
             renderHeatInputChart(entriesByFile, body);
@@ -962,6 +964,5 @@
             tableWrap.appendChild(table);
             body.appendChild(tableWrap);
             panel.appendChild(body);
-            content.appendChild(panel);
         }
 

@@ -470,6 +470,10 @@
                 "Store the ranges and set the heat input ranges as target ranges (Heat Input tab)": "Bereiche speichern und die Bereiche der Wärmeeinbringung als Zielbereiche setzen (Reiter Wärmeeinbringung)",
                 "Pulse and background separately": "Puls und Grundstrom getrennt",
                 "Load WPS": "WPS laden",
+                "WPS document": "WPS-Dokument",
+                "Show section": "Bereich aufklappen",
+                "Hide section": "Bereich zuklappen",
+                "entered manually": "von Hand eingegeben",
                 "Check ranges": "Bereiche prüfen",
                 "Assign schedules": "Schedules zuordnen",
                 "Check and fit": "Prüfen und anpassen",
@@ -811,6 +815,8 @@
                 [/^· Segment (\d+)$/, "· Segment $1"],
                 [/^(\d+) row\(s\) empty$/, "$1 Zeile(n) leer"],
                 [/^(\d+) not assigned$/, "$1 nicht zugeordnet"],
+                [/^WPS (.+) · (\d+) passes$/, "WPS $1 · $2 Lagen"],
+                [/^(\d+) passes$/, "$1 Lagen"],
                 [/^(\d+) outside$/, "$1 außerhalb"],
                 [/^OK · (\d+) override$/, "OK · $1 Override"],
                 [/^Schedule assignment · (\d+) not assigned$/, "Zuordnung der Schedules · $1 nicht zugeordnet"],
@@ -4670,7 +4676,7 @@
 
         @media (max-width: 1100px) {
             .heat-target-row {
-                grid-template-columns: 130px auto auto auto;
+                grid-template-columns: minmax(130px, auto) auto auto auto;
             }
 
             .heat-target-files {
@@ -5568,51 +5574,65 @@
             color: var(--warning);
         }
 
-        /* Heat Input & WPS: Reiter */
-        .heat-tool-tabs {
-            display: flex;
-            gap: 4px;
-            margin: -4px 0 16px;
-            border-bottom: 1px solid var(--border-color);
+        /* Heat Input & WPS: eine Seite, WPS-Panels zuklappbar */
+        .heat-input-panel {
+            padding: 16px 18px;
         }
 
-        .heat-tool-tab {
-            margin-bottom: -1px;
-            padding: 8px 14px;
-            border: 1px solid transparent;
-            border-bottom: 2px solid transparent;
-            border-radius: 7px 7px 0 0;
+        .heat-input-panel > .panel-content {
+            padding: 0;
+        }
+
+        .wps-panel.is-collapsed > :not(.wps-title) {
+            display: none;
+        }
+
+        .wps-panel.is-collapsed {
+            padding-top: 11px;
+            padding-bottom: 11px;
+        }
+
+        .wps-panel.is-collapsed > .wps-title {
+            margin-bottom: 0;
+        }
+
+        .wps-collapse-toggle,
+        .wps-collapse-toggle:hover,
+        .wps-collapse-toggle:focus,
+        .wps-collapse-toggle:active {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+            width: 100%;
+            height: auto;
+            min-height: 0;
+            padding: 0;
+            border: 0;
+            line-height: 1.4;
             background: transparent;
-            color: var(--text-muted);
-            font-family: inherit;
-            font-size: 13px;
-            font-weight: 600;
-            line-height: 1;
+            box-shadow: none;
+            color: var(--text-heading, var(--text-main));
+            font: inherit;
+            text-align: left;
+            transform: none;
             cursor: pointer;
         }
 
-        .heat-tool-tab:hover,
-        .heat-tool-tab:focus,
-        .heat-tool-tab:active {
-            background: transparent;
-            border-color: transparent;
-            border-bottom-color: transparent;
-            box-shadow: none;
-            color: var(--text-main);
-            transform: none;
-        }
-
-        .heat-tool-tab.is-active,
-        .heat-tool-tab.is-active:hover,
-        .heat-tool-tab.is-active:focus {
-            border-bottom-color: var(--accent);
-            background: var(--accent-soft);
-            color: var(--text-main);
-        }
-
-        .heat-tool-tab:focus-visible {
+        .wps-collapse-toggle:focus-visible {
             outline: 2px solid var(--accent);
-            outline-offset: -2px;
+            outline-offset: 2px;
+        }
+
+        .wps-collapse-arrow {
+            width: 12px;
+            color: var(--accent);
+        }
+
+        .wps-collapsed-info {
+            margin-left: auto;
+            color: var(--text-muted);
+            font-size: 12px;
+            font-weight: 500;
         }
 
         /* Logo im Kopf (shared/logo.svg): Ring in Akzentfarbe, Punkt heller */
@@ -10988,54 +11008,59 @@
         window.addEventListener("resize", () => {
             window.clearTimeout(heatInputResizeTimer);
             heatInputResizeTimer = window.setTimeout(() => {
-                if (document.getElementById("heatInputBtn")?.classList.contains("active") && heatToolTab === "heat") renderHeatInput();
+                if (document.getElementById("heatInputBtn")?.classList.contains("active") && document.getElementById("heatInputSection")) renderHeatTool();
             }, 150);
         });
 
-        // Ein Werkzeug "Heat Input & WPS" mit zwei Reitern: Heat Input (dieses Modul) und WPS Import / Check (13-wps.js).
-        let heatToolTab = "heat";
+        // Ein Werkzeug "Heat Input & WPS" auf einer Seite, in Ablauf-Reihenfolge: Schritt-Leiste, WPS laden,
+        // Bereiche + Zuordnung (13-wps.js), Heat Input (dieses Modul, im Platzhalter #heatInputSection), WPS-Pruefung.
         function renderHeatTool() {
-            if (heatToolTab === "wps") renderWps();
-            else renderHeatInput();
+            commitPendingEdit();
+            const content = document.getElementById("content");
+            const scroll = content.scrollTop;
+            content.innerHTML = "";
+            appendHeatToolHeader(content);
+            renderWpsSections(content);
+            let slot = document.getElementById("heatInputSection");
+            if (!slot) { slot = document.createElement("div"); slot.id = "heatInputSection"; content.appendChild(slot); }
+            renderHeatInputSection(slot);
+            content.scrollTop = scroll;
         }
-        function openHeatTool(tab) {
-            heatToolTab = tab;
+        // section: "wps" oder "heat" scrollt nach dem Oeffnen zum Bereich
+        function openHeatTool(section) {
             commitPendingEdit();
             document.querySelectorAll("#sidebar .sidebar-item").forEach(el => el.classList.remove("active"));
             document.getElementById("heatInputBtn").classList.add("active");
+            document.getElementById("content").scrollTop = 0;
             renderHeatTool();
+            const target = { wps: "wpsImportPanel", heat: "heatInputPanel" }[section];
+            if (target) document.getElementById(target)?.scrollIntoView({ block: "start" });
         }
-        // Ueberschrift und Reiter oben in der Ansicht
+        // Ueberschrift oben in der Ansicht
         function appendHeatToolHeader(content) {
             const heading = document.createElement("h2");
             heading.textContent = "Heat Input & WPS";
-            const tabs = document.createElement("div");
-            tabs.className = "heat-tool-tabs";
-            tabs.setAttribute("role", "tablist");
-            [["heat", "Heat Input", "heatTabHeat"], ["wps", "WPS Import / Check", "heatTabWps"]].forEach(([tab, label, id]) => {
-                const button = document.createElement("button");
-                button.type = "button";
-                button.id = id;
-                button.className = `heat-tool-tab${heatToolTab === tab ? " is-active" : ""}`;
-                button.setAttribute("role", "tab");
-                button.setAttribute("aria-selected", String(heatToolTab === tab));
-                button.textContent = label;
-                button.onclick = () => { if (heatToolTab !== tab) openHeatTool(tab); };
-                tabs.appendChild(button);
-            });
-            content.append(heading, tabs);
+            content.appendChild(heading);
         }
 
-        function renderHeatInput() {
-            commitPendingEdit();
-            const content = document.getElementById("content");
-            content.innerHTML = "";
-            appendHeatToolHeader(content);
+        // Alte Namen: alle Aufrufer zeichnen die ganze Seite neu
+        function renderHeatInput() { renderHeatTool(); }
+
+        function renderHeatInputSection(content) {
+            const panel = document.createElement("div");
+            panel.className = "panel heat-input-panel";
+            panel.id = "heatInputPanel";
+            const panelTitle = document.createElement("h3");
+            panelTitle.className = "wps-title";
+            panelTitle.textContent = "Heat input";
+            panel.appendChild(panelTitle);
+            content.appendChild(panel);
 
             if (activeFile < 0 || activeFile >= loadedFiles.length) {
                 const message = document.createElement("p");
+                message.className = "heat-chart-empty";
                 message.textContent = "Please load an XML file first.";
-                content.appendChild(message);
+                panel.appendChild(message);
                 return;
             }
 
@@ -11046,8 +11071,6 @@
                 .filter(({ file }) => !heatInputHiddenFileIds.has(file.id));
             const entriesByFile = visibleFiles.map(({ file, fileIndex }) => ({ ...heatInputCheck(file, targets), fileIndex }));
 
-            const panel = document.createElement("div");
-            panel.className = "panel";
             const body = document.createElement("div");
             body.className = "panel-content open";
 
@@ -11094,7 +11117,6 @@
                 empty.textContent = "All files are hidden. Tick a file above to show it.";
                 body.appendChild(empty);
                 panel.appendChild(body);
-                content.appendChild(panel);
                 return;
             }
             renderHeatInputChart(entriesByFile, body);
@@ -11254,7 +11276,6 @@
             tableWrap.appendChild(table);
             body.appendChild(tableWrap);
             panel.appendChild(body);
-            content.appendChild(panel);
         }
 
         // Uebertraegt einen Wert (ausser Segmente) auf alle weiteren markierten Dateien, sofern die
@@ -13789,7 +13810,7 @@ ${globalKeys.length ? `
 
         document.getElementById("compareBtn").onclick = renderComparison;
         document.getElementById("xmlViewerBtn").onclick = openXmlViewer;
-        document.getElementById("heatInputBtn").onclick = () => openHeatTool(heatToolTab);
+        document.getElementById("heatInputBtn").onclick = () => openHeatTool();
 
         document.getElementById("hiddenManagerBtn").onclick = () => {
             commitPendingEdit();
@@ -15221,10 +15242,49 @@ ${globalKeys.length ? `
                     info.textContent = step.info;
                     button.appendChild(info);
                 }
-                button.onclick = () => document.getElementById(step.target)?.scrollIntoView({ behavior: "smooth", block: "start" });
+                button.onclick = () => {
+                    // zugeklapptes Panel erst aufklappen
+                    const panelId = step.target === "wpsImportPanel" ? "wpsImportPanel"
+                        : ["wpsRangePanel", "wpsAssignPanel", "wpsApplyBar"].includes(step.target) ? "wpsRangePanel" : null;
+                    const panel = panelId && document.getElementById(panelId);
+                    if (panel?.classList.contains("is-collapsed")) panel.querySelector(".wps-collapse-toggle")?.click();
+                    document.getElementById(step.target)?.scrollIntoView({ behavior: "smooth", block: "start" });
+                };
                 item.appendChild(button);
                 return item;
             }));
+        }
+
+        // Zuklappen der WPS-Panels (Laden, Bereiche): nur wenn eine WPS uebernommen ist und kein Entwurf offen ist.
+        // Zustand je Sitzung; Standard zugeklappt, damit der Heat Input nach oben rueckt.
+        let wpsPanelOpen = { import: false, ranges: false };
+        function makeWpsCollapsible(panel, key, title, info) {
+            const open = wpsPanelOpen[key];
+            panel.classList.toggle("is-collapsed", !open);
+            const toggle = document.createElement("button");
+            toggle.type = "button";
+            toggle.className = "wps-collapse-toggle";
+            const arrow = document.createElement("span");
+            arrow.className = "wps-collapse-arrow";
+            const label = document.createElement("span");
+            label.textContent = title.textContent;
+            const infoText = document.createElement("span");
+            infoText.className = "wps-collapsed-info";
+            infoText.textContent = info;
+            toggle.append(arrow, label, infoText);
+            const show = state => {
+                arrow.textContent = state ? "▾" : "▸";
+                infoText.hidden = state;
+                toggle.setAttribute("aria-expanded", String(state));
+                toggle.title = state ? "Hide section" : "Show section";
+            };
+            show(open);
+            toggle.onclick = () => {
+                const state = panel.classList.toggle("is-collapsed") === false;
+                wpsPanelOpen[key] = state;
+                show(state);
+            };
+            title.replaceChildren(toggle);
         }
 
         // Assignment per schedule: one row per loaded schedule (4-digit key) with a choice of the WPS pass.
@@ -15323,11 +15383,11 @@ ${globalKeys.length ? `
             return panel;
         }
 
-        function renderWps() {
-            commitPendingEdit();
-            const content = document.getElementById("content");
-            content.innerHTML = "";
-            appendHeatToolHeader(content);
+        // Alter Name: zeichnet die ganze Seite Heat Input & WPS neu (05-heat-input.js)
+        function renderWps() { renderHeatTool(); }
+
+        // WPS-Teil der Seite; der Heat Input kommt in den Platzhalter #heatInputSection (vor der WPS-Pruefung).
+        function renderWpsSections(content) {
             const store = readWpsStore();
             const working = wpsDraft || (store ? { document: store.document, wpsNumber: store.wpsNumber, page: store.page ?? null, rows: store.rows.map(normalizeWpsRow), notes: [], lines: null } : null);
             // Step bar: load → check ranges → assign → apply → check / fit
@@ -15342,6 +15402,12 @@ ${globalKeys.length ? `
             const importPanel = document.createElement("div");
             importPanel.className = "panel wps-panel";
             importPanel.id = "wpsImportPanel";
+            const importTitle = document.createElement("h3");
+            importTitle.className = "wps-title";
+            importTitle.textContent = "WPS document";
+            importPanel.appendChild(importTitle);
+            const collapsible = Boolean(store) && !wpsDraft;
+            if (collapsible) makeWpsCollapsible(importPanel, "import", importTitle, store.document || "entered manually");
             const drop = document.createElement("div");
             drop.className = "wps-drop";
             const input = document.createElement("input");
@@ -15411,7 +15477,10 @@ ${globalKeys.length ? `
                     wpsDraft = { document: "", wpsNumber: "", rows: assignWpsFiles(["Root", "Hot pass", "Fill", "Cap"].map(type => normalizeWpsRow({ label: type, passType: type }))), notes: [], lines: null };
                     renderWps();
                 };
-                content.append(empty, manual);
+                const slot = document.createElement("div");
+                slot.id = "heatInputSection";
+                importPanel.append(empty, manual);
+                content.appendChild(slot);
                 updateSteps();
                 return;
             }
@@ -15617,6 +15686,11 @@ ${globalKeys.length ? `
                 rangePanel.appendChild(details);
             }
             content.appendChild(rangePanel);
+            if (collapsible) makeWpsCollapsible(rangePanel, "ranges", title,
+                `${working.wpsNumber ? `WPS ${working.wpsNumber} · ` : ""}${working.rows.length} passes`);
+            const heatSlot = document.createElement("div");
+            heatSlot.id = "heatInputSection";
+            content.appendChild(heatSlot);
 
             /* Pruefung */
             if (!store) { updateSteps(); return; }

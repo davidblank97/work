@@ -74,7 +74,6 @@ module.exports = [
             await frame.setInputFiles("#fileInput", [t.file(REF)]);
             await page.waitForTimeout(300);
             await frame.click("#heatInputBtn");
-            await frame.click("#heatTabWps");
             const heatCell = () => frame.evaluate(() => document.querySelector(".wps-check-table [data-field=heat]").className);
             t.check("heat: override range beyond the margin max 0.9 -> warn", (await heatCell()).includes("is-warn"), await heatCell());
             t.check("group row shows the margin range", (await frame.textContent(".wps-check-table .wps-group-row")).includes("margin 0.55 – 0.9"));

@@ -412,7 +412,7 @@
 
         document.getElementById("compareBtn").onclick = renderComparison;
         document.getElementById("xmlViewerBtn").onclick = openXmlViewer;
-        document.getElementById("heatInputBtn").onclick = () => openHeatTool(heatToolTab);
+        document.getElementById("heatInputBtn").onclick = () => openHeatTool();
 
         document.getElementById("hiddenManagerBtn").onclick = () => {
             commitPendingEdit();

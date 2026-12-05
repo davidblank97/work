@@ -33,7 +33,7 @@ Die Suite fasst den **Schedule Editor**, den **WDR Converter** (Welddata Convert
 
 ## Neu in Version 3.1
 
-- **Heat Input & WPS** (ein Werkzeug mit zwei Reitern, siehe „WPS-Import und -Pruefung“):
+- **Heat Input & WPS** (ein Werkzeug auf einer Seite, siehe „WPS-Import und -Pruefung“):
   - WPS als digitale PDF einlesen, auch Formulare mit den Lagen als Spalten. Uebernommen werden nur mechanisierte Prozesse (m-141); mehrere WPS in einer PDF sind waehlbar.
   - Die Heat-Input-Bereiche der WPS werden zu Target Ranges.
   - Pruefung aller Schedules gegen die WPS, mit Tabelle je Lage: Puls und Grund getrennt, Status OK / Override / Outside.
@@ -91,11 +91,13 @@ Nicht uebersetzt werden: Parameternamen (XML-Schluessel wie `pri_amp`), Produktn
 
 **Aufbau der Datei:** Startseite und Umschaltung stehen am Anfang und Ende der Datei. Die beiden Anwendungen liegen unveraendert in `<template id="app-editor">` bzw. `<template id="app-wdr">` und werden beim Oeffnen jeweils als eigenes Dokument (iframe) gestartet, damit sich CSS und JavaScript nicht gegenseitig stoeren. Aenderungen am Editor oder Converter werden direkt im jeweiligen Template vorgenommen. Einstellungen im `localStorage` (ausgeblendete/gesperrte Parameter, Reihenfolge usw.) sind dieselben wie bei der Einzeldatei, solange sie ueber dieselbe Adresse geoeffnet wird.
 
-## WPS-Import und -Pruefung (Tools › Heat Input & WPS, Reiter „WPS Import / Check“)
+## WPS-Import und -Pruefung (Tools › Heat Input & WPS)
 
-Heat Input und WPS sind ein Werkzeug mit zwei Reitern: **Heat Input** (Diagramm, Tabelle, Target Ranges) und **WPS Import / Check**.
+Heat Input und WPS stehen auf **einer Seite**, von oben nach unten im Ablauf: Schritt-Leiste, **WPS document** (laden), **Ranges** (Bereiche je Lage mit Zuordnung der Schedules), **Heat input** (Dateiauswahl, Zielbereiche, Diagramm, Tabelle) und zuletzt die **WPS-Pruefung** mit Fit Overrides / Fit Values.
 
-**Schritt-Leiste:** Oben im Reiter zeigt eine Leiste die fuenf Schritte `Load WPS` → `Check ranges` → `Assign schedules` → `Apply` → `Check and fit`. Gruen = erledigt, orange = offen, gelb = Hinweis (z. B. „2 not assigned“, „3 outside“). Ein Klick auf einen Schritt springt zum passenden Bereich.
+**Zuklappen:** Sobald eine WPS uebernommen ist (`Apply`), sind „WPS document“ und „WPS ranges in use“ zugeklappt; rechts im Titel steht eine Kurzinfo (z. B. „WPS HIC-O01-1P · 4 passes“). Ein Klick auf den Titel oder auf einen Schritt der Leiste klappt sie wieder auf. Waehrend ein Entwurf offen ist, bleiben sie offen. Beim Bearbeiten bleibt die Seite an ihrer Scroll-Position.
+
+**Schritt-Leiste:** Oben zeigt eine Leiste die fuenf Schritte `Load WPS` → `Check ranges` → `Assign schedules` → `Apply` → `Check and fit`. Gruen = erledigt, orange = offen, gelb = Hinweis (z. B. „2 not assigned“, „3 outside“). Ein Klick auf einen Schritt springt zum passenden Bereich.
 
 Liest die Parametertabelle einer **WPS als digitale PDF** ein (Text markierbar; eingescannte Dokumente enthalten keinen Text, dann die Werte von Hand eintragen). Alles laeuft offline im Browser (pdf.js eingebettet).
 
@@ -116,8 +118,8 @@ Liest die Parametertabelle einer **WPS als digitale PDF** ein (Text markierbar; 
    - **Bitte immer mit dem Dokument vergleichen.**
 3. **Apply:**
    - Speichert die Bereiche im Browser.
-   - Uebernimmt den Heat-Input-Bereich jeder Lage als **Target Range** (Reiter „Heat Input“). Ein erneuter Import ersetzt nur diese WPS-Bereiche; eigene Bereiche bleiben.
-**Safety Margin (gelbe Linien):** Weil die gemessenen Heat-Input-Werte vom berechneten abweichen, kann im Reiter „Heat Input“ eine Safety Margin eingestellt werden – wahlweise in **%** (bezogen auf die jeweilige Grenze, z. B. 10 %: min 0,46 → 0,51, max 1,52 → 1,37) oder **absolut in kJ/mm**. Waehlbar ist, wo sie wirkt: an **beiden Grenzen** (Standard), **nur unten** (min) oder **nur oben** (max). Sie verengt jeden Zielbereich an diesen Grenzen; die engeren Grenzen erscheinen als gelbe gestrichelte Linien neben den roten und **duerfen nicht ueberschritten werden**: Heat-Input-Status, Batch-Save-Warnung, WPS-Pruefung, Fit Overrides (Overrides werden entsprechend kleiner) und Fit Values rechnen damit. Leer oder 0 schaltet die Margin aus.
+   - Uebernimmt den Heat-Input-Bereich jeder Lage als **Target Range** (Bereich „Heat input“). Ein erneuter Import ersetzt nur diese WPS-Bereiche; eigene Bereiche bleiben.
+**Safety Margin (gelbe Linien):** Weil die gemessenen Heat-Input-Werte vom berechneten abweichen, kann im Bereich „Heat input“ eine Safety Margin eingestellt werden – wahlweise in **%** (bezogen auf die jeweilige Grenze, z. B. 10 %: min 0,46 → 0,51, max 1,52 → 1,37) oder **absolut in kJ/mm**. Waehlbar ist, wo sie wirkt: an **beiden Grenzen** (Standard), **nur unten** (min) oder **nur oben** (max). Sie verengt jeden Zielbereich an diesen Grenzen; die engeren Grenzen erscheinen als gelbe gestrichelte Linien neben den roten und **duerfen nicht ueberschritten werden**: Heat-Input-Status, Batch-Save-Warnung, WPS-Pruefung, Fit Overrides (Overrides werden entsprechend kleiner) und Fit Values rechnen damit. Leer oder 0 schaltet die Margin aus.
 
 4. **Pruefung** der geladenen Schedules je Segment:
    - Strom (pri/bkg_amp), Spannung (pri/bkg_ahc), Vorschub und Draht (umgerechnet aus in/min), **Dwell** (`indwell`/`outdwell`, Spalten In/Out), **Excursion** (`excursion`) sowie Heat Input.
@@ -506,7 +508,7 @@ Umbenennen geht ueber das Dateinamen-Feld oben in der Dateikarte. `Save As…` g
 **Heat-Input-Pruefung beim Herunterladen:** Liegt der Heat Input eines Segments (Bereich Min – Max) ausserhalb der Grenzen, erscheint vor dem Download die Fehlermeldung „Heat input outside the limits“. Geprueft wird gegen:
 
 - die Grenzen in der Datei (`heat_input_fault_low` / `heat_input_fault_high` in `<limits>`, sofern gesetzt, also groesser als 0 und kleiner als 9999),
-- den Ziel-Bereich unter `Tools > Heat Input & WPS` (Reiter „Heat Input“) (Felder Min/Max, rote Linien).
+- den Ziel-Bereich unter `Tools > Heat Input & WPS` (Bereich „Heat input“) (Felder Min/Max, rote Linien).
 
 Die Meldung nennt jedes betroffene Segment mit Wertebereich und der ueberschrittenen Grenze. Zur Wahl stehen `Cancel` (nichts wird heruntergeladen), `Show heat input` (oeffnet die Heat-Input-Ansicht) und `Save anyway`. Danach folgt gegebenenfalls noch die Schema-Rueckfrage.
 
@@ -540,7 +542,7 @@ Im Diagramm erscheinen die Bereiche als rote Linien nur ueber den zugeordneten D
 - Liegt die Bandbreite eines Segments (Min–Max) unter einem Ziel-Min oder ueber einem Ziel-Max, wird das Segment rot umrandet und als „! outside target“ markiert. Der Tooltip der Statusspalte nennt den Bereich.
 - Dateien ohne Bereich werden nur gegen die Grenzen aus der Datei geprueft.
 
-Zwischen Min und Max eines Bereichs liegt im Diagramm ein blasses Band: dort sollen die Werte liegen. Die Tabelle hat die Spalte **Target range** (Name und Min–Max, Kennzeichen „WPS“ fuer Bereiche aus dem WPS-Reiter). Dateien mit nur einem Segment stehen in Diagramm und Tabelle in **einer** Zeile („0402 · Segment 1“), ohne eigene Kopfzeile. Bereiche aus der WPS tragen das Kennzeichen „from WPS“; sie werden am besten im Reiter WPS geaendert, weil ein erneutes `Apply` sie ueberschreibt.
+Zwischen Min und Max eines Bereichs liegt im Diagramm ein blasses Band: dort sollen die Werte liegen. Die Tabelle hat die Spalte **Target range** (Name und Min–Max, Kennzeichen „WPS“ fuer Bereiche aus der WPS). Dateien mit nur einem Segment stehen in Diagramm und Tabelle in **einer** Zeile („0402 · Segment 1“), ohne eigene Kopfzeile. Bereiche aus der WPS tragen das Kennzeichen „from WPS“; sie werden am besten unter „WPS ranges in use“ geaendert, weil ein erneutes `Apply` sie ueberschreibt.
 
 Die Bereiche werden im Browser gespeichert und sind im Settings-Backup enthalten. Ein frueher gespeicherter einzelner Ziel-Bereich wird als „Target“ fuer alle Dateien uebernommen. Auch die Fehlermeldung beim Batch Save und die Programmuebersicht nennen den jeweiligen Bereich.
 

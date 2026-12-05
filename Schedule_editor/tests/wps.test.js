@@ -62,10 +62,9 @@ const checkCells = () => {
     return Object.fromEntries(Object.entries(fields).map(([key, field]) => [key, { text: field.parts.join(" / "), status: field.status }]));
 };
 
-// Werkzeug "Heat Input & WPS" oeffnen und den Reiter "WPS Import / Check" waehlen.
+// Werkzeug "Heat Input & WPS" oeffnen (eine Seite: WPS-Teil und Heat Input).
 async function openWps(frame) {
     await frame.click("#heatInputBtn");
-    await frame.click("#heatTabWps");
 }
 
 const rowValues = (frame, label) => frame.evaluate(text => {
@@ -87,8 +86,10 @@ module.exports = [
             await frame.setInputFiles("#fileInput", [t.file(REF)]);
             await page.waitForTimeout(300);
             await openWps(frame);
-            t.check("one tool with tabs", (await frame.textContent("#content h2")) === "Heat Input & WPS"
-                && await frame.getAttribute("#heatTabWps", "aria-selected") === "true" && await frame.locator("#wpsBtn").count() === 0);
+            t.check("one page: WPS and heat input", (await frame.textContent("#content h2")) === "Heat Input & WPS"
+                && await frame.locator("#wpsSteps").count() === 1 && await frame.locator("#wpsImportPanel").count() === 1
+                && await frame.locator("#heatInputPanel .heat-chart").count() === 1
+                && await frame.locator(".heat-tool-tab").count() === 0 && await frame.locator("#wpsBtn").count() === 0);
             const pdfPath = path.join(t.tmpDir, "WPS_0402.pdf");
             fs.writeFileSync(pdfPath, wpsPdf());
             await frame.setInputFiles("#wpsFileInput", [pdfPath]);
@@ -132,17 +133,32 @@ module.exports = [
             const doneSteps = await frame.$$eval("#wpsSteps .wps-step.is-done", items => items.map(item => item.dataset.step).join());
             t.check("step bar after apply: load, assign and apply done", ["load", "assign", "apply"].every(key => doneSteps.split(",").includes(key)), doneSteps);
             t.check("apply bar clean after apply", !(await frame.getAttribute("#wpsApplyBar", "class")).includes("is-dirty"));
+            // Eine Seite: nach Apply sind Laden und Bereiche zugeklappt, der Heat Input steht darunter
+            const layout = await frame.evaluate(() => ({
+                importCollapsed: document.getElementById("wpsImportPanel").classList.contains("is-collapsed"),
+                rangesCollapsed: document.getElementById("wpsRangePanel").classList.contains("is-collapsed"),
+                info: document.querySelector("#wpsRangePanel .wps-collapsed-info").textContent,
+                order: [...document.querySelectorAll("#content > [id]")].map(item => item.id).join()
+            }));
+            t.check("WPS panels collapsed after apply", layout.importCollapsed && layout.rangesCollapsed && layout.info === "WPS 0402-HP-01 · 4 passes", JSON.stringify(layout));
+            t.check("order: steps, import, ranges, heat input, check", layout.order === "wpsSteps,wpsImportPanel,wpsRangePanel,heatInputSection,wpsCheckPanel", layout.order);
+            await frame.click("#wpsSteps [data-step=ranges] button");
+            t.check("step click opens the ranges panel", !(await frame.getAttribute("#wpsRangePanel", "class")).includes("is-collapsed"));
+            const scroll = await frame.evaluate(() => {
+                const content = document.getElementById("content");
+                content.scrollTop = 400;
+                const before = content.scrollTop;
+                renderHeatInput();
+                return [before, content.scrollTop];
+            });
+            t.check("re-render keeps the scroll position", scroll[0] > 0 && scroll[0] === scroll[1], JSON.stringify(scroll));
+            await frame.click("#wpsRangePanel .wps-collapse-toggle");
             t.check("stored ranges", store.rows.length === 4 && store.wpsNumber === "0402-HP-01" && store.rows[0].heat.max === 1 && store.document === "WPS_0402.pdf", JSON.stringify(store).slice(0, 300));
             let targets = await frame.evaluate(() => JSON.parse(localStorage.getItem("scheduleEditorHeatInputTargets")));
             const wpsTargets = targets.filter(target => target.source === "wps");
             t.check("heat input targets from WPS", wpsTargets.length === 4 && targets.some(target => target.name === "Manual")
                 && wpsTargets.some(target => target.name === "WPS 0402-HP-01 Hotpass" && target.max === "1.2" && target.min === "" && target.files.join() === "0402"), JSON.stringify(targets));
-            const badges = await frame.evaluate(() => {
-                openHeatTool("heat");
-                const result = [...document.querySelectorAll(".heat-target-row .heat-wps-badge")].map(item => item.title);
-                openHeatTool("wps");
-                return result;
-            });
+            const badges = await frame.$$eval("#heatInputPanel .heat-target-row .heat-wps-badge", items => items.map(item => item.title));
             t.check("WPS ranges marked 'from WPS' in the heat tab", badges.length === 4 && badges.every(title => title === "Edit in the WPS tab"), JSON.stringify(badges));
 
             // Pruefung 0402: Strom 180/140 A (±10 %) gegen 130–190 -> Override 198 > 190 = Warnung;
