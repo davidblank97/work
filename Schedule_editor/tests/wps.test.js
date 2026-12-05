@@ -69,7 +69,7 @@ async function openWps(frame) {
 }
 
 const rowValues = (frame, label) => frame.evaluate(text => {
-    const rowElement = [...document.querySelectorAll(".wps-range-table tbody tr")].find(tr => tr.querySelector(".wps-label-input").value === text);
+    const rowElement = [...document.querySelectorAll(".wps-range-card")].find(card => card.querySelector(".wps-label-input").value === text);
     if (!rowElement) return null;
     const inputs = [...rowElement.querySelectorAll("input")].map(input => input.value);
     const files = rowElement.querySelector(".wps-files-cell").textContent;
@@ -92,7 +92,7 @@ module.exports = [
             const pdfPath = path.join(t.tmpDir, "WPS_0402.pdf");
             fs.writeFileSync(pdfPath, wpsPdf());
             await frame.setInputFiles("#wpsFileInput", [pdfPath]);
-            await frame.waitForSelector(".wps-range-table tbody tr", { timeout: 20000 });
+            await frame.waitForSelector(".wps-range-card", { timeout: 20000 });
             t.check("status", /4 pass row\(s\) found, WPS 0402-HP-01/.test(await frame.textContent("#wpsStatus")), await frame.textContent("#wpsStatus"));
             t.check("wps number", await frame.inputValue("#wpsNumberInput") === "0402-HP-01");
             const hot = await rowValues(frame, "Hotpass");
@@ -115,6 +115,10 @@ module.exports = [
             await frame.selectOption(assign, rootIndex);
             t.check("assignment exclusive (moved to root)", (await rowValues(frame, "Wurzel")).files === "0402" && (await rowValues(frame, "Hotpass")).files === "");
             await frame.selectOption(assign, "");
+            const stepClass = key => frame.getAttribute(`#wpsSteps [data-step=${key}]`, "class");
+            t.check("step bar: assign warns, apply open", (await stepClass("assign")).includes("is-warn") && (await stepClass("apply")).includes("is-open")
+                && (await frame.textContent("#wpsSteps [data-step=assign]")).includes("1 not assigned"));
+            t.check("apply bar shows pending changes", (await frame.getAttribute("#wpsApplyBar", "class")).includes("is-dirty"));
             t.check("not assigned: marked", await frame.locator(".wps-assign-line.is-unassigned[data-key='0402']").count() === 1
                 && (await frame.textContent(".wps-assign-title")).includes("1 not assigned"));
             t.check("apply enabled after assignment change", await frame.isEnabled("#wpsApplyBtn"));
@@ -122,14 +126,24 @@ module.exports = [
             t.check("assign automatically by name", (await rowValues(frame, "Hotpass")).files === "0402" && await frame.locator(".wps-assign-line.is-unassigned").count() === 0);
 
             // Zelle bearbeiten, uebernehmen
-            await frame.fill(".wps-range-table tbody tr:first-child .wps-heat-max", "1,0");
+            await frame.fill(".wps-range-card:first-child .wps-heat-max", "1,0");
             await frame.click("#wpsApplyBtn");
             const store = await frame.evaluate(() => JSON.parse(localStorage.getItem("scheduleEditorWpsRanges")));
+            const doneSteps = await frame.$$eval("#wpsSteps .wps-step.is-done", items => items.map(item => item.dataset.step).join());
+            t.check("step bar after apply: load, assign and apply done", ["load", "assign", "apply"].every(key => doneSteps.split(",").includes(key)), doneSteps);
+            t.check("apply bar clean after apply", !(await frame.getAttribute("#wpsApplyBar", "class")).includes("is-dirty"));
             t.check("stored ranges", store.rows.length === 4 && store.wpsNumber === "0402-HP-01" && store.rows[0].heat.max === 1 && store.document === "WPS_0402.pdf", JSON.stringify(store).slice(0, 300));
             let targets = await frame.evaluate(() => JSON.parse(localStorage.getItem("scheduleEditorHeatInputTargets")));
             const wpsTargets = targets.filter(target => target.source === "wps");
             t.check("heat input targets from WPS", wpsTargets.length === 4 && targets.some(target => target.name === "Manual")
                 && wpsTargets.some(target => target.name === "WPS 0402-HP-01 Hotpass" && target.max === "1.2" && target.min === "" && target.files.join() === "0402"), JSON.stringify(targets));
+            const badges = await frame.evaluate(() => {
+                openHeatTool("heat");
+                const result = [...document.querySelectorAll(".heat-target-row .heat-wps-badge")].map(item => item.title);
+                openHeatTool("wps");
+                return result;
+            });
+            t.check("WPS ranges marked 'from WPS' in the heat tab", badges.length === 4 && badges.every(title => title === "Edit in the WPS tab"), JSON.stringify(badges));
 
             // Pruefung 0402: Strom 180/140 A (±10 %) gegen 130–190 -> Override 198 > 190 = Warnung;
             // Draht 66.93 in/min = 1.70 m/min > 1.5 = ausserhalb; Vorschub 2.9528 in/min = 75 mm/min in 60–80.
@@ -178,10 +192,10 @@ module.exports = [
             await frame.waitForSelector(".wps-note", { timeout: 20000 });
             t.check("note: no table", (await frame.textContent(".wps-note")).includes("No parameter table found"));
             await frame.click("text=+ Add row");
-            t.check("row added", await frame.locator(".wps-range-table tbody tr").count() === 1);
+            t.check("row added", await frame.locator(".wps-range-card").count() === 1);
             await frame.click("text=Discard");
             await frame.click("text=Enter ranges manually");
-            t.check("manual template rows", await frame.locator(".wps-range-table tbody tr").count() === 4);
+            t.check("manual template rows", await frame.locator(".wps-range-card").count() === 4);
         }
     },
     {
@@ -201,7 +215,7 @@ module.exports = [
             await page.waitForTimeout(400);
             await openWps(frame);
             await frame.setInputFiles("#wpsFileInput", [t.file(pdf)]);
-            await frame.waitForSelector(".wps-range-table tbody tr", { timeout: 30000 });
+            await frame.waitForSelector(".wps-range-card", { timeout: 30000 });
             const status = await frame.textContent("#wpsStatus");
             t.check("status: two forms, page 24 first", status.includes("2 WPS forms in the document (pages 24, 27); showing page 24") && status.includes("WPS HIC-O01-1P Rev.005"), status);
             t.check("form choice", (await frame.$$eval("#wpsFormSelect option", options => options.map(option => option.textContent))).join("|")
@@ -400,7 +414,7 @@ module.exports = [
             await page.waitForTimeout(300);
             await openWps(frame);
             await frame.setInputFiles("#wpsFileInput", [t.file(pdf)]);
-            await frame.waitForSelector(".wps-range-table tbody tr", { timeout: 30000 });
+            await frame.waitForSelector(".wps-range-card", { timeout: 30000 });
             t.check("WPS number", await frame.inputValue("#wpsNumberInput") === "HIC_O01-1 Rev 003");
             const notes = await frame.textContent("#content");
             t.check("manual table skipped", notes.includes("Manual runs skipped") && notes.includes("Run TACK (141)"), notes.slice(0, 400));
@@ -414,11 +428,11 @@ module.exports = [
             t.check("run 3+: wire P/B (cm/min)", run3 && run3.wire.pri.min === 150 && run3.wire.pri.max === 270 && run3.wire.bkg.min === 110 && run3.wire.bkg.max === 250, JSON.stringify(run3?.wire));
             t.check("run 4+", run4 && run4.current.pri.max === 190 && run4.current.bkg.min === 110 && run4.travel.min === 90 && run4.travel.max === 110
                 && run4.wire.bkg.max === 90 && run4.heat.min === 0.45 && run4.heat.max === 0.66, JSON.stringify(run4));
-            t.check("split inputs shown", await frame.locator(".wps-range-table .wps-current-pri-min").count() === 2 && await frame.locator(".wps-range-table .wps-wire-bkg-max").count() === 2);
+            t.check("split inputs shown", await frame.locator(".wps-range-cards .wps-current-pri-min").count() === 2 && await frame.locator(".wps-range-cards .wps-wire-bkg-max").count() === 2);
             // Pulsstrom gegen P, Grundstrom gegen B: 0408 (Run 4+): pri 180 > P 190? nein; bkg 150 = B max 150 -> innerhalb
             await frame.selectOption("select[aria-label='WPS pass of 0404']", "0");
             await frame.selectOption("select[aria-label='WPS pass of 0408']", "1");
-            await frame.fill(".wps-range-table tbody tr:nth-child(2) .wps-current-pri-max", "170");
+            await frame.fill(".wps-range-card:nth-child(2) .wps-current-pri-max", "170");
             await frame.click("#wpsApplyBtn");
             const store = await frame.evaluate(() => JSON.parse(localStorage.getItem("scheduleEditorWpsRanges")));
             t.check("edited P max stored, union updated", store.rows[1].current.pri.max === 170 && store.rows[1].current.max === 170, JSON.stringify(store.rows[1].current));

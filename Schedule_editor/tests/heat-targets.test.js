@@ -55,6 +55,17 @@ module.exports = [
             const lines = await frame.$$eval(".heat-chart svg .heat-target-labelx, .heat-chart svg .heat-target-label", nodes => nodes.map(n => n.textContent));
             t.check("chart labels per range", lines.some(text => text === "Hot pass max 0.9") && lines.some(text => text === "Fill min 1"), lines.join(" | "));
             t.check("status names range", (await frame.locator(".heat-segment-row .heat-status").nth(1).getAttribute("title")).includes("Hot pass: max 0.9"));
+            // Kompakte Tabelle: Dateien mit einem Segment ohne Kopfzeile, Spalte Target range, Band im Diagramm
+            const table = await frame.evaluate(() => ({
+                fileRows: document.querySelectorAll(".heat-table .heat-file-row").length,
+                rows: document.querySelectorAll(".heat-table .heat-segment-row").length,
+                first: document.querySelector(".heat-segment-row td").textContent,
+                target: [...document.querySelectorAll(".heat-segment-row .heat-target-cell")].map(cell => cell.textContent),
+                bands: document.querySelectorAll(".heat-chart svg .heat-target-band").length
+            }));
+            t.check("one row per single-segment file", table.fileRows === 0 && table.rows === 4 && table.first.includes("0402 · Segment 1"), JSON.stringify(table));
+            t.check("target range column", table.target[0] === "Hot pass 0.6 – 0.9" && table.target[2] === "Fill 1 – 1.3" && table.target[3] === "–", JSON.stringify(table.target));
+            t.check("target band in chart", table.bands === 3, String(table.bands));
 
             // Batch Save nennt die Range
             await frame.click("#batchSaveBtn");

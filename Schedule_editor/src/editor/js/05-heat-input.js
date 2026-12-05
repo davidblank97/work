@@ -314,7 +314,18 @@
             name.setAttribute("aria-label", "Target range name");
             name.onkeydown = event => { if (event.key === "Enter") { event.preventDefault(); name.blur(); } };
             name.onchange = () => updateHeatTarget(target.id, { name: name.value.trim() || target.name });
-            row.appendChild(name);
+            if (target.source === "wps") {
+                const badge = document.createElement("span");
+                badge.className = "heat-wps-badge";
+                badge.textContent = "from WPS";
+                badge.title = "Edit in the WPS tab";
+                const nameWrap = document.createElement("span");
+                nameWrap.className = "heat-target-name-wrap";
+                nameWrap.append(name, badge);
+                row.appendChild(nameWrap);
+            } else {
+                row.appendChild(name);
+            }
             ["min", "max"].forEach(key => {
                 const label = document.createElement("label");
                 label.className = "heat-target-field";
@@ -441,14 +452,17 @@
             const rowHeight = 28;
             // Kurze Dateibezeichnungen (z. B. "0303") stehen direkt in der Zeile, ohne eigene Kopfzeile.
             const compactLabels = entriesByFile.length > 1 && entriesByFile.every(group => fileShortLabel(group.file).length <= 8);
-            const groupHeaderHeight = entriesByFile.length > 1 && !compactLabels ? 24 : 0;
+            // Dateien mit nur einem Segment brauchen keine Kopfzeile: die Zeile traegt "Datei · Segment n".
+            const inlineLabel = group => entriesByFile.length > 1 && (compactLabels || group.entries.length === 1);
+            const headerHeightOf = group => entriesByFile.length > 1 && !inlineLabel(group) ? 24 : 0;
+            const anyInline = entriesByFile.some(inlineLabel);
             const groupGap = entriesByFile.length > 1 ? 10 : 0;
-            const margin = { top: targetValues.length ? 24 : 12, right: 24, bottom: 30, left: compactLabels ? 140 : 100 };
+            const margin = { top: targetValues.length ? 24 : 12, right: 24, bottom: 30, left: anyInline ? 150 : 100 };
             // Zusaetzlicher Platz ueber Gruppen, deren Ziel-Bereiche sich gegenueber der vorigen Gruppe aendern (Beschriftung).
             const targetSignatures = entriesByFile.map(group => (group.targets || []).map(item => item.id).join("|"));
             const targetLabelSpace = 16;
             const extraLabelSpace = targetSignatures.filter((signature, index) => index > 0 && signature && signature !== targetSignatures[index - 1]).length * targetLabelSpace;
-            const plotH = entriesByFile.reduce((sum, group) => sum + groupHeaderHeight + group.entries.length * rowHeight, 0)
+            const plotH = entriesByFile.reduce((sum, group) => sum + headerHeightOf(group) + group.entries.length * rowHeight, 0)
                 + groupGap * (entriesByFile.length - 1) + extraLabelSpace;
             const height = margin.top + plotH + margin.bottom;
             const plotW = width - margin.left - margin.right;
@@ -498,6 +512,7 @@
                     make("line", { x1: 8, x2: width - margin.right, y1: dividerY, y2: dividerY, class: "heat-group-divider" });
                     cursor += groupGap;
                 }
+                const groupHeaderHeight = headerHeightOf(group);
                 if (groupHeaderHeight) {
                     const groupLabel = make("text", { x: 8, y: cursor + 16, class: "heat-group-label" });
                     const maxChars = Math.max(10, Math.floor((width - 16) / 7));
@@ -520,6 +535,11 @@
                 const labelTargets = signature !== previousTargetSignature && groupTargets.length > 0;
                 previousTargetSignature = signature;
                 const chartMargin = readHeatMargin();
+                // Blasses Band zwischen Min und Max: dort sollen die Werte liegen
+                groupTargets.forEach(item => {
+                    if (item.min === null || item.max === null || item.max <= item.min) return;
+                    make("rect", { x: x(item.min), y: groupTop - 2, width: x(item.max) - x(item.min), height: groupBottom - groupTop + 2, class: "heat-target-band" });
+                });
                 groupTargets.forEach(item => {
                     [[item.min, "min"], [item.max, "max"]].forEach(([value, bound]) => {
                         if (value === null) return;
@@ -581,8 +601,15 @@
                     // Zeilenbeschriftung mit Farbpunkt
                     make("circle", { cx: 14, cy, r: 4.5, fill: color }, rowGroup);
                     const yLabel = make("text", { x: 24, y: cy + 4, class: "heat-tick heat-row-label" }, rowGroup);
-                    yLabel.textContent = compactLabels ? `${fileShortLabel(group.file)} · Segment ${segmentNumber}` : `Segment ${segmentNumber}`;
-                    if (compactLabels) {
+                    const inline = inlineLabel(group);
+                    if (inline) {
+                        const short = fileShortLabel(group.file);
+                        const maxChars = Math.max(4, Math.floor((margin.left - 24) / 6.5) - 12);
+                        yLabel.textContent = `${short.length > maxChars ? `${short.slice(0, maxChars - 1)}…` : short} · Segment ${segmentNumber}`;
+                    } else {
+                        yLabel.textContent = `Segment ${segmentNumber}`;
+                    }
+                    if (inline) {
                         const fullName = document.createElementNS(svgNs, "title");
                         fullName.textContent = group.file.name;
                         yLabel.appendChild(fullName);
@@ -785,7 +812,7 @@
             table.className = "heat-table";
             const thead = document.createElement("thead");
             const headRow = document.createElement("tr");
-            [["Segment", ""], ["Heat input", "num"], ["Range (min – max)", "num"], ["Avg. current", "num"], ["Travel speed", "num"], ["Status", ""]]
+            [["Segment", ""], ["Heat input", "num"], ["Range (min – max)", "num"], ["Avg. current", "num"], ["Travel speed", "num"], ["Target range", ""], ["Status", ""]]
                 .forEach(([text, className]) => {
                     const th = document.createElement("th");
                     th.textContent = text;
@@ -794,7 +821,7 @@
                 });
             const unitRow = document.createElement("tr");
             unitRow.className = "heat-unit-row";
-            ["", "kJ/mm", "kJ/mm", "A", "mm/min", ""].forEach((text, index) => {
+            ["", "kJ/mm", "kJ/mm", "A", "mm/min", "kJ/mm", ""].forEach((text, index) => {
                 const th = document.createElement("th");
                 th.textContent = text;
                 if (index > 0 && index < 5) th.className = "num";
@@ -803,12 +830,38 @@
             thead.append(headRow, unitRow);
             table.appendChild(thead);
 
+            // Zielbereich-Zelle: Name und Min–Max je zutreffendem Bereich, "WPS" fuer Bereiche aus dem WPS-Reiter
+            const targetCell = group => {
+                const cell = document.createElement("td");
+                cell.className = "heat-target-cell";
+                if (!group.targets.length) { cell.textContent = "–"; return cell; }
+                group.targets.forEach(item => {
+                    const line = document.createElement("div");
+                    line.className = "heat-target-ref";
+                    const name = document.createElement("span");
+                    name.className = "heat-target-ref-name";
+                    name.textContent = item.name;
+                    line.appendChild(name);
+                    if (item.source === "wps") {
+                        const tag = document.createElement("span");
+                        tag.className = "heat-wps-tag";
+                        tag.textContent = "WPS";
+                        line.appendChild(tag);
+                    }
+                    line.appendChild(document.createTextNode(` ${item.min ?? "–"} – ${item.max ?? "–"}`));
+                    cell.appendChild(line);
+                });
+                return cell;
+            };
+
             entriesByFile.forEach(group => {
                 const tbody = document.createElement("tbody");
+                // Datei mit einem Segment: keine eigene Kopfzeile, Dateiangaben stehen in der Segmentzeile
+                const singleRow = group.entries.length === 1;
                 const fileRow = document.createElement("tr");
                 fileRow.className = "heat-file-row";
                 const fileCell = document.createElement("td");
-                fileCell.colSpan = 6;
+                fileCell.colSpan = 7;
                 const fileName = document.createElement("span");
                 fileName.className = "heat-file-name";
                 fileName.textContent = fileShortLabel(group.file);
@@ -827,7 +880,7 @@
                     fileCell.appendChild(limitInfo);
                 }
                 fileRow.appendChild(fileCell);
-                tbody.appendChild(fileRow);
+                if (!singleRow) tbody.appendChild(fileRow);
 
                 group.entries.forEach(({ result, segmentIndex, outsideLimit, outsideTarget, targetViolations }) => {
                     const segment = group.file.sections.segments[segmentIndex];
@@ -844,7 +897,14 @@
                     const swatch = document.createElement("span");
                     swatch.className = "segment-visualization-swatch heat-table-swatch";
                     swatch.style.backgroundColor = SEGMENT_COLORS[segmentIndex % SEGMENT_COLORS.length];
-                    segmentCell.append(swatch, document.createTextNode(`Segment ${segmentDisplayNumber(segment, segmentIndex)}`));
+                    if (singleRow) {
+                        // Dateiname, " · Segment n", danach Badge und Grenzen aus der Kopfzeile
+                        const [name, ...extras] = [...fileCell.childNodes];
+                        segmentCell.classList.add("heat-single-cell");
+                        segmentCell.append(swatch, name, document.createTextNode(` · Segment ${segmentDisplayNumber(segment, segmentIndex)}`), ...extras);
+                    } else {
+                        segmentCell.append(swatch, document.createTextNode(`Segment ${segmentDisplayNumber(segment, segmentIndex)}`));
+                    }
                     if (result.weighting === "pulse") {
                         const note = document.createElement("span");
                         note.className = "heat-weighting-note";
@@ -866,6 +926,8 @@
                         cell.textContent = text;
                         row.appendChild(cell);
                     });
+
+                    row.appendChild(targetCell(group));
 
                     const statusCell = document.createElement("td");
                     const status = document.createElement("span");

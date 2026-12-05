@@ -95,6 +95,8 @@ Nicht uebersetzt werden: Parameternamen (XML-Schluessel wie `pri_amp`), Produktn
 
 Heat Input und WPS sind ein Werkzeug mit zwei Reitern: **Heat Input** (Diagramm, Tabelle, Target Ranges) und **WPS Import / Check**.
 
+**Schritt-Leiste:** Oben im Reiter zeigt eine Leiste die fuenf Schritte `Load WPS` → `Check ranges` → `Assign schedules` → `Apply` → `Check and fit`. Gruen = erledigt, orange = offen, gelb = Hinweis (z. B. „2 not assigned“, „3 outside“). Ein Klick auf einen Schritt springt zum passenden Bereich.
+
 Liest die Parametertabelle einer **WPS als digitale PDF** ein (Text markierbar; eingescannte Dokumente enthalten keinen Text, dann die Werte von Hand eintragen). Alles laeuft offline im Browser (pdf.js eingebettet).
 
 1. **Load WPS (PDF)…** (oder PDF auf das Feld ziehen):
@@ -107,7 +109,8 @@ Liest die Parametertabelle einer **WPS als digitale PDF** ein (Text markierbar; 
    - **Getrennte Bereiche fuer Puls (P) und Grund (B)** (z. B. Strom B 140–250 / P 180–290 A, Drahtvorschub B=110–250 / P=150–270 cm/min) werden uebernommen: geprueft wird `pri_…` gegen P und `bkg_…` gegen B; in der Tabelle sind beide Bereiche einzeln editierbar, Fit Overrides/Fit Values richten sich ebenfalls danach.
    - Enthaelt die PDF mehrere WPS (z. B. HIC-O01-1P auf Seite 24 und HIC-O01-2P auf Seite 27), kann die WPS ausgewaehlt werden; die WPS-Nummer wird aus dem Kopf gelesen.
 2. **Pruefen und korrigieren:**
-   - Die erkannten Werte stehen in einer Tabelle zum Bearbeiten. Der gelesene Text ist zum Vergleich aufklappbar.
+   - Die erkannten Werte stehen unter „Ranges per pass“ als **Karten**, eine Karte je Lage: oben Name, Lagentyp, ✕ (Lage entfernen) und die zugeordneten Schedules, darunter je Parameter eine Zeile mit Min, Max und Einheit (bei getrennten Bereichen je eine Zeile fuer P/B bzw. In/Out). Die Karten passen sich der Fensterbreite an, nichts muss quer gescrollt werden. Der gelesene Text ist zum Vergleich aufklappbar.
+   - Die Leiste mit `+ Add row`, `Apply` und `Discard` bleibt beim Scrollen unten sichtbar. Solange Aenderungen nicht uebernommen sind, steht dort „Changes not applied yet“.
    - **Zuordnung der Schedules** (Liste ueber der Tabelle): Jeder geladene Schedule hat eine Zeile mit einer Auswahlliste der WPS-Lagen. Ein Schedule gehoert zu genau einer Lage; „— none —“ hebt die Zuordnung auf. Nicht zugeordnete Schedules sind gelb markiert, die Ueberschrift zaehlt sie. Rueckfahr-Programme brauchen keine Lage. Zugeordnete, aber nicht geladene Nummern bleiben grau gestrichelt stehen.
    - Die Vorbelegung kommt aus den Dateinamen nach Lagentyp: Root, Hot pass, Fill (Comp ohne eigene Zeile), Cap. `Assign automatically by name` stellt diese Vorbelegung wieder her. Die Spalte „Schedules“ der Tabelle zeigt die Zuordnung nur an. Gespeichert wird mit `Apply`.
    - **Bitte immer mit dem Dokument vergleichen.**
@@ -536,6 +539,8 @@ Im Diagramm erscheinen die Bereiche als rote Linien nur ueber den zugeordneten D
 
 - Liegt die Bandbreite eines Segments (Min–Max) unter einem Ziel-Min oder ueber einem Ziel-Max, wird das Segment rot umrandet und als „! outside target“ markiert. Der Tooltip der Statusspalte nennt den Bereich.
 - Dateien ohne Bereich werden nur gegen die Grenzen aus der Datei geprueft.
+
+Zwischen Min und Max eines Bereichs liegt im Diagramm ein blasses Band: dort sollen die Werte liegen. Die Tabelle hat die Spalte **Target range** (Name und Min–Max, Kennzeichen „WPS“ fuer Bereiche aus dem WPS-Reiter). Dateien mit nur einem Segment stehen in Diagramm und Tabelle in **einer** Zeile („0402 · Segment 1“), ohne eigene Kopfzeile. Bereiche aus der WPS tragen das Kennzeichen „from WPS“; sie werden am besten im Reiter WPS geaendert, weil ein erneutes `Apply` sie ueberschreibt.
 
 Die Bereiche werden im Browser gespeichert und sind im Settings-Backup enthalten. Ein frueher gespeicherter einzelner Ziel-Bereich wird als „Target“ fuer alle Dateien uebernommen. Auch die Fehlermeldung beim Batch Save und die Programmuebersicht nennen den jeweiligen Bereich.
 

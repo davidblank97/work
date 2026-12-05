@@ -469,6 +469,35 @@
                 "Ranges read from the WPS (not applied yet)": "Aus der WPS gelesene Bereiche (noch nicht übernommen)",
                 "Store the ranges and set the heat input ranges as target ranges (Heat Input tab)": "Bereiche speichern und die Bereiche der Wärmeeinbringung als Zielbereiche setzen (Reiter Wärmeeinbringung)",
                 "Pulse and background separately": "Puls und Grundstrom getrennt",
+                "Load WPS": "WPS laden",
+                "Check ranges": "Bereiche prüfen",
+                "Assign schedules": "Schedules zuordnen",
+                "Check and fit": "Prüfen und anpassen",
+                "PDF or manual": "PDF oder manuell",
+                "not applied": "nicht übernommen",
+                "Changes not applied yet": "Änderungen noch nicht übernommen",
+                "Ranges per pass": "Bereiche je Lage",
+                "Schedules:": "Schedules:",
+                "Pass name": "Name der Lage",
+                "Pass type": "Lagentyp",
+                "from WPS": "aus WPS",
+                "Edit in the WPS tab": "Im Reiter WPS bearbeiten",
+                "Current P": "Strom P",
+                "Current B": "Strom B",
+                "Current In": "Strom In",
+                "Current Out": "Strom Out",
+                "Voltage P": "Spannung P",
+                "Voltage B": "Spannung B",
+                "Voltage In": "Spannung In",
+                "Voltage Out": "Spannung Out",
+                "Travel speed P": "Schweißgeschwindigkeit P",
+                "Travel speed B": "Schweißgeschwindigkeit B",
+                "Travel speed In": "Schweißgeschwindigkeit In",
+                "Travel speed Out": "Schweißgeschwindigkeit Out",
+                "Wire feed P": "Drahtvorschub P",
+                "Wire feed B": "Drahtvorschub B",
+                "Wire feed In": "Drahtvorschub In",
+                "Wire feed Out": "Drahtvorschub Out",
                 "Current": "Strom",
                 "Voltage": "Spannung",
                 "Travel": "Travel",
@@ -779,6 +808,11 @@
             },
             patterns: [
                 [/^drawing \(([\d.]+)\)$/, "Zeichnung ($1)"],
+                [/^· Segment (\d+)$/, "· Segment $1"],
+                [/^(\d+) row\(s\) empty$/, "$1 Zeile(n) leer"],
+                [/^(\d+) not assigned$/, "$1 nicht zugeordnet"],
+                [/^(\d+) outside$/, "$1 außerhalb"],
+                [/^OK · (\d+) override$/, "OK · $1 Override"],
                 [/^Schedule assignment · (\d+) not assigned$/, "Zuordnung der Schedules · $1 nicht zugeordnet"],
                 [/^WPS pass of (.+)$/, "WPS-Lage von $1"],
                 [/^(.+) · return travel$/, "$1 · Rückfahrt"],
@@ -4574,7 +4608,7 @@
 
         .heat-target-row {
             display: grid !important;
-            grid-template-columns: 130px auto auto auto minmax(0, 1fr) auto;
+            grid-template-columns: minmax(130px, auto) auto auto auto minmax(0, 1fr) auto;
             align-items: center;
             padding: 6px 8px;
             border: 1px solid var(--border-color);
@@ -4642,6 +4676,53 @@
             .heat-target-files {
                 grid-column: 1 / -1;
             }
+        }
+
+        .heat-target-band {
+            fill: var(--success);
+            fill-opacity: 0.08;
+        }
+
+        .heat-target-name-wrap {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .heat-wps-badge,
+        .heat-wps-tag {
+            padding: 1px 6px;
+            border: 1px solid var(--border-strong);
+            border-radius: 999px;
+            background: var(--accent-soft);
+            color: var(--accent);
+            font-size: 10.5px;
+            font-weight: 600;
+            white-space: nowrap;
+            cursor: help;
+        }
+
+        .heat-wps-tag {
+            margin-left: 5px;
+            cursor: default;
+        }
+
+        .heat-target-cell {
+            color: var(--text-muted);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .heat-target-ref-name {
+            color: var(--text-main);
+            font-weight: 600;
+        }
+
+        .heat-single-cell .heat-file-name {
+            margin-right: 0;
+        }
+
+        .heat-table tbody + tbody tr:first-child td {
+            border-top: 1px solid var(--border-strong);
         }
 
         .heat-target-line {
@@ -5218,6 +5299,213 @@
             display: flex;
             gap: 8px;
             margin-top: 12px;
+        }
+
+        /* Schritt-Leiste des WPS-Reiters */
+        .wps-steps {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 8px;
+            margin: 0 0 14px;
+            padding: 0;
+            list-style: none;
+        }
+
+        .wps-step-button {
+            display: grid;
+            grid-template-columns: 26px minmax(0, 1fr);
+            grid-template-areas: "num label" "num info";
+            align-items: center;
+            column-gap: 8px;
+            width: 100%;
+            min-height: 48px;
+            padding: 7px 10px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            background: var(--bg-panel);
+            color: var(--text-main);
+            font: inherit;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .wps-step-button:hover,
+        .wps-step-button:focus-visible {
+            border-color: var(--accent);
+        }
+
+        .wps-step-number {
+            grid-area: num;
+            display: grid;
+            place-items: center;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: var(--bg-input);
+            color: var(--text-muted);
+            font-size: 12.5px;
+            font-weight: 700;
+        }
+
+        .wps-step-label {
+            grid-area: label;
+            font-size: 12.5px;
+            font-weight: 600;
+        }
+
+        .wps-step-info {
+            grid-area: info;
+            color: var(--text-muted);
+            font-size: 11.5px;
+        }
+
+        .wps-step.is-done .wps-step-number {
+            background: var(--success);
+            color: #10201b;
+        }
+
+        .wps-step.is-open .wps-step-number {
+            background: var(--accent);
+            color: #1d1209;
+        }
+
+        .wps-step.is-open .wps-step-button {
+            border-color: var(--accent);
+        }
+
+        .wps-step.is-warn .wps-step-number {
+            background: var(--warning);
+            color: #231a08;
+        }
+
+        .wps-step.is-warn .wps-step-info {
+            color: var(--warning);
+        }
+
+        .wps-step.is-idle .wps-step-button {
+            opacity: 0.55;
+        }
+
+        /* Bereiche als Karten je WPS-Lage */
+        .wps-cards-title {
+            margin: 6px 0 8px;
+        }
+
+        .wps-range-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+            gap: 12px;
+        }
+
+        .wps-range-card {
+            padding: 10px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            background: var(--bg-input);
+        }
+
+        .wps-card-head {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 110px auto;
+            gap: 6px;
+            align-items: center;
+        }
+
+        .wps-card-head input,
+        .wps-card-head select {
+            width: 100%;
+            padding: 4px 7px;
+            font-size: 12.5px;
+        }
+
+        .wps-card-head .wps-label-input {
+            font-weight: 600;
+        }
+
+        .wps-card-files {
+            margin: 6px 0 4px;
+            color: var(--text-muted);
+            font-size: 12px;
+        }
+
+        .wps-card-files .wps-files-cell {
+            color: var(--text-main);
+        }
+
+        .wps-card-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .wps-card-table thead th {
+            padding: 2px 4px;
+            color: var(--text-muted);
+            font-size: 11px;
+            font-weight: 600;
+            text-align: left;
+        }
+
+        .wps-card-table tbody th {
+            padding: 2px 6px 2px 0;
+            color: var(--text-muted);
+            font-size: 12px;
+            font-weight: 500;
+            text-align: left;
+            white-space: nowrap;
+        }
+
+        .wps-card-table td {
+            padding: 2px 4px;
+        }
+
+        .wps-card-table input {
+            width: 100%;
+            min-width: 58px;
+            padding: 3px 6px;
+            font-size: 12.5px;
+            text-align: right;
+        }
+
+        .wps-card-unit {
+            color: var(--text-muted);
+            font-size: 11.5px;
+            white-space: nowrap;
+        }
+
+        /* Leiste unten: Apply, bleibt sichtbar (sticky braucht ein Panel ohne overflow: hidden) */
+        #wpsRangePanel {
+            overflow: visible;
+        }
+
+        .wps-apply-bar {
+            position: sticky;
+            bottom: -28px; /* Innenabstand unten von #content: buendig am Rand */
+            z-index: 2;
+            align-items: center;
+            margin: 12px -18px -16px;
+            padding: 10px 18px;
+            border-top: 1px solid var(--border-color);
+            background: var(--bg-panel);
+        }
+
+        .wps-pending {
+            display: none;
+            margin-left: auto;
+            color: var(--warning);
+            font-size: 12.5px;
+            font-weight: 600;
+        }
+
+        .wps-apply-bar.is-dirty .wps-pending {
+            display: inline;
+        }
+
+        .wps-apply-bar.is-dirty {
+            box-shadow: 0 -6px 16px rgba(0, 0, 0, 0.35);
+        }
+
+        @media (max-width: 1100px) {
+            .wps-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
         }
 
         .wps-raw {
@@ -10318,7 +10606,18 @@
             name.setAttribute("aria-label", "Target range name");
             name.onkeydown = event => { if (event.key === "Enter") { event.preventDefault(); name.blur(); } };
             name.onchange = () => updateHeatTarget(target.id, { name: name.value.trim() || target.name });
-            row.appendChild(name);
+            if (target.source === "wps") {
+                const badge = document.createElement("span");
+                badge.className = "heat-wps-badge";
+                badge.textContent = "from WPS";
+                badge.title = "Edit in the WPS tab";
+                const nameWrap = document.createElement("span");
+                nameWrap.className = "heat-target-name-wrap";
+                nameWrap.append(name, badge);
+                row.appendChild(nameWrap);
+            } else {
+                row.appendChild(name);
+            }
             ["min", "max"].forEach(key => {
                 const label = document.createElement("label");
                 label.className = "heat-target-field";
@@ -10445,14 +10744,17 @@
             const rowHeight = 28;
             // Kurze Dateibezeichnungen (z. B. "0303") stehen direkt in der Zeile, ohne eigene Kopfzeile.
             const compactLabels = entriesByFile.length > 1 && entriesByFile.every(group => fileShortLabel(group.file).length <= 8);
-            const groupHeaderHeight = entriesByFile.length > 1 && !compactLabels ? 24 : 0;
+            // Dateien mit nur einem Segment brauchen keine Kopfzeile: die Zeile traegt "Datei · Segment n".
+            const inlineLabel = group => entriesByFile.length > 1 && (compactLabels || group.entries.length === 1);
+            const headerHeightOf = group => entriesByFile.length > 1 && !inlineLabel(group) ? 24 : 0;
+            const anyInline = entriesByFile.some(inlineLabel);
             const groupGap = entriesByFile.length > 1 ? 10 : 0;
-            const margin = { top: targetValues.length ? 24 : 12, right: 24, bottom: 30, left: compactLabels ? 140 : 100 };
+            const margin = { top: targetValues.length ? 24 : 12, right: 24, bottom: 30, left: anyInline ? 150 : 100 };
             // Zusaetzlicher Platz ueber Gruppen, deren Ziel-Bereiche sich gegenueber der vorigen Gruppe aendern (Beschriftung).
             const targetSignatures = entriesByFile.map(group => (group.targets || []).map(item => item.id).join("|"));
             const targetLabelSpace = 16;
             const extraLabelSpace = targetSignatures.filter((signature, index) => index > 0 && signature && signature !== targetSignatures[index - 1]).length * targetLabelSpace;
-            const plotH = entriesByFile.reduce((sum, group) => sum + groupHeaderHeight + group.entries.length * rowHeight, 0)
+            const plotH = entriesByFile.reduce((sum, group) => sum + headerHeightOf(group) + group.entries.length * rowHeight, 0)
                 + groupGap * (entriesByFile.length - 1) + extraLabelSpace;
             const height = margin.top + plotH + margin.bottom;
             const plotW = width - margin.left - margin.right;
@@ -10502,6 +10804,7 @@
                     make("line", { x1: 8, x2: width - margin.right, y1: dividerY, y2: dividerY, class: "heat-group-divider" });
                     cursor += groupGap;
                 }
+                const groupHeaderHeight = headerHeightOf(group);
                 if (groupHeaderHeight) {
                     const groupLabel = make("text", { x: 8, y: cursor + 16, class: "heat-group-label" });
                     const maxChars = Math.max(10, Math.floor((width - 16) / 7));
@@ -10524,6 +10827,11 @@
                 const labelTargets = signature !== previousTargetSignature && groupTargets.length > 0;
                 previousTargetSignature = signature;
                 const chartMargin = readHeatMargin();
+                // Blasses Band zwischen Min und Max: dort sollen die Werte liegen
+                groupTargets.forEach(item => {
+                    if (item.min === null || item.max === null || item.max <= item.min) return;
+                    make("rect", { x: x(item.min), y: groupTop - 2, width: x(item.max) - x(item.min), height: groupBottom - groupTop + 2, class: "heat-target-band" });
+                });
                 groupTargets.forEach(item => {
                     [[item.min, "min"], [item.max, "max"]].forEach(([value, bound]) => {
                         if (value === null) return;
@@ -10585,8 +10893,15 @@
                     // Zeilenbeschriftung mit Farbpunkt
                     make("circle", { cx: 14, cy, r: 4.5, fill: color }, rowGroup);
                     const yLabel = make("text", { x: 24, y: cy + 4, class: "heat-tick heat-row-label" }, rowGroup);
-                    yLabel.textContent = compactLabels ? `${fileShortLabel(group.file)} · Segment ${segmentNumber}` : `Segment ${segmentNumber}`;
-                    if (compactLabels) {
+                    const inline = inlineLabel(group);
+                    if (inline) {
+                        const short = fileShortLabel(group.file);
+                        const maxChars = Math.max(4, Math.floor((margin.left - 24) / 6.5) - 12);
+                        yLabel.textContent = `${short.length > maxChars ? `${short.slice(0, maxChars - 1)}…` : short} · Segment ${segmentNumber}`;
+                    } else {
+                        yLabel.textContent = `Segment ${segmentNumber}`;
+                    }
+                    if (inline) {
                         const fullName = document.createElementNS(svgNs, "title");
                         fullName.textContent = group.file.name;
                         yLabel.appendChild(fullName);
@@ -10789,7 +11104,7 @@
             table.className = "heat-table";
             const thead = document.createElement("thead");
             const headRow = document.createElement("tr");
-            [["Segment", ""], ["Heat input", "num"], ["Range (min – max)", "num"], ["Avg. current", "num"], ["Travel speed", "num"], ["Status", ""]]
+            [["Segment", ""], ["Heat input", "num"], ["Range (min – max)", "num"], ["Avg. current", "num"], ["Travel speed", "num"], ["Target range", ""], ["Status", ""]]
                 .forEach(([text, className]) => {
                     const th = document.createElement("th");
                     th.textContent = text;
@@ -10798,7 +11113,7 @@
                 });
             const unitRow = document.createElement("tr");
             unitRow.className = "heat-unit-row";
-            ["", "kJ/mm", "kJ/mm", "A", "mm/min", ""].forEach((text, index) => {
+            ["", "kJ/mm", "kJ/mm", "A", "mm/min", "kJ/mm", ""].forEach((text, index) => {
                 const th = document.createElement("th");
                 th.textContent = text;
                 if (index > 0 && index < 5) th.className = "num";
@@ -10807,12 +11122,38 @@
             thead.append(headRow, unitRow);
             table.appendChild(thead);
 
+            // Zielbereich-Zelle: Name und Min–Max je zutreffendem Bereich, "WPS" fuer Bereiche aus dem WPS-Reiter
+            const targetCell = group => {
+                const cell = document.createElement("td");
+                cell.className = "heat-target-cell";
+                if (!group.targets.length) { cell.textContent = "–"; return cell; }
+                group.targets.forEach(item => {
+                    const line = document.createElement("div");
+                    line.className = "heat-target-ref";
+                    const name = document.createElement("span");
+                    name.className = "heat-target-ref-name";
+                    name.textContent = item.name;
+                    line.appendChild(name);
+                    if (item.source === "wps") {
+                        const tag = document.createElement("span");
+                        tag.className = "heat-wps-tag";
+                        tag.textContent = "WPS";
+                        line.appendChild(tag);
+                    }
+                    line.appendChild(document.createTextNode(` ${item.min ?? "–"} – ${item.max ?? "–"}`));
+                    cell.appendChild(line);
+                });
+                return cell;
+            };
+
             entriesByFile.forEach(group => {
                 const tbody = document.createElement("tbody");
+                // Datei mit einem Segment: keine eigene Kopfzeile, Dateiangaben stehen in der Segmentzeile
+                const singleRow = group.entries.length === 1;
                 const fileRow = document.createElement("tr");
                 fileRow.className = "heat-file-row";
                 const fileCell = document.createElement("td");
-                fileCell.colSpan = 6;
+                fileCell.colSpan = 7;
                 const fileName = document.createElement("span");
                 fileName.className = "heat-file-name";
                 fileName.textContent = fileShortLabel(group.file);
@@ -10831,7 +11172,7 @@
                     fileCell.appendChild(limitInfo);
                 }
                 fileRow.appendChild(fileCell);
-                tbody.appendChild(fileRow);
+                if (!singleRow) tbody.appendChild(fileRow);
 
                 group.entries.forEach(({ result, segmentIndex, outsideLimit, outsideTarget, targetViolations }) => {
                     const segment = group.file.sections.segments[segmentIndex];
@@ -10848,7 +11189,14 @@
                     const swatch = document.createElement("span");
                     swatch.className = "segment-visualization-swatch heat-table-swatch";
                     swatch.style.backgroundColor = SEGMENT_COLORS[segmentIndex % SEGMENT_COLORS.length];
-                    segmentCell.append(swatch, document.createTextNode(`Segment ${segmentDisplayNumber(segment, segmentIndex)}`));
+                    if (singleRow) {
+                        // Dateiname, " · Segment n", danach Badge und Grenzen aus der Kopfzeile
+                        const [name, ...extras] = [...fileCell.childNodes];
+                        segmentCell.classList.add("heat-single-cell");
+                        segmentCell.append(swatch, name, document.createTextNode(` · Segment ${segmentDisplayNumber(segment, segmentIndex)}`), ...extras);
+                    } else {
+                        segmentCell.append(swatch, document.createTextNode(`Segment ${segmentDisplayNumber(segment, segmentIndex)}`));
+                    }
                     if (result.weighting === "pulse") {
                         const note = document.createElement("span");
                         note.className = "heat-weighting-note";
@@ -10870,6 +11218,8 @@
                         cell.textContent = text;
                         row.appendChild(cell);
                     });
+
+                    row.appendChild(targetCell(group));
 
                     const statusCell = document.createElement("td");
                     const status = document.createElement("span");
@@ -14820,6 +15170,63 @@ ${globalKeys.length ? `
             try { return chainsetDirection(file).direction === "reverse" || suitePassType(file.name) === "return"; } catch (error) { return false; }
         }
 
+        // Loaded schedule keys without a WPS pass (return travel programs need none).
+        function wpsUnassignedKeys(rows) {
+            const assigned = new Set(rows.flatMap(row => row.files));
+            const keys = new Map();
+            loadedFiles.forEach(file => {
+                const key = fileTargetKey(file);
+                keys.set(key, (keys.get(key) ?? true) && isReturnTravelFile(file));
+            });
+            return [...keys].filter(([key, isReturn]) => !isReturn && !assigned.has(key)).map(([key]) => key);
+        }
+
+        // WPS rows without any range.
+        function wpsEmptyRows(rows) {
+            return rows.filter(row => WPS_FIELD_KEYS.every(key => row[key].min === null && row[key].max === null)).length;
+        }
+
+        // Step bar of the WPS tab. Each step shows its state and scrolls to its panel when clicked.
+        function renderWpsSteps(list, state) {
+            const steps = [
+                { key: "load", label: "Load WPS", target: "wpsImportPanel",
+                    status: state.loaded ? "done" : "open", info: state.loaded ? "" : "PDF or manual" },
+                { key: "ranges", label: "Check ranges", target: "wpsRangePanel",
+                    status: !state.loaded ? "idle" : state.emptyRows ? "warn" : "done", info: state.loaded && state.emptyRows ? `${state.emptyRows} row(s) empty` : "" },
+                { key: "assign", label: "Assign schedules", target: "wpsAssignPanel",
+                    status: !state.loaded ? "idle" : state.unassigned ? "warn" : "done", info: state.loaded && state.unassigned ? `${state.unassigned} not assigned` : "" },
+                { key: "apply", label: "Apply", target: "wpsApplyBar",
+                    status: !state.loaded ? "idle" : state.dirty || !state.applied ? "open" : "done", info: state.loaded && (state.dirty || !state.applied) ? "not applied" : "" },
+                { key: "check", label: "Check and fit", target: "wpsCheckPanel",
+                    status: !state.check ? "idle" : state.check.fail ? "warn" : "done",
+                    info: !state.check ? "" : state.check.fail ? `${state.check.fail} outside` : state.check.warn ? `OK · ${state.check.warn} override` : "OK" }
+            ];
+            list.replaceChildren(...steps.map((step, index) => {
+                const item = document.createElement("li");
+                item.className = `wps-step is-${step.status}`;
+                item.dataset.step = step.key;
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "wps-step-button";
+                const number = document.createElement("span");
+                number.className = "wps-step-number";
+                number.textContent = step.status === "done" ? "✓" : String(index + 1);
+                const text = document.createElement("span");
+                text.className = "wps-step-label";
+                text.textContent = step.label;
+                button.append(number, text);
+                if (step.info) {
+                    const info = document.createElement("span");
+                    info.className = "wps-step-info";
+                    info.textContent = step.info;
+                    button.appendChild(info);
+                }
+                button.onclick = () => document.getElementById(step.target)?.scrollIntoView({ behavior: "smooth", block: "start" });
+                item.appendChild(button);
+                return item;
+            }));
+        }
+
         // Assignment per schedule: one row per loaded schedule (4-digit key) with a choice of the WPS pass.
         // A schedule belongs to one pass at most; the choice changes row.files of the draft (applied with „Apply“).
         // Keys assigned in the WPS but not loaded stay listed (grey) so they are not lost.
@@ -14923,10 +15330,18 @@ ${globalKeys.length ? `
             appendHeatToolHeader(content);
             const store = readWpsStore();
             const working = wpsDraft || (store ? { document: store.document, wpsNumber: store.wpsNumber, page: store.page ?? null, rows: store.rows.map(normalizeWpsRow), notes: [], lines: null } : null);
+            // Step bar: load → check ranges → assign → apply → check / fit
+            const stepState = { loaded: Boolean(working), emptyRows: 0, unassigned: 0, dirty: false, applied: Boolean(store), check: null };
+            const steps = document.createElement("ol");
+            steps.className = "wps-steps";
+            steps.id = "wpsSteps";
+            content.appendChild(steps);
+            const updateSteps = () => renderWpsSteps(steps, stepState);
 
             /* Import */
             const importPanel = document.createElement("div");
             importPanel.className = "panel wps-panel";
+            importPanel.id = "wpsImportPanel";
             const drop = document.createElement("div");
             drop.className = "wps-drop";
             const input = document.createElement("input");
@@ -14997,12 +15412,14 @@ ${globalKeys.length ? `
                     renderWps();
                 };
                 content.append(empty, manual);
+                updateSteps();
                 return;
             }
 
             /* Bereiche (editierbar) */
             const rangePanel = document.createElement("div");
             rangePanel.className = "panel wps-panel";
+            rangePanel.id = "wpsRangePanel";
             const title = document.createElement("h3");
             title.className = "wps-title";
             title.textContent = wpsDraft ? "Ranges read from the WPS (not applied yet)" : `WPS ranges in use${store.document ? ` – ${store.document}${store.page ? `, page ${store.page}` : ""}` : ""}`;
@@ -15045,103 +15462,124 @@ ${globalKeys.length ? `
 
             let dirty = Boolean(wpsDraft);
             const applyBtn = document.createElement("button");
+            const actions = document.createElement("div");
+            const pending = document.createElement("span");
             function markDirty() {
                 dirty = true;
                 applyBtn.disabled = false;
                 if (!wpsDraft) wpsDraft = working;
+                actions.classList.add("is-dirty");
+                stepState.dirty = true;
+                stepState.emptyRows = wpsEmptyRows(working.rows);
+                stepState.unassigned = wpsUnassignedKeys(working.rows).length;
+                updateSteps();
             }
-            const table = document.createElement("table");
-            table.className = "heat-table wps-range-table";
-            const head = document.createElement("thead");
-            head.innerHTML = "<tr><th>Pass</th><th>Type</th><th>Schedules (4-digit no.)</th>"
-                + WPS_FIELD_KEYS.map(key => `<th colspan="2">${WPS_FIELDS[key].label}</th>`).join("") + "<th></th></tr>"
-                + "<tr class=\"heat-unit-row\"><th></th><th></th><th>see assignment</th>"
-                + WPS_FIELD_KEYS.map(key => `<th>min ${WPS_FIELDS[key].unit}</th><th>max</th>`).join("") + "<th></th></tr>";
-            table.appendChild(head);
-            const body = document.createElement("tbody");
+            stepState.dirty = dirty;
+            stepState.emptyRows = wpsEmptyRows(working.rows);
+            stepState.unassigned = wpsUnassignedKeys(working.rows).length;
+
+            // Ranges as cards (one per WPS pass): name, type, assigned schedules, then one line per parameter (min/max)
+            const cards = document.createElement("div");
+            cards.className = "wps-range-cards";
             const filesCells = [];
             const assignment = renderWpsAssignment(working, markDirty, () => filesCells.forEach(item => { item.cell.textContent = item.row.files.join(", ") || "—"; }));
+            assignment.id = "wpsAssignPanel";
+            const numberField = (value, className, onInput) => {
+                const field = document.createElement("input");
+                field.type = "text";
+                field.inputMode = "decimal";
+                field.className = `wps-number-input ${className}`;
+                field.value = value === null ? "" : String(value);
+                field.oninput = () => { onInput(field.value.trim() === "" ? null : parseNumberInput(field.value)); markDirty(); };
+                return field;
+            };
             working.rows.forEach((row, rowIndex) => {
-                const tr = document.createElement("tr");
-                tr.dataset.row = String(rowIndex);
-                const textCell = (value, onChange, className) => {
-                    const td = document.createElement("td");
-                    const field = document.createElement("input");
-                    field.type = "text";
-                    field.value = value;
-                    if (className) field.className = className;
-                    field.oninput = () => { onChange(field.value); markDirty(); };
-                    td.appendChild(field);
-                    return td;
-                };
-                tr.appendChild(textCell(row.label, value => { row.label = value; assignment.refreshLabels(); }, "wps-label-input"));
-                const typeCell = document.createElement("td");
+                const card = document.createElement("div");
+                card.className = "wps-range-card";
+                card.dataset.row = String(rowIndex);
+                const head = document.createElement("div");
+                head.className = "wps-card-head";
+                const label = document.createElement("input");
+                label.type = "text";
+                label.className = "wps-label-input";
+                label.value = row.label;
+                label.placeholder = "Pass";
+                label.setAttribute("aria-label", "Pass name");
+                label.oninput = () => { row.label = label.value; assignment.refreshLabels(); markDirty(); };
                 const select = document.createElement("select");
+                select.className = "wps-type-select";
+                select.setAttribute("aria-label", "Pass type");
                 WPS_PASS_TYPES.forEach(type => select.add(new Option(type, type, false, type === row.passType)));
                 select.onchange = () => { row.passType = select.value; markDirty(); };
-                typeCell.appendChild(select);
-                tr.appendChild(typeCell);
-                // assigned schedules (read only; chosen in the list „Schedule assignment“ above)
-                const filesCell = document.createElement("td");
-                filesCell.className = "wps-files-cell";
-                filesCell.textContent = row.files.join(", ") || "—";
-                filesCells.push({ cell: filesCell, row });
-                tr.appendChild(filesCell);
-                WPS_FIELD_KEYS.forEach(key => {
-                    const parts = WPS_SUB_PARTS.filter(part => row[key][part]);
-                    ["min", "max"].forEach(bound => {
-                        if (!parts.length) {
-                            tr.appendChild(textCell(row[key][bound] === null ? "" : String(row[key][bound]), value => {
-                                const number = value.trim() === "" ? null : parseNumberInput(value);
-                                row[key][bound] = Number.isFinite(number) ? number : null;
-                            }, `wps-number-input wps-${key}-${bound}`));
-                            return;
-                        }
-                        // Getrennte Bereiche fuer Puls (P) und Grund (B): je eine Eingabe, min/max = Vereinigung
-                        const td = document.createElement("td");
-                        td.className = "wps-split-cell";
-                        parts.forEach(part => {
-                            const line = document.createElement("label");
-                            line.className = "wps-split-line";
-                            const tag = document.createElement("span");
-                            tag.textContent = WPS_PART_TAGS[part];
-                            const field = document.createElement("input");
-                            field.type = "text";
-                            field.className = `wps-number-input wps-${key}-${part}-${bound}`;
-                            field.value = row[key][part][bound] === null ? "" : String(row[key][part][bound]);
-                            field.oninput = () => {
-                                const number = field.value.trim() === "" ? null : parseNumberInput(field.value);
-                                row[key][part][bound] = Number.isFinite(number) ? number : null;
-                                const values = parts.map(name => row[key][name][bound]).filter(value => value !== null);
-                                row[key][bound] = values.length ? (bound === "min" ? Math.min(...values) : Math.max(...values)) : null;
-                                markDirty();
-                            };
-                            line.append(tag, field);
-                            td.appendChild(line);
-                        });
-                        tr.appendChild(td);
-                    });
-                });
-                const removeCell = document.createElement("td");
                 const remove = document.createElement("button");
                 remove.type = "button";
                 remove.className = "btn-secondary wps-remove";
                 remove.textContent = "✕";
                 remove.title = "Remove row";
                 remove.onclick = () => { working.rows.splice(rowIndex, 1); if (!wpsDraft) wpsDraft = working; renderWps(); };
-                removeCell.appendChild(remove);
-                tr.appendChild(removeCell);
-                body.appendChild(tr);
+                head.append(label, select, remove);
+                // assigned schedules (read only; chosen in the list „Schedule assignment“ above)
+                const files = document.createElement("div");
+                files.className = "wps-card-files";
+                const filesLabel = document.createElement("span");
+                filesLabel.textContent = "Schedules: ";
+                const filesCell = document.createElement("span");
+                filesCell.className = "wps-files-cell";
+                filesCell.textContent = row.files.join(", ") || "—";
+                filesCells.push({ cell: filesCell, row });
+                files.append(filesLabel, filesCell);
+                const table = document.createElement("table");
+                table.className = "wps-card-table";
+                table.innerHTML = "<thead><tr><th></th><th>min</th><th>max</th><th></th></tr></thead>";
+                const body = document.createElement("tbody");
+                WPS_FIELD_KEYS.forEach(key => {
+                    const parts = WPS_SUB_PARTS.filter(part => row[key][part]);
+                    const line = (name, minField, maxField) => {
+                        const tr = document.createElement("tr");
+                        tr.dataset.field = key;
+                        const th = document.createElement("th");
+                        th.textContent = name;
+                        const unit = document.createElement("td");
+                        unit.className = "wps-card-unit";
+                        unit.textContent = WPS_FIELDS[key].unit;
+                        const minCell = document.createElement("td");
+                        minCell.appendChild(minField);
+                        const maxCell = document.createElement("td");
+                        maxCell.appendChild(maxField);
+                        tr.append(th, minCell, maxCell, unit);
+                        body.appendChild(tr);
+                    };
+                    if (!parts.length) {
+                        line(WPS_FIELDS[key].label,
+                            numberField(row[key].min, `wps-${key}-min`, value => { row[key].min = Number.isFinite(value) ? value : null; }),
+                            numberField(row[key].max, `wps-${key}-max`, value => { row[key].max = Number.isFinite(value) ? value : null; }));
+                        return;
+                    }
+                    // Separate ranges for pulse (P) and background (B) or in/out dwell: one line each, min/max = union
+                    parts.forEach(part => {
+                        const field = bound => numberField(row[key][part][bound], `wps-${key}-${part}-${bound}`, value => {
+                            row[key][part][bound] = Number.isFinite(value) ? value : null;
+                            const values = parts.map(name => row[key][name][bound]).filter(item => item !== null);
+                            row[key][bound] = values.length ? (bound === "min" ? Math.min(...values) : Math.max(...values)) : null;
+                        });
+                        line(`${WPS_FIELDS[key].label} ${WPS_PART_TAGS[part]}`, field("min"), field("max"));
+                    });
+                });
+                table.appendChild(body);
+                card.append(head, files, table);
+                cards.appendChild(card);
             });
-            table.appendChild(body);
             rangePanel.appendChild(assignment);
-            const wrap = document.createElement("div");
-            wrap.className = "heat-table-wrap";
-            wrap.appendChild(table);
-            rangePanel.appendChild(wrap);
+            const cardsTitle = document.createElement("h4");
+            cardsTitle.className = "wps-assign-title wps-cards-title";
+            cardsTitle.textContent = "Ranges per pass";
+            rangePanel.append(cardsTitle, cards);
 
-            const actions = document.createElement("div");
-            actions.className = "wps-actions";
+            // Bar at the bottom (sticky): add a row, apply, discard; shows when changes are not applied yet
+            actions.className = `wps-actions wps-apply-bar${dirty ? " is-dirty" : ""}`;
+            actions.id = "wpsApplyBar";
+            pending.className = "wps-pending";
+            pending.textContent = "Changes not applied yet";
             const addRow = document.createElement("button");
             addRow.type = "button";
             addRow.className = "btn-secondary";
@@ -15158,7 +15596,7 @@ ${globalKeys.length ? `
                 renderWps();
                 document.getElementById("status").textContent = `WPS ranges applied (${stored.rows.length} pass row(s)); heat input target ranges updated.`;
             };
-            actions.append(addRow, applyBtn);
+            actions.append(addRow, pending, applyBtn);
             if (wpsDraft) {
                 const discard = document.createElement("button");
                 discard.type = "button";
@@ -15181,9 +15619,10 @@ ${globalKeys.length ? `
             content.appendChild(rangePanel);
 
             /* Pruefung */
-            if (!store) return;
+            if (!store) { updateSteps(); return; }
             const checkPanel = document.createElement("div");
             checkPanel.className = "panel wps-panel";
+            checkPanel.id = "wpsCheckPanel";
             const checkTitle = document.createElement("h3");
             checkTitle.className = "wps-title";
             checkTitle.textContent = "Check of the loaded schedules";
@@ -15215,6 +15654,8 @@ ${globalKeys.length ? `
                 : "Load schedules to check them against the WPS.";
             if (counts.fail) summaryLine.classList.add("is-fail");
             checkPanel.appendChild(summaryLine);
+            stepState.check = loadedFiles.length ? { ...counts, checked: checked.length } : null;
+            updateSteps();
             if (checked.length) {
                 const fitActions = document.createElement("div");
                 fitActions.className = "wps-actions wps-fit-actions";

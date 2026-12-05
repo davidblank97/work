@@ -1002,6 +1002,63 @@
             try { return chainsetDirection(file).direction === "reverse" || suitePassType(file.name) === "return"; } catch (error) { return false; }
         }
 
+        // Loaded schedule keys without a WPS pass (return travel programs need none).
+        function wpsUnassignedKeys(rows) {
+            const assigned = new Set(rows.flatMap(row => row.files));
+            const keys = new Map();
+            loadedFiles.forEach(file => {
+                const key = fileTargetKey(file);
+                keys.set(key, (keys.get(key) ?? true) && isReturnTravelFile(file));
+            });
+            return [...keys].filter(([key, isReturn]) => !isReturn && !assigned.has(key)).map(([key]) => key);
+        }
+
+        // WPS rows without any range.
+        function wpsEmptyRows(rows) {
+            return rows.filter(row => WPS_FIELD_KEYS.every(key => row[key].min === null && row[key].max === null)).length;
+        }
+
+        // Step bar of the WPS tab. Each step shows its state and scrolls to its panel when clicked.
+        function renderWpsSteps(list, state) {
+            const steps = [
+                { key: "load", label: "Load WPS", target: "wpsImportPanel",
+                    status: state.loaded ? "done" : "open", info: state.loaded ? "" : "PDF or manual" },
+                { key: "ranges", label: "Check ranges", target: "wpsRangePanel",
+                    status: !state.loaded ? "idle" : state.emptyRows ? "warn" : "done", info: state.loaded && state.emptyRows ? `${state.emptyRows} row(s) empty` : "" },
+                { key: "assign", label: "Assign schedules", target: "wpsAssignPanel",
+                    status: !state.loaded ? "idle" : state.unassigned ? "warn" : "done", info: state.loaded && state.unassigned ? `${state.unassigned} not assigned` : "" },
+                { key: "apply", label: "Apply", target: "wpsApplyBar",
+                    status: !state.loaded ? "idle" : state.dirty || !state.applied ? "open" : "done", info: state.loaded && (state.dirty || !state.applied) ? "not applied" : "" },
+                { key: "check", label: "Check and fit", target: "wpsCheckPanel",
+                    status: !state.check ? "idle" : state.check.fail ? "warn" : "done",
+                    info: !state.check ? "" : state.check.fail ? `${state.check.fail} outside` : state.check.warn ? `OK · ${state.check.warn} override` : "OK" }
+            ];
+            list.replaceChildren(...steps.map((step, index) => {
+                const item = document.createElement("li");
+                item.className = `wps-step is-${step.status}`;
+                item.dataset.step = step.key;
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "wps-step-button";
+                const number = document.createElement("span");
+                number.className = "wps-step-number";
+                number.textContent = step.status === "done" ? "✓" : String(index + 1);
+                const text = document.createElement("span");
+                text.className = "wps-step-label";
+                text.textContent = step.label;
+                button.append(number, text);
+                if (step.info) {
+                    const info = document.createElement("span");
+                    info.className = "wps-step-info";
+                    info.textContent = step.info;
+                    button.appendChild(info);
+                }
+                button.onclick = () => document.getElementById(step.target)?.scrollIntoView({ behavior: "smooth", block: "start" });
+                item.appendChild(button);
+                return item;
+            }));
+        }
+
         // Assignment per schedule: one row per loaded schedule (4-digit key) with a choice of the WPS pass.
         // A schedule belongs to one pass at most; the choice changes row.files of the draft (applied with „Apply“).
         // Keys assigned in the WPS but not loaded stay listed (grey) so they are not lost.
@@ -1105,10 +1162,18 @@
             appendHeatToolHeader(content);
             const store = readWpsStore();
             const working = wpsDraft || (store ? { document: store.document, wpsNumber: store.wpsNumber, page: store.page ?? null, rows: store.rows.map(normalizeWpsRow), notes: [], lines: null } : null);
+            // Step bar: load → check ranges → assign → apply → check / fit
+            const stepState = { loaded: Boolean(working), emptyRows: 0, unassigned: 0, dirty: false, applied: Boolean(store), check: null };
+            const steps = document.createElement("ol");
+            steps.className = "wps-steps";
+            steps.id = "wpsSteps";
+            content.appendChild(steps);
+            const updateSteps = () => renderWpsSteps(steps, stepState);
 
             /* Import */
             const importPanel = document.createElement("div");
             importPanel.className = "panel wps-panel";
+            importPanel.id = "wpsImportPanel";
             const drop = document.createElement("div");
             drop.className = "wps-drop";
             const input = document.createElement("input");
@@ -1179,12 +1244,14 @@
                     renderWps();
                 };
                 content.append(empty, manual);
+                updateSteps();
                 return;
             }
 
             /* Bereiche (editierbar) */
             const rangePanel = document.createElement("div");
             rangePanel.className = "panel wps-panel";
+            rangePanel.id = "wpsRangePanel";
             const title = document.createElement("h3");
             title.className = "wps-title";
             title.textContent = wpsDraft ? "Ranges read from the WPS (not applied yet)" : `WPS ranges in use${store.document ? ` – ${store.document}${store.page ? `, page ${store.page}` : ""}` : ""}`;
@@ -1227,103 +1294,124 @@
 
             let dirty = Boolean(wpsDraft);
             const applyBtn = document.createElement("button");
+            const actions = document.createElement("div");
+            const pending = document.createElement("span");
             function markDirty() {
                 dirty = true;
                 applyBtn.disabled = false;
                 if (!wpsDraft) wpsDraft = working;
+                actions.classList.add("is-dirty");
+                stepState.dirty = true;
+                stepState.emptyRows = wpsEmptyRows(working.rows);
+                stepState.unassigned = wpsUnassignedKeys(working.rows).length;
+                updateSteps();
             }
-            const table = document.createElement("table");
-            table.className = "heat-table wps-range-table";
-            const head = document.createElement("thead");
-            head.innerHTML = "<tr><th>Pass</th><th>Type</th><th>Schedules (4-digit no.)</th>"
-                + WPS_FIELD_KEYS.map(key => `<th colspan="2">${WPS_FIELDS[key].label}</th>`).join("") + "<th></th></tr>"
-                + "<tr class=\"heat-unit-row\"><th></th><th></th><th>see assignment</th>"
-                + WPS_FIELD_KEYS.map(key => `<th>min ${WPS_FIELDS[key].unit}</th><th>max</th>`).join("") + "<th></th></tr>";
-            table.appendChild(head);
-            const body = document.createElement("tbody");
+            stepState.dirty = dirty;
+            stepState.emptyRows = wpsEmptyRows(working.rows);
+            stepState.unassigned = wpsUnassignedKeys(working.rows).length;
+
+            // Ranges as cards (one per WPS pass): name, type, assigned schedules, then one line per parameter (min/max)
+            const cards = document.createElement("div");
+            cards.className = "wps-range-cards";
             const filesCells = [];
             const assignment = renderWpsAssignment(working, markDirty, () => filesCells.forEach(item => { item.cell.textContent = item.row.files.join(", ") || "—"; }));
+            assignment.id = "wpsAssignPanel";
+            const numberField = (value, className, onInput) => {
+                const field = document.createElement("input");
+                field.type = "text";
+                field.inputMode = "decimal";
+                field.className = `wps-number-input ${className}`;
+                field.value = value === null ? "" : String(value);
+                field.oninput = () => { onInput(field.value.trim() === "" ? null : parseNumberInput(field.value)); markDirty(); };
+                return field;
+            };
             working.rows.forEach((row, rowIndex) => {
-                const tr = document.createElement("tr");
-                tr.dataset.row = String(rowIndex);
-                const textCell = (value, onChange, className) => {
-                    const td = document.createElement("td");
-                    const field = document.createElement("input");
-                    field.type = "text";
-                    field.value = value;
-                    if (className) field.className = className;
-                    field.oninput = () => { onChange(field.value); markDirty(); };
-                    td.appendChild(field);
-                    return td;
-                };
-                tr.appendChild(textCell(row.label, value => { row.label = value; assignment.refreshLabels(); }, "wps-label-input"));
-                const typeCell = document.createElement("td");
+                const card = document.createElement("div");
+                card.className = "wps-range-card";
+                card.dataset.row = String(rowIndex);
+                const head = document.createElement("div");
+                head.className = "wps-card-head";
+                const label = document.createElement("input");
+                label.type = "text";
+                label.className = "wps-label-input";
+                label.value = row.label;
+                label.placeholder = "Pass";
+                label.setAttribute("aria-label", "Pass name");
+                label.oninput = () => { row.label = label.value; assignment.refreshLabels(); markDirty(); };
                 const select = document.createElement("select");
+                select.className = "wps-type-select";
+                select.setAttribute("aria-label", "Pass type");
                 WPS_PASS_TYPES.forEach(type => select.add(new Option(type, type, false, type === row.passType)));
                 select.onchange = () => { row.passType = select.value; markDirty(); };
-                typeCell.appendChild(select);
-                tr.appendChild(typeCell);
-                // assigned schedules (read only; chosen in the list „Schedule assignment“ above)
-                const filesCell = document.createElement("td");
-                filesCell.className = "wps-files-cell";
-                filesCell.textContent = row.files.join(", ") || "—";
-                filesCells.push({ cell: filesCell, row });
-                tr.appendChild(filesCell);
-                WPS_FIELD_KEYS.forEach(key => {
-                    const parts = WPS_SUB_PARTS.filter(part => row[key][part]);
-                    ["min", "max"].forEach(bound => {
-                        if (!parts.length) {
-                            tr.appendChild(textCell(row[key][bound] === null ? "" : String(row[key][bound]), value => {
-                                const number = value.trim() === "" ? null : parseNumberInput(value);
-                                row[key][bound] = Number.isFinite(number) ? number : null;
-                            }, `wps-number-input wps-${key}-${bound}`));
-                            return;
-                        }
-                        // Getrennte Bereiche fuer Puls (P) und Grund (B): je eine Eingabe, min/max = Vereinigung
-                        const td = document.createElement("td");
-                        td.className = "wps-split-cell";
-                        parts.forEach(part => {
-                            const line = document.createElement("label");
-                            line.className = "wps-split-line";
-                            const tag = document.createElement("span");
-                            tag.textContent = WPS_PART_TAGS[part];
-                            const field = document.createElement("input");
-                            field.type = "text";
-                            field.className = `wps-number-input wps-${key}-${part}-${bound}`;
-                            field.value = row[key][part][bound] === null ? "" : String(row[key][part][bound]);
-                            field.oninput = () => {
-                                const number = field.value.trim() === "" ? null : parseNumberInput(field.value);
-                                row[key][part][bound] = Number.isFinite(number) ? number : null;
-                                const values = parts.map(name => row[key][name][bound]).filter(value => value !== null);
-                                row[key][bound] = values.length ? (bound === "min" ? Math.min(...values) : Math.max(...values)) : null;
-                                markDirty();
-                            };
-                            line.append(tag, field);
-                            td.appendChild(line);
-                        });
-                        tr.appendChild(td);
-                    });
-                });
-                const removeCell = document.createElement("td");
                 const remove = document.createElement("button");
                 remove.type = "button";
                 remove.className = "btn-secondary wps-remove";
                 remove.textContent = "✕";
                 remove.title = "Remove row";
                 remove.onclick = () => { working.rows.splice(rowIndex, 1); if (!wpsDraft) wpsDraft = working; renderWps(); };
-                removeCell.appendChild(remove);
-                tr.appendChild(removeCell);
-                body.appendChild(tr);
+                head.append(label, select, remove);
+                // assigned schedules (read only; chosen in the list „Schedule assignment“ above)
+                const files = document.createElement("div");
+                files.className = "wps-card-files";
+                const filesLabel = document.createElement("span");
+                filesLabel.textContent = "Schedules: ";
+                const filesCell = document.createElement("span");
+                filesCell.className = "wps-files-cell";
+                filesCell.textContent = row.files.join(", ") || "—";
+                filesCells.push({ cell: filesCell, row });
+                files.append(filesLabel, filesCell);
+                const table = document.createElement("table");
+                table.className = "wps-card-table";
+                table.innerHTML = "<thead><tr><th></th><th>min</th><th>max</th><th></th></tr></thead>";
+                const body = document.createElement("tbody");
+                WPS_FIELD_KEYS.forEach(key => {
+                    const parts = WPS_SUB_PARTS.filter(part => row[key][part]);
+                    const line = (name, minField, maxField) => {
+                        const tr = document.createElement("tr");
+                        tr.dataset.field = key;
+                        const th = document.createElement("th");
+                        th.textContent = name;
+                        const unit = document.createElement("td");
+                        unit.className = "wps-card-unit";
+                        unit.textContent = WPS_FIELDS[key].unit;
+                        const minCell = document.createElement("td");
+                        minCell.appendChild(minField);
+                        const maxCell = document.createElement("td");
+                        maxCell.appendChild(maxField);
+                        tr.append(th, minCell, maxCell, unit);
+                        body.appendChild(tr);
+                    };
+                    if (!parts.length) {
+                        line(WPS_FIELDS[key].label,
+                            numberField(row[key].min, `wps-${key}-min`, value => { row[key].min = Number.isFinite(value) ? value : null; }),
+                            numberField(row[key].max, `wps-${key}-max`, value => { row[key].max = Number.isFinite(value) ? value : null; }));
+                        return;
+                    }
+                    // Separate ranges for pulse (P) and background (B) or in/out dwell: one line each, min/max = union
+                    parts.forEach(part => {
+                        const field = bound => numberField(row[key][part][bound], `wps-${key}-${part}-${bound}`, value => {
+                            row[key][part][bound] = Number.isFinite(value) ? value : null;
+                            const values = parts.map(name => row[key][name][bound]).filter(item => item !== null);
+                            row[key][bound] = values.length ? (bound === "min" ? Math.min(...values) : Math.max(...values)) : null;
+                        });
+                        line(`${WPS_FIELDS[key].label} ${WPS_PART_TAGS[part]}`, field("min"), field("max"));
+                    });
+                });
+                table.appendChild(body);
+                card.append(head, files, table);
+                cards.appendChild(card);
             });
-            table.appendChild(body);
             rangePanel.appendChild(assignment);
-            const wrap = document.createElement("div");
-            wrap.className = "heat-table-wrap";
-            wrap.appendChild(table);
-            rangePanel.appendChild(wrap);
+            const cardsTitle = document.createElement("h4");
+            cardsTitle.className = "wps-assign-title wps-cards-title";
+            cardsTitle.textContent = "Ranges per pass";
+            rangePanel.append(cardsTitle, cards);
 
-            const actions = document.createElement("div");
-            actions.className = "wps-actions";
+            // Bar at the bottom (sticky): add a row, apply, discard; shows when changes are not applied yet
+            actions.className = `wps-actions wps-apply-bar${dirty ? " is-dirty" : ""}`;
+            actions.id = "wpsApplyBar";
+            pending.className = "wps-pending";
+            pending.textContent = "Changes not applied yet";
             const addRow = document.createElement("button");
             addRow.type = "button";
             addRow.className = "btn-secondary";
@@ -1340,7 +1428,7 @@
                 renderWps();
                 document.getElementById("status").textContent = `WPS ranges applied (${stored.rows.length} pass row(s)); heat input target ranges updated.`;
             };
-            actions.append(addRow, applyBtn);
+            actions.append(addRow, pending, applyBtn);
             if (wpsDraft) {
                 const discard = document.createElement("button");
                 discard.type = "button";
@@ -1363,9 +1451,10 @@
             content.appendChild(rangePanel);
 
             /* Pruefung */
-            if (!store) return;
+            if (!store) { updateSteps(); return; }
             const checkPanel = document.createElement("div");
             checkPanel.className = "panel wps-panel";
+            checkPanel.id = "wpsCheckPanel";
             const checkTitle = document.createElement("h3");
             checkTitle.className = "wps-title";
             checkTitle.textContent = "Check of the loaded schedules";
@@ -1397,6 +1486,8 @@
                 : "Load schedules to check them against the WPS.";
             if (counts.fail) summaryLine.classList.add("is-fail");
             checkPanel.appendChild(summaryLine);
+            stepState.check = loadedFiles.length ? { ...counts, checked: checked.length } : null;
+            updateSteps();
             if (checked.length) {
                 const fitActions = document.createElement("div");
                 fitActions.className = "wps-actions wps-fit-actions";
