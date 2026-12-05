@@ -135,7 +135,7 @@ Liest die Parametertabelle einer **WPS als digitale PDF** ein (Text markierbar; 
      - `dwell_max` und `excursion_max` werden **immer auf 0 %** gesetzt (Pendelzeiten ohne Spielraum fuer den Schweisser).
      - Jeder Wert ± Override muss in der WPS liegen. Nahe der Grenze wird der Override kleiner (z. B. 10,9 V bei max. 11,77 V → 7,9 %). Abgerundet wird auf 0,1 %.
      - Der Heat Input muss auch im ungunstigsten Fall (alle Overrides gleichzeitig) in der WPS bleiben. Sonst werden diese Overrides gemeinsam so wenig wie noetig reduziert (z. B. Decklage mit 0,47–0,70 kJ/mm → alle 3,9 %).
-     - `wire_max` nach derselben Logik: groesstmoeglich bis 10 %, sodass Draht ± Override in der WPS bleibt (kein Einfluss auf den Heat Input). `travel_max` bleibt unveraendert.
+     - `wire_max` nach derselben Logik: groesstmoeglich bis 10 %, sodass Draht ± Override in der WPS bleibt (kein Einfluss auf den Heat Input). `travel_max` wird – wie `dwell_max` und `excursion_max` – auf 0 % gesetzt, falls es groesser als 0 ist.
      - **Die Werte selbst werden nie geaendert.** Liegt ein Wert schon ausserhalb, wird er als „Not solved“ gemeldet (dann Fit Values).
    - **Fit Values:**
      - Da hier die Programmwerte selbst geaendert werden, erscheint vorher eine **Sicherheitsabfrage** mit den betroffenen Programmen („Cancel“ ist vorausgewaehlt).
@@ -143,7 +143,7 @@ Liest die Parametertabelle einer **WPS als digitale PDF** ein (Text markierbar; 
      - Liegt der Heat Input danach noch ausserhalb, wird der Strom (Puls- und Grundstrom mit demselben Faktor) angepasst, soweit der WPS-Strombereich es erlaubt.
      - Ein Wert auf der Grenze laesst den Override gelb; dann zusaetzlich **Fit Overrides**.
    - Werte genau auf der WPS-Grenze gelten als innerhalb und werden nicht veraendert.
-   - **Die Schweissgeschwindigkeit (`pri_travel`, `bkg_travel`, `travel_max`) wird nie veraendert.** Liegt sie ausserhalb der WPS, wird das nur gemeldet.
+   - **Die Schweissgeschwindigkeit (`pri_travel`, `bkg_travel`) wird nie veraendert.** Liegt sie ausserhalb der WPS, wird das nur gemeldet. Nur der Override `travel_max` wird von Fit Overrides auf 0 % gesetzt.
 6. **Batch Save** warnt, wenn Werte ausserhalb der WPS liegen.
 
 ## WDR Converter: Heat-Input-Auswertung

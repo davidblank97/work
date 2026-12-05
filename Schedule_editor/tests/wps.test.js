@@ -423,11 +423,12 @@ module.exports = [
             t.check("heat input inside by lower current", after.heatInput <= max + 1e-6 && Number(await value("pri_amp")) < 180 && Number(await value("bkg_amp")) < 140, `${after.heatInput} ${await value("pri_amp")} ${await value("bkg_amp")}`);
             t.check("current stays inside the WPS", Number(await value("bkg_amp")) >= 120 && Number(await value("pri_amp")) <= 190, await value("bkg_amp"));
             await frame.click("#wpsFitOverridesBtn");
-            t.check("travel unchanged by Fit Overrides", JSON.stringify([await value("pri_travel"), await value("bkg_travel"), await value("travel_max")]) === JSON.stringify(travelBefore));
+            t.check("travel values unchanged by Fit Overrides", JSON.stringify([await value("pri_travel"), await value("bkg_travel")]) === JSON.stringify(travelBefore.slice(0, 2)));
+            t.check("travel_max set to 0 by Fit Overrides", Number(await value("travel_max")) === 0, await value("travel_max"));
         }
     },
     {
-        // Weite WPS: alle Heat-Input-Overrides auf 10 %, auch wenn sie vorher kleiner waren; Werte und travel_max bleiben.
+        // Weite WPS: alle Heat-Input-Overrides auf 10 %, auch wenn sie vorher kleiner waren; Werte bleiben, travel_max -> 0.
         name: "fit overrides enlarges to the largest range (max 10 %)",
         async run(t) {
             const { page, frame } = await t.openApp("editor");
@@ -445,7 +446,7 @@ module.exports = [
                 return { ...Object.fromEntries(list.map(name => [name, get(file.sections.overrides, name)])),
                     values: ["pri_amp", "bkg_amp", "pri_ahc", "pri_travel", "pri_wire"].map(name => get(file.sections.segments[0], name)).join("|") };
             }, names);
-            await frame.evaluate(() => ["pri_amp_max", "bkg_amp_max", "avc_override_max", "wire_max"].forEach(name => {
+            await frame.evaluate(() => ["pri_amp_max", "bkg_amp_max", "avc_override_max", "wire_max", "travel_max"].forEach(name => {
                 [...loadedFiles[0].sections.overrides.children].find(child => child.tagName === name).textContent = "3.000000";
             }));
             const before = await read();
@@ -455,7 +456,8 @@ module.exports = [
             t.check("current/voltage overrides at 10 %", ["pri_amp_max", "bkg_amp_max", "avc_override_max"].every(name => after[name] === "10.000000"), JSON.stringify(after));
             t.check("dwell/excursion overrides at 0 %", after.dwell_max === "0.000000" && after.excursion_max === "0.000000", JSON.stringify(after));
             t.check("wire_max enlarged to 10 %", before.wire_max === "3.000000" && after.wire_max === "10.000000", JSON.stringify([before.wire_max, after.wire_max]));
-            t.check("values and travel_max unchanged", after.values === before.values && after.travel_max === before.travel_max, JSON.stringify([before, after]));
+            t.check("values unchanged", after.values === before.values, JSON.stringify([before, after]));
+            t.check("travel_max from 3 % to 0 %", before.travel_max === "3.000000" && Number(after.travel_max) === 0, JSON.stringify([before.travel_max, after.travel_max]));
             const cells = await frame.evaluate(checkCells);
             t.check("no override setting can leave the WPS", Object.values(cells).every(cell => cell.status === "is-ok"), JSON.stringify(cells));
         }

@@ -765,7 +765,7 @@
 
         /* Anpassen an die WPS: Overrides verkleinern ("Fit overrides") bzw. Werte in den Bereich setzen ("Fit values") */
         // Overrides je WPS-Feld und die Segmentwerte, die sie betreffen (Faktor: Schedule-Einheit -> WPS-Einheit).
-        // fixed: wird nie veraendert (Schweissgeschwindigkeit), nur geprueft und gemeldet.
+        // fixed: Werte werden nie veraendert (Schweissgeschwindigkeit), nur geprueft und gemeldet; travel_max setzt Fit Overrides auf 0.
         const WPS_OVERRIDE_MAP = [
             { field: "current", override: "pri_amp_max", keys: ["pri_amp"], factor: 1 },
             { field: "current", override: "bkg_amp_max", keys: ["bkg_amp"], factor: 1 },
@@ -775,10 +775,10 @@
             { field: "dwell", override: "dwell_max", keys: ["indwell", "outdwell"], factor: 1 },
             { field: "excursion", override: "excursion_max", keys: ["excursion"], factor: 1 }
         ];
-        // Gemeinsam reduzierbare Heat-Input-Overrides (travel_max bleibt unveraendert).
+        // Gemeinsam reduzierbare Heat-Input-Overrides.
         const WPS_HEAT_OVERRIDES = ["pri_amp_max", "bkg_amp_max", "avc_override_max"];
-        // Dwell/Excursion: Werte werden geprueft, die Overrides immer auf 0 % gesetzt (kein Spielraum fuer den Schweisser).
-        const WPS_ZERO_OVERRIDES = ["dwell_max", "excursion_max"];
+        // Dwell/Excursion/Travel: Werte werden geprueft, die Overrides immer auf 0 % gesetzt (kein Spielraum fuer den Schweisser).
+        const WPS_ZERO_OVERRIDES = ["dwell_max", "excursion_max", "travel_max"];
 
         // Gleiche Toleranz wie die Pruefung (wpsRate): Werte genau auf der Grenze gelten als innerhalb.
         const wpsEps = bound => Math.max(1e-6, Math.abs(bound) * 1e-6);
@@ -821,7 +821,7 @@
 
         // Overrides so gross wie moeglich (hoechstens WPS_OVERRIDE_TARGET %), ohne dass der Schweisser mit irgendeiner
         // Override-Stellung die WPS verletzen kann: je Wert (Nominal ± Override) und beim Heat Input (alle Overrides
-        // gleichzeitig im unguenstigsten Fall). Werte werden nie geaendert; travel_max bleibt. wire_max ebenso bis 10 %
+        // gleichzeitig im unguenstigsten Fall). Werte werden nie geaendert; dwell_max, excursion_max und travel_max -> 0. wire_max ebenso bis 10 %
         // (nur gegen den WPS-Drahtbereich, kein Einfluss auf den Heat Input).
         const WPS_OVERRIDE_TARGET = 10;
         function fitWpsOverrides(file, rows, changes, issues) {
@@ -832,7 +832,8 @@
             const targets = {};
             WPS_OVERRIDE_MAP.forEach(({ field, override, keys, factor, fixed }) => {
                 const current = wpsReadValue(overrides, override);
-                if (current === null || WPS_ZERO_OVERRIDES.includes(override)) return;
+                // Null-Overrides ueberspringen; beim Vorschub (fixed) die Werte trotzdem pruefen und melden.
+                if (current === null || (WPS_ZERO_OVERRIDES.includes(override) && !fixed)) return;
                 const maximize = WPS_HEAT_OVERRIDES.includes(override) || override === "wire_max";
                 let allowed = maximize ? WPS_OVERRIDE_TARGET : current;
                 if (wpsCombinedRange(rows, field)) {
@@ -853,10 +854,7 @@
                         allowed = Math.min(allowed, up, down);
                     }));
                 }
-                if (fixed) {
-                    if (allowed < current) issues.push(`${label}: ${override} ${formatWpsNumber(current, field)} % reaches outside the WPS (travel speed is never changed)`);
-                    return;
-                }
+                if (fixed) return;   // travel_max wird ueber WPS_ZERO_OVERRIDES auf 0 gesetzt
                 const next = Math.floor(Math.max(0, allowed) * 10 + 1e-9) / 10;   // abgerundet auf 0.1 %: sicher innerhalb
                 if (maximize || next < current) targets[override] = next;
             });
@@ -1591,7 +1589,7 @@
                 fitOverrides.className = "btn-secondary";
                 fitOverrides.id = "wpsFitOverridesBtn";
                 fitOverrides.textContent = "Fit Overrides";
-                fitOverrides.title = "Set the current and voltage overrides of the selected files to the largest range up to 10 % so that no override setting can leave the WPS (each value and the heat input); dwell_max and excursion_max are set to 0 %. wire_max likewise up to 10 % within the WPS wire range. Values and travel_max are not changed.";
+                fitOverrides.title = "Set the current and voltage overrides of the selected files to the largest range up to 10 % so that no override setting can leave the WPS (each value and the heat input); dwell_max, excursion_max and travel_max are set to 0 %. wire_max likewise up to 10 % within the WPS wire range. Values are not changed.";
                 fitOverrides.onclick = () => applyWpsFit("overrides");
                 const fitValues = document.createElement("button");
                 fitValues.type = "button";
