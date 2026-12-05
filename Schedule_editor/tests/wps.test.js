@@ -158,8 +158,54 @@ module.exports = [
             const wpsTargets = targets.filter(target => target.source === "wps");
             t.check("heat input targets from WPS", wpsTargets.length === 4 && targets.some(target => target.name === "Manual")
                 && wpsTargets.some(target => target.name === "WPS 0402-HP-01 Hotpass" && target.max === "1.2" && target.min === "" && target.files.join() === "0402"), JSON.stringify(targets));
-            const badges = await frame.$$eval("#heatInputPanel .heat-target-row .heat-wps-badge", items => items.map(item => item.title));
-            t.check("WPS ranges marked 'from WPS' in the heat tab", badges.length === 4 && badges.every(title => title === "Edit in the WPS tab"), JSON.stringify(badges));
+            t.check("WPS target keeps the pass label", wpsTargets.some(target => target.label === "Hotpass"), JSON.stringify(wpsTargets));
+            // Heat-Input-Teil: WPS-Bereiche nur als Liste (bearbeitet unter WPS ranges), eigene Bereiche editierbar
+            const heatTargets = await frame.evaluate(() => ({
+                wps: [...document.querySelectorAll("#heatInputPanel .heat-wps-target")].map(line => line.textContent),
+                wpsInputs: document.querySelectorAll("#heatInputPanel .heat-wps-targets input").length,
+                own: [...document.querySelectorAll("#heatInputPanel .heat-target-row .heat-target-name")].map(input => input.value),
+                labels: [...document.querySelectorAll("#heatInputPanel .heat-chart svg .heat-target-label")].map(label => label.textContent)
+            }));
+            t.check("WPS ranges read-only in the heat input part", heatTargets.wps.length === 4 && heatTargets.wpsInputs === 0
+                && heatTargets.wps.some(text => text.startsWith("Hotpass") && text.includes("– – 1.2 kJ/mm") && text.endsWith("0402"))
+                && JSON.stringify(heatTargets.own) === '["Manual"]', JSON.stringify(heatTargets));
+            t.check("short names in the chart", heatTargets.labels.includes("Hotpass max 1.2"), JSON.stringify(heatTargets.labels));
+            await frame.click("#heatEditWpsBtn");
+            t.check("'Edit in WPS ranges' opens the ranges panel", !(await frame.getAttribute("#wpsRangePanel", "class")).includes("is-collapsed"));
+            await frame.click("#wpsRangePanel .wps-collapse-toggle");
+
+            // Diagramm umschaltbar: Strom je P/B mit WPS-Bereich 130–190 als Band; zurueck auf Heat Input
+            await frame.click(".heat-chart-field[data-field=current]");
+            const currentChart = await frame.evaluate(() => {
+                const svg = document.querySelector("#heatInputPanel .heat-chart svg");
+                return {
+                    rows: [...svg.querySelectorAll(".heat-row-label")].map(label => label.firstChild.textContent),
+                    outside: [...svg.querySelectorAll(".heat-column.is-outside .heat-row-label")].map(label => label.firstChild.textContent),
+                    labels: [...svg.querySelectorAll(".heat-target-label")].map(label => label.textContent),
+                    bands: svg.querySelectorAll(".heat-target-band").length,
+                    margin: svg.querySelectorAll(".heat-margin-line").length,
+                    unit: [...svg.querySelectorAll(".heat-tick:not(.heat-row-label)")].pop().textContent,
+                    active: document.querySelector(".heat-chart-field.is-active").dataset.field
+                };
+            });
+            t.check("chart: current per P and B against the WPS range", currentChart.active === "current" && currentChart.rows.length === 2
+                && currentChart.rows[0].endsWith("· P") && currentChart.rows[1].endsWith("· B") && currentChart.bands === 2
+                && currentChart.labels.includes("Hotpass min 130") && currentChart.labels.includes("Hotpass max 190")
+                && currentChart.outside.length === 2 && currentChart.unit === "A", JSON.stringify(currentChart));
+            // Programmuebersicht zeigt immer den Heat Input
+            const overviewSvg = await frame.evaluate(() => {
+                const targets = readHeatInputTargets();
+                return buildOverviewHeatChart(loadedFiles.map((file, fileIndex) => ({ ...heatInputCheck(file, targets), fileIndex })));
+            });
+            t.check("program overview chart stays heat input", overviewSvg.includes("kJ/mm") && !overviewSvg.includes("· P"), overviewSvg.slice(0, 200));
+            await frame.click("#heatInputBtn");
+            t.check("reopening shows heat input again", await frame.getAttribute(".heat-chart-field.is-active", "data-field") === "heat");
+            // Leere Zeile ohne Schedules (z. B. Hand-Wurzel) ist kein offener Punkt in der Schritt-Leiste
+            await frame.click("#wpsRangePanel .wps-collapse-toggle");
+            await frame.click("#wpsApplyBar >> text=+ Add row");
+            const rangeStep = await frame.textContent("#wpsSteps [data-step=ranges]");
+            t.check("empty row without schedules: no 'row(s) empty'", (await frame.locator(".wps-range-card").count()) === 5 && !rangeStep.includes("empty"), rangeStep);
+            await frame.click("#wpsApplyBar >> text=Discard");
 
             // Pruefung 0402: Strom 180/140 A (±10 %) gegen 130–190 -> Override 198 > 190 = Warnung;
             // Draht 66.93 in/min = 1.70 m/min > 1.5 = ausserhalb; Vorschub 2.9528 in/min = 75 mm/min in 60–80.

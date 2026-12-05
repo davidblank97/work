@@ -50,7 +50,8 @@
                 min: parseTargetNumber(item.min),
                 max: parseTargetNumber(item.max),
                 files: Array.isArray(item.files) ? item.files.map(String) : null,
-                ...(item.source ? { source: String(item.source) } : {})
+                ...(item.source ? { source: String(item.source) } : {}),
+                ...(item.label ? { label: String(item.label) } : {})
             }));
         }
 
@@ -61,13 +62,18 @@
                     min: target.min === null ? "" : String(target.min),
                     max: target.max === null ? "" : String(target.max),
                     files: target.files,
-                    ...(target.source ? { source: target.source } : {})
+                    ...(target.source ? { source: target.source } : {}),
+                    ...(target.label ? { label: target.label } : {})
                 }))));
                 localStorage.removeItem(HEAT_TARGET_KEY);
             } catch (error) {
                 console.warn("Could not store the heat input target ranges.", error);
             }
         }
+
+        // Kurzname fuer Anzeige (Diagramm, Tabelle): WPS-Bereiche tragen die Lagenbezeichnung als label,
+        // der volle Name ("WPS 0402-HP-01 Hotpass") bleibt fuer WDR Converter, Batch Save und Programmuebersicht.
+        const heatTargetName = target => target.label || target.name;
 
         // Bereiche, die fuer eine Datei gelten (nur Bereiche mit mindestens Min oder Max).
         function targetsForFile(file, targets) {
@@ -275,6 +281,56 @@
                 warning.textContent = `${narrow.name}: the safety margin is larger than the range – no heat input can fulfil it.`;
                 box.appendChild(warning);
             }
+            // Bereiche aus der WPS: nur Anzeige, bearbeitet werden sie unter „WPS ranges“ (sonst weichen
+            // Heat-Tabelle und WPS-Pruefung voneinander ab, und Apply wuerde die Aenderung ueberschreiben).
+            const wpsTargets = targets.filter(target => target.source === "wps");
+            const ownTargets = targets.filter(target => target.source !== "wps");
+            if (wpsTargets.length) {
+                const list = document.createElement("div");
+                list.className = "heat-wps-targets";
+                const listHead = document.createElement("div");
+                listHead.className = "heat-wps-targets-head";
+                const listTitle = document.createElement("span");
+                listTitle.className = "heat-target-caption";
+                const wpsNumber = typeof readWpsStore === "function" ? readWpsStore()?.wpsNumber : "";
+                listTitle.textContent = wpsNumber ? `From WPS ${wpsNumber}` : "From WPS";
+                const edit = document.createElement("button");
+                edit.type = "button";
+                edit.id = "heatEditWpsBtn";
+                edit.className = "btn-secondary heat-target-clear";
+                edit.textContent = "Edit in WPS ranges";
+                edit.onclick = () => {
+                    const panel = document.getElementById("wpsRangePanel");
+                    if (panel?.classList.contains("is-collapsed")) panel.querySelector(".wps-collapse-toggle")?.click();
+                    panel?.scrollIntoView({ behavior: "smooth", block: "start" });
+                };
+                listHead.append(listTitle, edit);
+                list.appendChild(listHead);
+                wpsTargets.forEach(target => {
+                    const line = document.createElement("div");
+                    line.className = "heat-wps-target";
+                    line.dataset.targetId = target.id;
+                    line.title = target.name;
+                    const name = document.createElement("span");
+                    name.className = "heat-target-ref-name";
+                    name.textContent = heatTargetName(target);
+                    const range = document.createElement("span");
+                    range.className = "heat-wps-target-range";
+                    range.textContent = `${target.min ?? "–"} – ${target.max ?? "–"} kJ/mm`;
+                    const files = document.createElement("span");
+                    files.className = "heat-wps-target-files";
+                    files.textContent = target.files === null ? "all files" : target.files.join(", ") || "–";
+                    line.append(name, range, files);
+                    list.appendChild(line);
+                });
+                box.appendChild(list);
+            }
+            if (wpsTargets.length && ownTargets.length) {
+                const ownTitle = document.createElement("div");
+                ownTitle.className = "heat-target-caption heat-own-title";
+                ownTitle.textContent = "Own target ranges";
+                box.appendChild(ownTitle);
+            }
             if (!targets.length) {
                 const empty = document.createElement("div");
                 empty.className = "heat-target-empty";
@@ -282,7 +338,7 @@
                 box.appendChild(empty);
             }
             const fileKeys = [...new Set(loadedFiles.map(fileTargetKey))];
-            targets.forEach(target => box.appendChild(buildHeatTargetRow(target, fileKeys)));
+            ownTargets.forEach(target => box.appendChild(buildHeatTargetRow(target, fileKeys)));
             return box;
         }
 
@@ -314,18 +370,7 @@
             name.setAttribute("aria-label", "Target range name");
             name.onkeydown = event => { if (event.key === "Enter") { event.preventDefault(); name.blur(); } };
             name.onchange = () => updateHeatTarget(target.id, { name: name.value.trim() || target.name });
-            if (target.source === "wps") {
-                const badge = document.createElement("span");
-                badge.className = "heat-wps-badge";
-                badge.textContent = "from WPS";
-                badge.title = "Edit in the WPS tab";
-                const nameWrap = document.createElement("span");
-                nameWrap.className = "heat-target-name-wrap";
-                nameWrap.append(name, badge);
-                row.appendChild(nameWrap);
-            } else {
-                row.appendChild(name);
-            }
+            row.appendChild(name);
             ["min", "max"].forEach(key => {
                 const label = document.createElement("label");
                 label.className = "heat-target-field";
@@ -408,8 +453,12 @@
 
         // Ein gemeinsames Diagramm fuer alle Dateien: x-Achse nach Datei gruppiert, je Segment Balken
         // Min->Max (Override-Grenzen) und Punkt fuer den Nominalwert; Grenzwerte je Datei-Gruppe.
-        function renderHeatInputChart(entriesByFile, container) {
+        // options (andere Werte, nur Bildschirm): { unit, title, controls, margin: false }. Ohne options immer
+        // Heat Input in kJ/mm mit Safety Margin – so auch in der Programmuebersicht.
+        function renderHeatInputChart(entriesByFile, container, options = {}) {
             const svgNs = "http://www.w3.org/2000/svg";
+            const unit = options.unit || "kJ/mm";
+            const isHeat = !options.unit;
             const allEntries = entriesByFile.flatMap(group => group.entries);
             const valid = allEntries.filter(entry => !entry.result.disabled && !entry.result.error);
 
@@ -417,17 +466,16 @@
             wrap.className = "heat-chart";
             const title = document.createElement("div");
             title.className = "heat-chart-title";
-            title.textContent = "Heat input per segment (kJ/mm) — bar: min–max from overrides, dot: nominal";
+            title.textContent = options.title || "Heat input per segment (kJ/mm) — bar: min–max from overrides, dot: nominal";
             wrap.appendChild(title);
-            const targets = readHeatInputTargets();
-            wrap.appendChild(buildHeatTargetControls(targets));
+            if (options.controls) wrap.appendChild(options.controls);
 
             // Keine separate Legende: jede Zeile traegt Farbpunkt und Segmentnamen direkt.
 
             if (!valid.length) {
                 const empty = document.createElement("p");
                 empty.className = "heat-chart-empty";
-                empty.textContent = "No segment with a valid heat input to chart.";
+                empty.textContent = isHeat ? "No segment with a valid heat input to chart." : "No values to chart.";
                 wrap.appendChild(empty);
                 container.appendChild(wrap);
                 return;
@@ -437,13 +485,16 @@
             const limitValues = entriesByFile.flatMap(group => [group.limitLow, group.limitHigh]).filter(value => value !== null);
             const targetValues = entriesByFile.flatMap(group => (group.targets || []).flatMap(item => [item.min, item.max])).filter(value => value !== null);
             const rawMax = Math.max(...valid.map(entry => entry.result.maxHeatInput), ...limitValues, ...targetValues) * 1.1;
+            // Heat Input ab 0; andere Werte (Strom, Vorschub …) ab knapp unter dem kleinsten Wert, damit der Bereich lesbar bleibt.
+            const rawMin = isHeat ? 0 : Math.max(0, Math.min(...valid.map(entry => entry.result.minHeatInput), ...targetValues) * 0.9);
             // Gitter in 0,1-Schritten (bei sehr grossen Werten groeber, damit es lesbar bleibt).
             let step = 0.1;
-            if (rawMax / step > 60) {
-                const rough = rawMax / 6;
+            if ((rawMax - rawMin) / step > 60) {
+                const rough = (rawMax - rawMin) / 6;
                 const magnitude = 10 ** Math.floor(Math.log10(rough));
                 step = [1, 2, 2.5, 5, 10].map(f => f * magnitude).find(s => s >= rough);
             }
+            const xMin = Math.floor(rawMin / step + 1e-9) * step;
             const xMax = Math.ceil(rawMax / step - 1e-9) * step;
 
             // Horizontal: je Segment eine Zeile, nach Datei gruppiert; Hoehe waechst mit der Zeilenzahl.
@@ -459,14 +510,14 @@
             const groupGap = entriesByFile.length > 1 ? 10 : 0;
             const margin = { top: targetValues.length ? 24 : 12, right: 24, bottom: 30, left: anyInline ? 150 : 100 };
             // Zusaetzlicher Platz ueber Gruppen, deren Ziel-Bereiche sich gegenueber der vorigen Gruppe aendern (Beschriftung).
-            const targetSignatures = entriesByFile.map(group => (group.targets || []).map(item => item.id).join("|"));
+            const targetSignatures = entriesByFile.map(group => (group.targets || []).map(item => `${item.id}:${item.min}:${item.max}`).join("|"));
             const targetLabelSpace = 16;
             const extraLabelSpace = targetSignatures.filter((signature, index) => index > 0 && signature && signature !== targetSignatures[index - 1]).length * targetLabelSpace;
             const plotH = entriesByFile.reduce((sum, group) => sum + headerHeightOf(group) + group.entries.length * rowHeight, 0)
                 + groupGap * (entriesByFile.length - 1) + extraLabelSpace;
             const height = margin.top + plotH + margin.bottom;
             const plotW = width - margin.left - margin.right;
-            const x = value => margin.left + value / xMax * plotW;
+            const x = value => margin.left + (value - xMin) / (xMax - xMin) * plotW;
 
             const svg = document.createElementNS(svgNs, "svg");
             svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
@@ -483,11 +534,11 @@
 
             // Gitter + x-Achse (zurueckhaltend)
             const axisY = margin.top + plotH;
-            const tickCount = Math.round(xMax / step);
+            const tickCount = Math.round((xMax - xMin) / step);
             // Beschriftung jedes k-ten Strichs, damit sich die Zahlen nicht ueberlappen.
             const labelEvery = [1, 2, 5, 10, 20].find(k => plotW / tickCount * k >= 34) || 20;
             for (let i = 0; i <= tickCount; i++) {
-                const value = i * step;
+                const value = xMin + i * step;
                 const labelled = i % labelEvery === 0;
                 make("line", { x1: x(value), x2: x(value), y1: margin.top, y2: axisY, class: i === 0 ? "heat-axis" : labelled ? "heat-grid" : "heat-grid heat-grid-minor" });
                 if (labelled) {
@@ -496,7 +547,7 @@
                 }
             }
             const axisTitle = make("text", { x: width - margin.right, y: axisY + 28, class: "heat-tick", "text-anchor": "end" });
-            axisTitle.textContent = "kJ/mm";
+            axisTitle.textContent = unit;
 
             // Ziel-Bereiche: rote Linien ueber den Gruppen der zugeordneten Dateien (siehe unten je Gruppe)
             let previousTargetSignature = "";
@@ -531,10 +582,10 @@
 
                 // Ziel-Bereiche dieser Datei als rote Linien ueber ihrer Gruppe; Beschriftung, wenn sie sich aendern
                 const groupTargets = group.targets || [];
-                const signature = groupTargets.map(item => item.id).join("|");
+                const signature = groupTargets.map(item => `${item.id}:${item.min}:${item.max}`).join("|");
                 const labelTargets = signature !== previousTargetSignature && groupTargets.length > 0;
                 previousTargetSignature = signature;
-                const chartMargin = readHeatMargin();
+                const chartMargin = isHeat && options.margin !== false ? readHeatMargin() : { value: 0 };
                 // Blasses Band zwischen Min und Max: dort sollen die Werte liegen
                 groupTargets.forEach(item => {
                     if (item.min === null || item.max === null || item.max <= item.min) return;
@@ -550,7 +601,7 @@
                             if (inner !== value) make("line", { x1: x(inner), x2: x(inner), y1: groupTop, y2: groupBottom, class: "heat-margin-line" });
                         }
                         if (labelTargets) {
-                            const text = `${item.name} ${bound} ${value}`;
+                            const text = `${heatTargetName(item)} ${bound} ${value}`;
                             // Beschriftung zur Innenseite drehen, wenn sie sonst ueber den Rand liefe (ca. 6.5 px je Zeichen)
                             const estimate = text.length * 6.5;
                             let toLeft = bound === "min";
@@ -605,10 +656,11 @@
                     if (inline) {
                         const short = fileShortLabel(group.file);
                         const maxChars = Math.max(4, Math.floor((margin.left - 24) / 6.5) - 12);
-                        yLabel.textContent = `${short.length > maxChars ? `${short.slice(0, maxChars - 1)}…` : short} · Segment ${segmentNumber}`;
+                            yLabel.textContent = `${short.length > maxChars ? `${short.slice(0, maxChars - 1)}…` : short} · Segment ${segmentNumber}`;
                     } else {
                         yLabel.textContent = `Segment ${segmentNumber}`;
                     }
+                    if (group.partTag) yLabel.textContent += ` · ${group.partTag}`;
                     if (inline) {
                         const fullName = document.createElementNS(svgNs, "title");
                         fullName.textContent = group.file.name;
@@ -629,14 +681,14 @@
                         make("circle", { cx: x(result.heatInput), cy, r: 6, class: "heat-nominal", fill: color }, rowGroup);
                         if (entry.outside) {
                             const warn = make("text", { x: x(result.maxHeatInput) + 8, y: cy + 4, class: "heat-warning" }, rowGroup);
-                            warn.textContent = [entry.outsideLimit ? "! outside limit" : "", entry.outsideTarget ? "! outside target" : ""]
+                            warn.textContent = entry.outsideText || [entry.outsideLimit ? "! outside limit" : "", entry.outsideTarget ? "! outside target" : ""]
                                 .filter(Boolean).join(" · ");
                         }
                     }
 
                     // Trefferflaeche: ganze Zeile
                     const hit = make("rect", { x: 0, y: cy - rowHeight / 2, width, height: rowHeight, class: "heat-hit" }, rowGroup);
-                    const lines = result.disabled ? ["Segment disabled"]
+                    const lines = entry.tooltip ? entry.tooltip : result.disabled ? ["Segment disabled"]
                         : result.error ? [result.error]
                             : [`Nominal: ${result.heatInput.toFixed(DISPLAY_DECIMALS)} kJ/mm`, `Range: ${result.minHeatInput.toFixed(DISPLAY_DECIMALS)} – ${result.maxHeatInput.toFixed(DISPLAY_DECIMALS)} kJ/mm`,
                                 `Avg. current: ${result.averageAmps.toFixed(1)} A`,
@@ -658,7 +710,7 @@
                         if (entry.outside) {
                             const row = document.createElement("div");
                             row.className = "heat-tooltip-warning";
-                            row.textContent = [entry.outsideLimit ? "! Range outside the <limits> values" : "", entry.outsideTarget ? "! Range outside the target range" : ""]
+                            row.textContent = entry.outsideText || [entry.outsideLimit ? "! Range outside the <limits> values" : "", entry.outsideTarget ? "! Range outside the target range" : ""]
                                 .filter(Boolean).join(" / ");
                             tooltip.appendChild(row);
                         }
@@ -720,6 +772,7 @@
             document.querySelectorAll("#sidebar .sidebar-item").forEach(el => el.classList.remove("active"));
             document.getElementById("heatInputBtn").classList.add("active");
             document.getElementById("content").scrollTop = 0;
+            heatChartField = "heat";
             renderHeatTool();
             const target = { wps: "wpsImportPanel", heat: "heatInputPanel" }[section];
             if (target) document.getElementById(target)?.scrollIntoView({ block: "start" });
@@ -733,6 +786,38 @@
 
         // Alte Namen: alle Aufrufer zeichnen die ganze Seite neu
         function renderHeatInput() { renderHeatTool(); }
+
+        // Diagramm umschaltbar (nur Bildschirm): Heat Input (Standard, auch in der Programmuebersicht) oder ein
+        // WPS-Wert je Teil P/B bzw. In/Out mit dem WPS-Bereich als Band (Daten: wpsFieldChartGroups in 13-wps.js).
+        const HEAT_CHART_FIELDS = [["heat", "Heat input"], ["current", "Current"], ["voltage", "Voltage"], ["travel", "Travel speed"],
+            ["wire", "Wire feed"], ["dwell", "Dwell"], ["excursion", "Excursion"]];
+        let heatChartField = "heat";
+        function renderHeatChartView(entriesByFile, visibleFiles, container) {
+            const controls = document.createElement("div");
+            controls.className = "heat-chart-fields";
+            controls.setAttribute("role", "group");
+            controls.setAttribute("aria-label", "Value shown in the chart");
+            HEAT_CHART_FIELDS.forEach(([field, label]) => {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = `heat-chart-field${field === heatChartField ? " is-active" : ""}`;
+                button.dataset.field = field;
+                button.setAttribute("aria-pressed", String(field === heatChartField));
+                button.textContent = label;
+                button.onclick = () => { if (heatChartField !== field) { heatChartField = field; renderHeatInput(); } };
+                controls.appendChild(button);
+            });
+            if (heatChartField === "heat") {
+                renderHeatInputChart(entriesByFile, container, { controls, title: "Heat input per segment (kJ/mm) — bar: min–max from overrides, dot: nominal" });
+                return;
+            }
+            const { groups, unit } = wpsFieldChartGroups(heatChartField, visibleFiles);
+            const label = HEAT_CHART_FIELDS.find(([field]) => field === heatChartField)[1];
+            renderHeatInputChart(groups, container, {
+                controls, unit, margin: false,
+                title: `${label} per segment (${unit}) — bar: value ± override, dot: set value, band: WPS range`
+            });
+        }
 
         function renderHeatInputSection(content) {
             const panel = document.createElement("div");
@@ -807,7 +892,9 @@
                 panel.appendChild(body);
                 return;
             }
-            renderHeatInputChart(entriesByFile, body);
+            // Zielbereiche (WPS-Liste, eigene Bereiche, Safety Margin) ueber dem Diagramm, unabhaengig vom gewaehlten Wert
+            body.appendChild(buildHeatTargetControls(targets));
+            renderHeatChartView(entriesByFile, visibleFiles, body);
 
             // Eine Tabelle: je Datei eine Kopfzeile, darunter die Segmente.
             const table = document.createElement("table");
@@ -842,7 +929,7 @@
                     line.className = "heat-target-ref";
                     const name = document.createElement("span");
                     name.className = "heat-target-ref-name";
-                    name.textContent = item.name;
+                    name.textContent = heatTargetName(item);
                     line.appendChild(name);
                     if (item.source === "wps") {
                         const tag = document.createElement("span");

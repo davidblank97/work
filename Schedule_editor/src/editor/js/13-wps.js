@@ -627,7 +627,8 @@
                     name: `WPS ${store.wpsNumber || ""} ${row.label}`.replace(/\s+/g, " ").trim(),
                     min: row.heat.min, max: row.heat.max,
                     files: row.files.slice(),
-                    source: "wps"
+                    source: "wps",
+                    label: row.label
                 });
             });
             saveHeatInputTargets(targets);
@@ -720,6 +721,46 @@
                 return { segmentIndex, values, status: statuses.includes("fail") ? "fail" : statuses.includes("warn") ? "warn" : "ok" };
             }) : [];
             return { file, rows, entries };
+        }
+
+        // Daten fuer das umschaltbare Diagramm im Heat-Input-Teil (renderHeatChartView in 05): je Datei und Teil (P/B,
+        // In/Out oder ein Wert) eine Gruppe; Balken = Wert ± Override %, Punkt = Wert, Band = WPS-Bereich der Lage.
+        function wpsFieldChartGroups(field, visibleFiles, store = readWpsStore()) {
+            const unit = WPS_FIELDS[field].unit;
+            const groups = [];
+            visibleFiles.forEach(({ file, fileIndex }) => {
+                const key = fileTargetKey(file);
+                // Zeilen mit ihrem Index in der WPS (stabile id, damit die Beschriftung nur beim Wechsel der Lage erscheint)
+                const rows = store ? store.rows.map((row, rowIndex) => ({ row, rowIndex })).filter(({ row }) => row.files.includes(key)) : [];
+                const percent = name => Math.max(0, wpsReadValue(file.sections.overrides, name) ?? 0);
+                WPS_CHECK_PARTS[field].forEach(item => {
+                    const targets = rows.map(({ row, rowIndex }) => ({ id: `wps-${rowIndex}-${field}`, name: row.label, ...wpsPartRange(row[field], item.part) }))
+                        .filter(range => range.min !== null || range.max !== null)
+                        .map(({ id, name, min, max }) => ({ id, name, min, max }));
+                    const entries = file.sections.segments.map((segment, segmentIndex) => {
+                        if (wpsReadValue(segment, "enable") === 0) return { segmentIndex, result: { disabled: true } };
+                        const raw = wpsReadValue(segment, item.key);
+                        if (raw === null) return { segmentIndex, result: { error: `No ${item.key} in this segment` } };
+                        const value = raw * (item.factor || 1);
+                        const p = percent(item.override);
+                        const low = value * (1 - p / 100);
+                        const high = value * (1 + p / 100);
+                        const fail = targets.some(range => wpsAbove(value, range) || wpsBelow(value, range));
+                        const warn = !fail && targets.some(range => wpsAbove(high, range) || wpsBelow(low, range));
+                        const text = number => `${formatWpsNumber(number, field)} ${unit}`;
+                        return {
+                            segmentIndex,
+                            result: { heatInput: value, minHeatInput: low, maxHeatInput: high },
+                            outside: fail || warn,
+                            outsideText: fail ? "! outside the WPS" : warn ? "! override outside the WPS" : "",
+                            tooltip: [`${item.key}: ${text(value)}`, `Override ±${formatWpsNumber(p, "")} %: ${text(low)} – ${text(high)}`,
+                                ...targets.map(range => `WPS ${range.name}: ${range.min ?? "–"} – ${range.max ?? "–"} ${unit}`)]
+                        };
+                    });
+                    groups.push({ file, fileIndex, partTag: item.tag, entries, targets, limitLow: null, limitHigh: null });
+                });
+            });
+            return { groups, unit };
         }
 
         /* Anpassen an die WPS: Overrides verkleinern ("Fit overrides") bzw. Werte in den Bereich setzen ("Fit values") */
@@ -1015,7 +1056,8 @@
 
         // WPS rows without any range.
         function wpsEmptyRows(rows) {
-            return rows.filter(row => WPS_FIELD_KEYS.every(key => row[key].min === null && row[key].max === null)).length;
+            // nur Zeilen mit zugeordneten Schedules: eine leere Zeile ohne Schedules (z. B. Hand-Wurzel) ist kein offener Punkt
+            return rows.filter(row => row.files.length > 0 && WPS_FIELD_KEYS.every(key => row[key].min === null && row[key].max === null)).length;
         }
 
         // Step bar of the WPS tab. Each step shows its state and scrolls to its panel when clicked.

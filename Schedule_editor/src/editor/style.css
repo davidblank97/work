@@ -2914,14 +2914,8 @@
             fill-opacity: 0.08;
         }
 
-        .heat-target-name-wrap {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        .heat-wps-badge,
         .heat-wps-tag {
+            margin-left: 5px;
             padding: 1px 6px;
             border: 1px solid var(--border-strong);
             border-radius: 999px;
@@ -2930,12 +2924,85 @@
             font-size: 10.5px;
             font-weight: 600;
             white-space: nowrap;
-            cursor: help;
         }
 
-        .heat-wps-tag {
-            margin-left: 5px;
-            cursor: default;
+        /* Zielbereiche aus der WPS: nur Anzeige (bearbeitet unter „WPS ranges“) */
+        .heat-wps-targets {
+            display: grid;
+            gap: 2px;
+            padding: 8px 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background: var(--bg-panel);
+        }
+
+        .heat-wps-targets-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 4px;
+        }
+
+        .heat-wps-target {
+            display: grid;
+            grid-template-columns: minmax(110px, max-content) minmax(120px, max-content) 1fr;
+            gap: 16px;
+            padding: 3px 0;
+            font-size: 12.5px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .heat-wps-target-range {
+            font-variant-numeric: tabular-nums;
+        }
+
+        .heat-wps-target-files {
+            color: var(--text-muted);
+        }
+
+        .heat-own-title {
+            margin-top: 4px;
+        }
+
+        /* Diagramm umschaltbar: Heat input (Standard) oder ein WPS-Wert */
+        .heat-chart-fields {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            margin: 6px 0 10px;
+        }
+
+        .heat-chart-field,
+        .heat-chart-field:hover,
+        .heat-chart-field:focus {
+            padding: 4px 10px;
+            border: 1px solid var(--border-strong);
+            border-radius: 999px;
+            background: transparent;
+            box-shadow: none;
+            color: var(--text-muted);
+            font: inherit;
+            font-size: 12px;
+            font-weight: 600;
+            transform: none;
+            cursor: pointer;
+        }
+
+        .heat-chart-field:hover {
+            color: var(--text-main);
+        }
+
+        .heat-chart-field.is-active,
+        .heat-chart-field.is-active:hover {
+            border-color: var(--accent);
+            background: var(--accent-soft);
+            color: var(--text-main);
+        }
+
+        .heat-chart-field:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 1px;
         }
 
         .heat-target-cell {
