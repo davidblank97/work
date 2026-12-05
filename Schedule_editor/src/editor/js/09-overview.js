@@ -374,6 +374,8 @@
     .heat-group-divider { stroke: #b9a99b; stroke-dasharray: 2 3; }
     .legend { margin: 2px 0 0; color: #6b5f55; }
     .page-break { break-before: page; }
+    /* Browser lassen Hintergruende beim Drucken weg (Zebra, Farbfelder, Tabellenkopf): erzwingen */
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     @media print { body { background: #fff; padding: 0; } .toolbar { display: none; } }
 </style></head>
 <body>

@@ -572,7 +572,7 @@ Darunter steht eine gemeinsame Tabelle: je Datei eine Kopfzeile mit Name und Gre
 
   Seitenumbrueche: Jeder Abschnitt wird nach Moeglichkeit zusammen auf einer Seite gedruckt; Tabellen werden nicht zerschnitten (nur wenn eine Tabelle laenger als eine Seite ist, wird sie geteilt und der Tabellenkopf wiederholt).
 
-  Alle Tabellen haben dasselbe Aussehen: Zeilen abwechselnd weiss / hellgrau (nach jeder Gruppenzeile neu), duenne Spaltenlinien, kraeftigere Linien an Gruppengrenzen. **Einheiten stehen nur im Tabellenkopf** (bzw. bei Global hinter dem Parameternamen), die Zellen zeigen nur Zahlen. Lange Erklaerzeilen entfallen; unter den Tabellen steht hoechstens eine kurze Legende (z. B. „P = pulse, B = background“).
+  Alle Tabellen haben dasselbe Aussehen: Zeilen abwechselnd weiss / hellgrau (nach jeder Gruppenzeile neu), duenne Spaltenlinien, kraeftigere Linien an Gruppengrenzen. **Einheiten stehen nur im Tabellenkopf** (bzw. bei Global hinter dem Parameternamen), die Zellen zeigen nur Zahlen. Lange Erklaerzeilen entfallen; unter den Tabellen steht hoechstens eine kurze Legende (z. B. „P = pulse, B = background“). Die Farben (Zebra-Zeilen, Tabellenkopf, Farbfelder der Cross-Section) werden auch beim Drucken bzw. „Als PDF speichern“ mitgedruckt, ohne dass im Druckdialog „Hintergrundgrafiken“ gesetzt werden muss.
 
   Welche Global-Werte und zusaetzlichen Segmentwerte erscheinen, steuert die Markierung mit ★; Einheiten werden wie im Editor eingestellt angezeigt. Bei vielen Dateien werden die Tabellen Global und Overrides in Bloecke zu acht (Overrides: zehn) Spalten aufgeteilt.
 - `Schema Check`: Prueft alle geladenen Dateien gegen das aktive XDR-Schema (siehe „Schema-Pruefung (XDR)“).
