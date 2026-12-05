@@ -355,7 +355,7 @@
         function wdrPassType(text) {
             const value = String(text || "").toLowerCase();
             if (/root/.test(value)) return "Root";
-            if (/(^|[^a-z])hp([^a-z]|$)|hot[ _-]?pass/.test(value)) return "Hot pass";
+            if (/(^|[^a-z])hp([^a-z]|$)|(^|[^a-z])hot([^a-z]|$)|hot[ _-]?pass/.test(value)) return "Hot pass";
             if (/(^|[^a-z])f-?(out|in|mid)([^a-z]|$)|fill|(^|[^a-z])comp/.test(value)) return "Fill";
             if (/cap|wing/.test(value)) return "Cap";
             return "Other";

@@ -19,14 +19,14 @@
             });
         }
 
-        // Pass type from the file name (like the WDR pass detection), e.g. 0402-Hotpass1 -> hotpass1, 0404-Fill-OUT -> fill,
-        // 0009-Ruecklauf -> return.
+        // Pass type from the file name (like the WDR pass detection), e.g. 0402-Hotpass1 or 0402-Hot -> hotpass1,
+        // 0403-Hot2 -> hotpass2, 0404-Fill-OUT -> fill, 0009-Ruecklauf -> return. "Hot" counts only as a word (not "Shot").
         function suitePassType(name) {
             const text = String(name).toLowerCase().replace(/\.xml$/, "");
             if (/r(ue|ü)ck|return/.test(text)) return "return";
             if (/root|wurzel/.test(text)) return "root";
-            if (/hot[\s_-]*pass[\s_-]*2|hp[\s_-]*2\b/.test(text)) return "hotpass2";
-            if (/hot[\s_-]*pass/.test(text)) return "hotpass1";
+            if (/(^|[^a-z])(hot[\s_-]*(pass)?|hp)[\s_-]*2(?!\d)|hot[\s_-]*pass[\s_-]*2(?!\d)/.test(text)) return "hotpass2";
+            if (/(^|[^a-z])hot([^a-z]|$)|hot[\s_-]*pass|(^|[^a-z])hp([^a-z]|$)/.test(text)) return "hotpass1";
             if (/comp/.test(text)) return "compensation";
             if (/wing/.test(text)) return "wingcap";
             if (/cap|deck/.test(text)) return "cap";

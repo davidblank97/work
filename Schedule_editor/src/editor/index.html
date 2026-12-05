@@ -11,7 +11,8 @@
 <div id="sidebar">
         <div class="sidebar-section-toggle" role="button" tabindex="0" aria-expanded="true"
             aria-controls="filesSection">
-            <span>Files</span><span class="sidebar-section-chevron">⌄</span>
+            <span class="sidebar-section-title">Files<button id="fileNamingHelpBtn" class="sidebar-help-btn" type="button"
+                    title="How schedules must be named (index, pass)" aria-label="File naming help">?</button></span><span class="sidebar-section-chevron">⌄</span>
         </div>
         <div id="filesSection" class="sidebar-section-content">
             <div class="file-selection-actions" role="group" aria-label="File selection">
@@ -242,6 +243,69 @@
                 <button id="headCancelBtn" class="btn-secondary"
                     style="padding: 7px 16px; font-size: 13px; border-radius: 6px; cursor: pointer;">Cancel</button>
                 <button id="headConfirmBtn" class="btn-primary">Apply</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="fileNamingModal">
+        <div class="modal-box file-naming-modal-box" role="dialog" aria-modal="true" aria-labelledby="fileNamingTitle">
+            <h3 id="fileNamingTitle"><span data-lang="en">File names of the schedules</span><span data-lang="de">Dateinamen der Schedules</span></h3>
+            <div class="help-content file-naming-content">
+            <div data-lang="en">
+                <h4>1. Index – four digits at the start (machine)</h4>
+                <p>Every schedule name starts with a <strong>four-digit number</strong> <code>xxyy</code>: <code>xx</code> = seam,
+                    <code>yy</code> = pass, e.g. <code>0402-Hotpass1.xml</code>. The machine reads the schedule by this index.
+                    Without it the editor also sorts by load order and shows the full name instead of the short number.</p>
+                <h4>2. Pass – a key word in the name (suite)</h4>
+                <p>Heat Input &amp; WPS, Weld Cross-Section, Chainset and the WDR Converter assign the pass by a key word
+                    (upper/lower case does not matter):</p>
+                <table class="file-naming-table"><thead><tr><th>Pass</th><th>Key word</th><th>Example</th></tr></thead><tbody>
+                    <tr><td>Root</td><td><code>Root</code> / <code>Wurzel</code></td><td><code>0401-Root</code></td></tr>
+                    <tr><td>Hot pass 1</td><td><code>Hotpass1</code>, <code>Hotpass</code> or short <code>Hot</code> / <code>Hot1</code></td><td><code>0402-Hotpass1, 0402-Hot</code></td></tr>
+                    <tr><td>Hot pass 2</td><td><code>Hotpass2</code> or <code>Hot2</code></td><td><code>0403-Hotpass2, 0403-Hot2</code></td></tr>
+                    <tr><td>Fill</td><td><code>Fill</code>, with <code>-OUT</code> / <code>-IN</code> / <code>-MID</code> for outer / inner / middle bead</td><td><code>0404-Fill-OUT</code></td></tr>
+                    <tr><td>Compensation</td><td><code>Comp</code></td><td><code>0407-Comp</code></td></tr>
+                    <tr><td>Cap</td><td><code>Cap</code> / <code>Deck</code> (variant with <code>-LOW</code>)</td><td><code>0408-Cap, 0409-Cap-LOW</code></td></tr>
+                    <tr><td>Wing cap</td><td><code>Wing</code> + <code>Cap</code></td><td><code>0410-Wing-Cap</code></td></tr>
+                    <tr><td>Return travel</td><td><code>Ruecklauf</code> / <code>Return</code></td><td><code>0009-Ruecklauf</code></td></tr>
+                </tbody></table>
+                <ul>
+                    <li><strong>Interrupted bead:</strong> append the part with a dash, e.g. <code>0404-Fill-OUT-2</code>.
+                        For a hot pass put it after the pass number: <code>Hot1-2</code> (<code>Hot-2</code> reads as hot pass 2).</li>
+                    <li>A revision tag at the end (<code>_Rev11</code>) does not matter.</li>
+                    <li>Not recognised? The pass can still be set by hand (WPS, Cross-Section, Chainset).</li>
+                </ul>
+            </div>
+            <div data-lang="de">
+                <h4>1. Index – vier Ziffern am Anfang (Maschine)</h4>
+                <p>Jeder Schedule-Name beginnt mit einer <strong>vierstelligen Nummer</strong> <code>xxyy</code>: <code>xx</code> = Naht,
+                    <code>yy</code> = Lage, z. B. <code>0402-Hotpass1.xml</code>. Über diesen Index liest die Maschine den Schedule.
+                    Ohne die Nummer sortiert auch der Editor nur nach Ladereihenfolge und zeigt den vollen Namen statt der Kurznummer.</p>
+                <h4>2. Lage – ein Schlüsselwort im Namen (Suite)</h4>
+                <p>Heat Input &amp; WPS, Weld Cross-Section, Chainset und der WDR Converter erkennen die Lage an einem Schlüsselwort
+                    (Groß-/Kleinschreibung egal):</p>
+                <table class="file-naming-table"><thead><tr><th>Lage</th><th>Schlüsselwort</th><th>Beispiel</th></tr></thead><tbody>
+                    <tr><td>Root</td><td><code>Root</code> / <code>Wurzel</code></td><td><code>0401-Root</code></td></tr>
+                    <tr><td>Hot pass 1</td><td><code>Hotpass1</code>, <code>Hotpass</code> oder kurz <code>Hot</code> / <code>Hot1</code></td><td><code>0402-Hotpass1, 0402-Hot</code></td></tr>
+                    <tr><td>Hot pass 2</td><td><code>Hotpass2</code> oder <code>Hot2</code></td><td><code>0403-Hotpass2, 0403-Hot2</code></td></tr>
+                    <tr><td>Fill</td><td><code>Fill</code>, mit <code>-OUT</code> / <code>-IN</code> / <code>-MID</code> für außen / innen / Mitte</td><td><code>0404-Fill-OUT</code></td></tr>
+                    <tr><td>Compensation</td><td><code>Comp</code></td><td><code>0407-Comp</code></td></tr>
+                    <tr><td>Cap</td><td><code>Cap</code> / <code>Deck</code> (Variante mit <code>-LOW</code>)</td><td><code>0408-Cap, 0409-Cap-LOW</code></td></tr>
+                    <tr><td>Wing cap</td><td><code>Wing</code> + <code>Cap</code></td><td><code>0410-Wing-Cap</code></td></tr>
+                    <tr><td>Rückfahrt</td><td><code>Ruecklauf</code> / <code>Return</code></td><td><code>0009-Ruecklauf</code></td></tr>
+                </tbody></table>
+                <ul>
+                    <li><strong>Unterbrochene Raupe:</strong> Teilnummer mit Bindestrich anhängen, z. B. <code>0404-Fill-OUT-2</code>.
+                        Beim Hot pass nach der Lagennummer: <code>Hot1-2</code> (<code>Hot-2</code> gilt als Hot pass 2).</li>
+                    <li>Ein Revisions-Tag am Ende (<code>_Rev11</code>) stört nicht.</li>
+                    <li>Nicht erkannt? Die Lage lässt sich trotzdem von Hand setzen (WPS, Cross-Section, Chainset).</li>
+                </ul>
+            </div>
+                <h4>Loaded files</h4>
+                <div id="fileNamingCheck"></div>
+            </div>
+            <div class="modal-actions">
+                <button id="fileNamingCloseBtn" class="btn-primary" type="button">Close</button>
             </div>
         </div>
     </div>

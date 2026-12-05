@@ -309,6 +309,19 @@ Steht der Cursor in einem Eingabefeld, gilt fuer Strg+Z/Strg+Y das normale Rueck
 
 Geladene Dateien werden nach den ersten vier Zeichen ihres Namens sortiert: Dateien mit vierstelliger Nummer (z. B. `0303-…`) stehen zuerst und aufsteigend, alle anderen danach in Ladereihenfolge. Aktiv wird die erste neu geladene Datei in dieser Reihenfolge. Per Ziehen in der Dateiliste kann weiterhin von Hand umsortiert werden.
 
+### Dateinamen (Index und Lage)
+
+Der Knopf `?` neben der Ueberschrift **Files** in der Sidebar oeffnet ein Fenster mit diesen Regeln und prueft die geladenen Dateien (Spalten Index und Lage; „missing“ = keine vierstellige Nummer, „not recognised“ = keine Lage erkannt).
+
+- **Index (Maschine):** Jeder Name beginnt mit einer **vierstelligen Nummer** `xxyy` (`xx` = Naht, `yy` = Lage), z. B. `0402-Hotpass1.xml`. Ueber diesen Index liest die Maschine den Schedule.
+- **Lage (Suite):** Heat Input & WPS, Weld Cross-Section, Chainset und WDR Converter erkennen die Lage an einem Schluesselwort (Gross-/Kleinschreibung egal):
+  - Root: `Root` / `Wurzel`
+  - Hot pass 1: `Hotpass1`, `Hotpass` oder kurz `Hot` / `Hot1` (z. B. `0402-Hot`; „Hot“ nur als eigenes Wort, nicht in „Shot“)
+  - Hot pass 2: `Hotpass2` oder `Hot2`
+  - Fill: `Fill` (mit `-OUT` / `-IN` / `-MID`)
+  - Compensation: `Comp`; Cap: `Cap` / `Deck` (auch `-LOW`); Wing cap: `Wing` + `Cap`; Rueckfahrt: `Ruecklauf` / `Return`
+- Unterbrochene Raupe: Teilnummer mit Bindestrich anhaengen (`0404-Fill-OUT-2`), beim Hot pass nach der Lagennummer (`Hot1-2`; `Hot-2` gilt als Hot pass 2). Ein Revisions-Tag am Ende (`_Rev11`) stoert nicht. Nicht erkannte Lagen lassen sich von Hand setzen.
+
 Die Dateien werden im Browser geladen und dort bearbeitet. Es wird keine Datei automatisch auf einen Server hochgeladen.
 
 Angenommen werden nur gueltige XML-Dateien mit dem Wurzelelement `<sched>` und mindestens einem `<segment>`. Abgewiesene Dateien werden in der Statusleiste mit Grund aufgefuehrt. Nach dem Laden sind alle neuen Dateien markiert. Das Laden ist ein eigener Schritt im Zurueck-Verlauf.

@@ -108,6 +108,35 @@
         document.getElementById('helpBtn').onclick = () => openModal(helpModal, document.getElementById('helpCloseBtn'));
         document.getElementById('helpCloseBtn').onclick = () => closeModal(helpModal);
 
+        // Dateinamen-Hilfe (Knopf neben "Files"): Regeln fuer Index und Lage, dazu die Pruefung der geladenen Dateien.
+        // Der Knopf sitzt im Sidebar-Toggle: Klick und Tasten duerfen die Sektion nicht auf-/zuklappen.
+        const FILE_NAMING_PASS_LABELS = { root: "Root", hotpass1: "Hot pass 1", hotpass2: "Hot pass 2", fill: "Fill",
+            compensation: "Compensation", cap: "Cap", wingcap: "Wing cap", return: "Return travel" };
+        function renderFileNamingCheck() {
+            const target = document.getElementById("fileNamingCheck");
+            if (!loadedFiles.length) {
+                target.innerHTML = '<p class="file-naming-empty">No files loaded.</p>';
+                return;
+            }
+            target.innerHTML = '<table class="file-naming-table file-naming-check"><thead><tr><th>File</th><th>Index</th><th>Pass</th></tr></thead><tbody>'
+                + loadedFiles.map(file => {
+                    const index = (String(file.name).match(/^\d{4}/) || [null])[0];
+                    const pass = FILE_NAMING_PASS_LABELS[suitePassType(file.name)];
+                    return `<tr><td>${escapeHtml(file.name)}</td>`
+                        + (index ? `<td>${index}</td>` : '<td class="is-fail">missing</td>')
+                        + (pass ? `<td>${escapeHtml(pass)}</td>` : '<td class="is-warn">not recognised</td>') + "</tr>";
+                }).join("") + "</tbody></table>";
+        }
+        const fileNamingModal = document.getElementById('fileNamingModal');
+        const fileNamingHelpBtn = document.getElementById('fileNamingHelpBtn');
+        fileNamingHelpBtn.onclick = event => {
+            event.stopPropagation();
+            renderFileNamingCheck();
+            openModal(fileNamingModal, document.getElementById('fileNamingCloseBtn'));
+        };
+        fileNamingHelpBtn.onkeydown = event => event.stopPropagation();
+        document.getElementById('fileNamingCloseBtn').onclick = () => closeModal(fileNamingModal);
+
         const LOCAL_STORAGE_BACKUP_KEYS = [
             "scheduleSuiteLanguage",
             "hiddenFields",

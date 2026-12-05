@@ -585,7 +585,7 @@
         function scheduleWpsPassType(name) {
             const value = String(name || "").toLowerCase();
             if (/root|wurzel/.test(value)) return "Root";
-            if (/(^|[^a-z])hp([^a-z]|$)|hot[ _-]?pass/.test(value)) return "Hot pass";
+            if (/(^|[^a-z])hp([^a-z]|$)|(^|[^a-z])hot([^a-z]|$)|hot[ _-]?pass/.test(value)) return "Hot pass";
             if (/(^|[^a-z])comp|ausgleich/.test(value)) return "Comp";
             if (/cap|wing|deck/.test(value)) return "Cap";
             if (/(^|[^a-z])f-?(out|in|mid)([^a-z]|$)|fill/.test(value)) return "Fill";

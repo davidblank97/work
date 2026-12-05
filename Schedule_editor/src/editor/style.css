@@ -515,6 +515,82 @@
             font-size: 12px;
         }
 
+        /* Dateinamen-Hilfe: "?" neben "Files" in der Sidebar, Fenster mit Regeln und Pruefung der geladenen Dateien */
+        .sidebar-section-title {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .sidebar-section-toggle .sidebar-help-btn {
+            flex: none;
+            box-sizing: border-box;
+            min-height: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 16px;
+            height: 16px;
+            padding: 0;
+            border: 1px solid var(--accent);
+            border-radius: 50%;
+            background: transparent;
+            color: var(--accent);
+            font: inherit;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0;
+            line-height: 1;
+            cursor: pointer;
+            box-shadow: none;
+        }
+
+        .sidebar-section-toggle .sidebar-help-btn:hover,
+        .sidebar-section-toggle .sidebar-help-btn:focus-visible {
+            background: var(--accent);
+            color: #24150d;
+        }
+
+        .modal-box.file-naming-modal-box {
+            width: min(720px, calc(100vw - 32px));
+            max-height: calc(100vh - 32px);
+            overflow: hidden;
+        }
+
+        .file-naming-table {
+            width: 100%;
+            margin: 8px 0;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+
+        .file-naming-table th,
+        .file-naming-table td {
+            padding: 4px 8px;
+            border-bottom: 1px solid var(--border-color);
+            text-align: left;
+            vertical-align: top;
+        }
+
+        .file-naming-table th {
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .file-naming-table td.is-fail {
+            color: #ff8a7a;
+            font-weight: 700;
+        }
+
+        .file-naming-table td.is-warn {
+            color: #f0c04a;
+            font-weight: 700;
+        }
+
+        .file-naming-empty {
+            color: var(--text-muted);
+        }
+
         .help-content {
             max-height: calc(100vh - 150px);
             overflow-y: auto;
