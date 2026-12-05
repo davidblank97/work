@@ -558,18 +558,21 @@ Darunter steht eine gemeinsame Tabelle: je Datei eine Kopfzeile mit Name und Gre
 - `XML Viewer`: Oeffnet den schreibgeschuetzten XML-Inhalt der aktiven Datei.
 - `Program Overview (PDF)`: Fragt zuerst nach dem **Nahtnamen** und **„Prepared by“** (Ersteller; erscheint oben rechts im Kopf, beide werden beim naechsten Mal vorgeschlagen). Der Nahtname wird als Ueberschrift und Fenstertitel – damit auch als PDF-Dateiname – verwendet; bleibt er leer, erscheint die Standard-Ueberschrift „Program overview“. Oeffnet dann eine Druckansicht (A4 quer), die alle geladenen Dateien zusammenfasst. Mit `Print / Save as PDF` wird daraus ueber den Druckdialog eine PDF-Datei („Als PDF speichern“). Die Seiten enthalten:
   1. eine Dateiliste mit Nummer, Name, Head, **Track diameter** (Laufring-Durchmesser in mm aus `outer_diameter`, mit Laufring-Bezeichnung, z. B. `666 (G24)`), Anzahl Segmente, WPS-Lage, Heat-Input-Zielbereich, Schema-Status und Speicherstand. Die Version steht nur dabei, wenn sie sich unterscheidet; sonst steht sie im Kopf, zusammen mit der WPS-Nummer;
-  2. die Hauptwerte der Segmente als Tabelle mit **einer Zeile je Schedule und Segment** (z. B. „0402 · S1“) und den Werten als Spalten.
+  2. die Hauptwerte der Segmente als Tabelle mit **einer Zeile je Schedule und Segment** (Name wie in allen Tabellen: Dateiname ohne `.xml`, z. B. „0402-Hotpass1“; bei mehreren Segmenten mit „ · S2“) und den Werten als Spalten.
      - Spaltengruppen: Strom, Spannung, Vorschub, Draht (je P = Puls / B = Grund), Pendeln (In / Exc / Out), danach weitere mit ★ markierte Segmentwerte. Eine eigene, per Ziehen festgelegte Reihenfolge gilt hier nicht.
      - Spalten mit ueberall gleichem Wert sind grau. Bei vielen Werten wird an Gruppengrenzen in eine zweite Tabelle geteilt (hoechstens 14 Wertespalten je Tabelle).
      - Zeilen, die in allen Dateien gleich sind, erscheinen grau, damit Unterschiede auffallen;
   3. die hervorgehobenen (★) Werte aus `Global`, nur wenn welche markiert sind;
-  4. die Overrides in Prozent (`pri_amp_max`, `bkg_amp_max`, `avc_override_max`, `travel_max`, `dwell_max`, `excursion_max`, `wire_max`), 0 % grau;
-  5. das Heat-Input-Diagramm (inklusive Ziel-Bereich und Grenzen) mit Tabelle (Nominal, Bereich mit Overrides, Zielbereich, Mittelstrom, Vorschub, Status).
-  6. zum Schluss, falls eine WPS uebernommen ist: **WPS – ranges and check**
+  4. die Overrides in Prozent (Ueberschrift „Overrides (%)“, Zellen ohne %-Zeichen; `pri_amp_max`, `bkg_amp_max`, `avc_override_max`, `travel_max`, `dwell_max`, `excursion_max`, `wire_max`), 0 % grau;
+  5. das Heat-Input-Diagramm (inklusive Ziel-Bereich und Grenzen) mit kurzer Tabelle (Schedule, Nominal, Bereich mit Overrides, Zielbereich nur als „min – max“, Status). Mittelstrom und Vorschub stehen in der Segmenttabelle;
+  6. falls „Show in program overview“ in der Weld Cross-Section gesetzt ist: die Zeichnung mit einer schlanken Tabelle nur aus Lage (Farbfeld) und zugeordneten Schedules, ohne Flaechen und Hinweise.
+  7. zum Schluss, falls eine WPS uebernommen ist: **WPS – ranges and check**
      - die WPS-Bereiche je Lage (Strom, Spannung, Vorschub, Draht, Heat Input) mit den zugeordneten Schedules;
      - die Pruefung wie im Editor (Puls/Grund getrennt, Status OK / Override / Outside).
 
   Seitenumbrueche: Jeder Abschnitt wird nach Moeglichkeit zusammen auf einer Seite gedruckt; Tabellen werden nicht zerschnitten (nur wenn eine Tabelle laenger als eine Seite ist, wird sie geteilt und der Tabellenkopf wiederholt).
+
+  Alle Tabellen haben dasselbe Aussehen: Zeilen abwechselnd weiss / hellgrau (nach jeder Gruppenzeile neu), duenne Spaltenlinien, kraeftigere Linien an Gruppengrenzen. **Einheiten stehen nur im Tabellenkopf** (bzw. bei Global hinter dem Parameternamen), die Zellen zeigen nur Zahlen. Lange Erklaerzeilen entfallen; unter den Tabellen steht hoechstens eine kurze Legende (z. B. „P = pulse, B = background“).
 
   Welche Global-Werte und zusaetzlichen Segmentwerte erscheinen, steuert die Markierung mit ★; Einheiten werden wie im Editor eingestellt angezeigt. Bei vielen Dateien werden die Tabellen Global und Overrides in Bloecke zu acht (Overrides: zehn) Spalten aufgeteilt.
 - `Schema Check`: Prueft alle geladenen Dateien gegen das aktive XDR-Schema (siehe „Schema-Pruefung (XDR)“).

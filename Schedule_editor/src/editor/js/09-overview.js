@@ -10,6 +10,21 @@
             return child ? child.textContent.trim() : null;
         }
 
+        // Zahl und Einheit trennen: die Einheit steht in der Uebersicht nur im Tabellenkopf.
+        function overviewValue(key, value, format = formatComparisonValue) {
+            if (value === null || value === undefined) return { text: "–", unit: "" };
+            const formatted = String(format(key, value));
+            const match = /^(-?[\d.,]+)\s+(\S.*)$/.exec(formatted);
+            return match ? { text: match[1], unit: match[2] } : { text: formatted, unit: "" };
+        }
+
+        // Einheitlicher Schedule-Name in allen Tabellen: Dateiname ohne .xml, bei mehreren Segmenten „ · S2“.
+        function overviewScheduleName(file, segmentIndex) {
+            const name = file.name.replace(/\.xml$/i, "");
+            return file.sections.segments.length > 1
+                ? `${name} · S${segmentDisplayNumber(file.sections.segments[segmentIndex], segmentIndex)}` : name;
+        }
+
         // Tabelle Parameter × Spalten; bei vielen Spalten in mehrere Bloecke aufgeteilt. rows: Schluessel oder
         // { group: "Titel" } fuer eine Gruppenzeile. Zeilen mit ueberall gleichem Wert erscheinen grau.
         function overviewMatrix(rows, columns, valueOf, maxColumns = 8, format = (key, value) => formatComparisonValue(key, value)) {
@@ -26,11 +41,12 @@
                     }
                     const values = chunk.map(column => valueOf(column, row));
                     const distinct = new Set(values.filter(value => value !== null));
-                    html += `<tr${distinct.size <= 1 && chunk.length > 1 ? ' class="same"' : ""}><td class="key">${escapeHtml(row)}</td>`
-                        + values.map(value => {
-                            const text = value === null ? "–" : format(row, value);
+                    const cells = values.map(value => overviewValue(row, value, format));
+                    const unit = cells.find(cell => cell.unit)?.unit || "";
+                    html += `<tr${distinct.size <= 1 && chunk.length > 1 ? ' class="same"' : ""}><td class="key">${escapeHtml(row)}${unit ? ` <small>${escapeHtml(unit)}</small>` : ""}</td>`
+                        + values.map((value, index) => {
                             const zero = value !== null && Number(value) === 0;
-                            return `<td class="num${zero ? " zero" : ""}">${escapeHtml(text)}</td>`;
+                            return `<td class="num${zero ? " zero" : ""}">${escapeHtml(cells[index].text)}</td>`;
                         }).join("") + "</tr>";
                 });
                 html += "</tbody></table>";
@@ -65,16 +81,27 @@
             return chunks.map(chunk => {
                 const keys = chunk.flatMap(group => group.keys.map(key => ({ key, group, first: group.keys[0] === key })));
                 const values = segments.map(segment => keys.map(({ key }) => valueOf(segment, key)));
+                const cells = values.map(row => row.map((value, index) => overviewValue(keys[index].key, value)));
+                const units = keys.map((_, index) => cells.map(row => row[index].unit).find(Boolean) || "");
                 const same = keys.map((_, index) => segments.length > 1 && new Set(values.map(row => row[index]).filter(value => value !== null)).size <= 1);
+                // Einheit der Gruppe: eine gemeinsame Einheit ersetzt die im Titel; ohne Einheit bleibt der Titel
+                // (Standardeinheit, z. B. „Current (A)“); gemischt steht sie je Spalte unter dem Kopf.
+                const groupInfo = new Map(chunk.map(group => {
+                    const groupUnits = keys.map((item, index) => (item.group === group ? units[index] : null)).filter(unit => unit !== null);
+                    const shared = groupUnits.every(unit => unit === groupUnits[0]) ? groupUnits[0] : null;
+                    const plain = group.title.replace(/\s*\([^)]*\)$/, "");
+                    return [group, { title: shared ? `${plain} (${shared})` : shared === "" ? group.title : plain, perColumn: shared === null }];
+                }));
                 const head = '<tr><th rowspan="2">Schedule</th>'
-                    + chunk.map(group => `<th class="num sep group-head" colspan="${group.keys.length}">${escapeHtml(group.title)}</th>`).join("") + "</tr><tr>"
-                    + keys.map(({ key, group, first }) => `<th class="num${first ? " sep" : ""}" title="${escapeHtml(key)}">${escapeHtml(tag(key, group))}</th>`).join("") + "</tr>";
+                    + chunk.map(group => `<th class="num sep group-head" colspan="${group.keys.length}">${escapeHtml(groupInfo.get(group).title)}</th>`).join("") + "</tr><tr>"
+                    + keys.map(({ key, group, first }, index) => `<th class="num${first ? " sep" : ""}" title="${escapeHtml(key)}">${escapeHtml(tag(key, group))}`
+                        + `${groupInfo.get(group).perColumn && units[index] ? `<br><small>${escapeHtml(units[index])}</small>` : ""}</th>`).join("") + "</tr>";
                 const body = segments.map((segment, row) => `<tr><td class="schedule">${escapeHtml(segment.label)}</td>`
                     + keys.map(({ key, first }, index) => {
                         const value = values[row][index];
                         const zero = value !== null && Number(value) === 0;
                         const classes = ["num", first ? "sep" : "", same[index] ? "same" : "", zero ? "zero" : ""].filter(Boolean).join(" ");
-                        return `<td class="${classes}">${escapeHtml(value === null ? "–" : formatComparisonValue(key, value))}</td>`;
+                        return `<td class="${classes}">${escapeHtml(cells[row][index].text)}</td>`;
                     }).join("") + "</tr>").join("");
                 return `<table class="segments"><thead>${head}</thead><tbody>${body}</tbody></table>`;
             }).join("");
@@ -140,10 +167,8 @@
                     + '<td class="range">WPS range</td></tr>';
                 members.forEach(result => {
                     result.entries.forEach(entry => {
-                        const segment = result.file.sections.segments[entry.segmentIndex];
                         const status = entry.disabled ? "off" : entry.status;
-                        const name = result.file.sections.segments.length > 1
-                            ? `${fileShortLabel(result.file)} · S${segmentDisplayNumber(segment, entry.segmentIndex)}` : result.file.name.replace(/\.xml$/i, "");
+                        const name = overviewScheduleName(result.file, entry.segmentIndex);
                         const cell = (key, checks, span, separator) => (checks.length
                             ? `<td class="num ${separator ? "sep " : ""}is-${worst(checks)}"${span ? ` colspan="${span}"` : ""}>${escapeHtml(formatWpsNumber(checks[0].value, key))}</td>`
                             : `<td class="num${separator ? " sep" : ""}"${span ? ` colspan="${span}"` : ""}>–</td>`);
@@ -166,7 +191,7 @@
     </section>
     <section class="block">
     ${results.length ? check : '<p class="muted">No loaded schedule is assigned to a WPS pass.</p>'}
-    <p class="legend">P = pulse, B = background · Outside / Override: value (± override) outside the WPS.${unassigned.length ? ` Not assigned to a WPS pass: ${escapeHtml(unassigned.join(", "))}.` : ""}</p>
+    <p class="legend">P = pulse, B = background${unassigned.length ? ` · not assigned to a WPS pass: ${escapeHtml(unassigned.join(", "))}` : ""}</p>
     </section>`;
         }
 
@@ -187,35 +212,25 @@
             }
         }
 
+        // Heat-Tabelle: Schedule, Nennwert, Bereich mit Overrides, Zielbereich (nur min – max), Status.
+        // Strom und Vorschub stehen in der Segment-Tabelle, Margin und Limits im Kopf bzw. im Diagramm.
         function buildOverviewHeatTable(entriesByFile) {
             let html = '<table class="heat"><thead><tr><th>Schedule</th><th class="num">Heat input<br><small>kJ/mm</small></th>'
                 + '<th class="num">Range with overrides<br><small>kJ/mm</small></th><th class="num">Target range<br><small>kJ/mm</small></th>'
-                + '<th class="num">Avg. current<br><small>A</small></th><th class="num">Travel<br><small>mm/min</small></th><th>Status</th></tr></thead><tbody>';
+                + "<th>Status</th></tr></thead><tbody>";
             entriesByFile.forEach(group => {
-                const targetText = [
-                    group.limitLow !== null || group.limitHigh !== null ? `limits ${group.limitLow ?? "–"} – ${group.limitHigh ?? "–"}` : "",
-                    ...group.targets.map(target => {
-                        const margin = heatMarginRange(target);
-                        const marginText = readHeatMargin().value ? ` (margin ${Number((margin.min ?? NaN).toFixed(DISPLAY_DECIMALS)) || "–"} – ${Number((margin.max ?? NaN).toFixed(DISPLAY_DECIMALS)) || "–"})` : "";
-                        return `${target.min ?? "–"} – ${target.max ?? "–"}${marginText}`;
-                    })
-                ].filter(Boolean).join(" · ") || "–";
+                const targetText = group.targets.map(target => `${target.min ?? "–"} – ${target.max ?? "–"}`).join(" · ") || "–";
                 group.entries.forEach(entry => {
                     const { result } = entry;
-                    const segment = group.file.sections.segments[entry.segmentIndex];
                     const valid = !result.disabled && !result.error;
                     const status = result.disabled ? "Off" : result.error ? "Not calculable"
                         : entry.outside ? "Outside" : (group.limitLow !== null || group.limitHigh !== null || group.targets.length) ? "OK" : "–";
                     const color = SEGMENT_COLORS[entry.segmentIndex % SEGMENT_COLORS.length];
-                    const name = group.file.sections.segments.length > 1
-                        ? `${fileShortLabel(group.file)} · S${segmentDisplayNumber(segment, entry.segmentIndex)}` : group.file.name.replace(/\.xml$/i, "");
-                    html += `<tr class="${entry.outside ? "outside" : ""}">`
-                        + `<td><span class="swatch" style="background:${color}"></span>${escapeHtml(name)}</td>`
+                    html += "<tr>"
+                        + `<td><span class="swatch" style="background:${color}"></span>${escapeHtml(overviewScheduleName(group.file, entry.segmentIndex))}</td>`
                         + `<td class="num"><strong>${valid ? result.heatInput.toFixed(DISPLAY_DECIMALS) : "–"}</strong></td>`
                         + `<td class="num">${valid ? `${result.minHeatInput.toFixed(DISPLAY_DECIMALS)} – ${result.maxHeatInput.toFixed(DISPLAY_DECIMALS)}` : "–"}</td>`
                         + `<td class="num">${escapeHtml(targetText)}</td>`
-                        + `<td class="num">${valid ? result.averageAmps.toFixed(1) : "–"}</td>`
-                        + `<td class="num">${valid ? result.averageTravelMmPerMinute.toFixed(1) : "–"}</td>`
                         + `<td class="status is-${status === "OK" ? "ok" : status === "Outside" ? "fail" : "na"}">${escapeHtml(status)}</td></tr>`;
                 });
             });
@@ -254,7 +269,6 @@
     <div class="muted">${escapeHtml(cross.title)}</div>
     <div class="xs-svg">${cross.svg}</div>
     ${cross.table}
-    ${cross.notes.length ? `<p class="legend">${cross.notes.map(escapeHtml).join("<br>")}</p>` : ""}
     </section>`;
         }
 
@@ -281,18 +295,13 @@
             const segmentKeys = [...groupedSegmentKeys,
                 ...presentSegmentKeys.filter(key => importantFields.has(key) && !groupedSegmentKeys.includes(key))];
             const segmentColumnsList = files.flatMap(file => file.sections.segments.map((segment, index) => ({
-                label: `${fileShortLabel(file)} · S${segmentDisplayNumber(segment, index)}`, segment
+                label: overviewScheduleName(file, index), segment
             })));
             const presentOverrideKeys = unionKeys(files.map(file => keysOf(file.sections.overrides)));
             const overrideKeys = OVERVIEW_OVERRIDE_KEYS.filter(key => presentOverrideKeys.includes(key));
             const entriesByFile = files.map((file, fileIndex) => ({ ...heatInputCheck(file, targets), fileIndex }));
             const schema = getActiveXdr();
             const now = new Date();
-            const activeTargets = targets.filter(item => item.min !== null || item.max !== null);
-            const targetText = activeTargets.length
-                ? `Target ranges (red lines): ${activeTargets.map(item => `${describeTarget(item)} for ${item.files === null ? "all files" : item.files.join(", ") || "no file"}`).join("; ")}`
-                : "No target range set";
-
             const versions = [...new Set(files.map(file => getFileVersion(file).version || "–"))];
             const showVersion = versions.length > 1;
             const wpsPassOf = file => wpsStore?.rows.filter(row => row.files.includes(fileTargetKey(file))).map(row => row.label).join(", ") || "–";
@@ -318,7 +327,7 @@
                 [schema ? `Schema v${schema.version}` : "", !showVersion && versions[0] !== "–" ? `files v${versions[0]}` : ""].filter(Boolean).join(" · "),
                 wpsStore?.wpsNumber ? `WPS ${wpsStore.wpsNumber}` : "",
                 readHeatMargin().value ? `Heat input safety margin ${describeHeatMargin()}` : ""].filter(Boolean);
-            const percent = (key, value) => `${Number(Number(value).toFixed(DISPLAY_DECIMALS))} %`;
+            const percent = (key, value) => String(Number(Number(value).toFixed(DISPLAY_DECIMALS)));
 
             return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><title>${seam ? `${escapeHtml(seam)} – program overview` : `Program overview – ${escapeHtml(now.toLocaleDateString())}`}</title>
@@ -333,7 +342,7 @@
     .brand { display: flex; align-items: center; gap: 12px; }
     .xs-svg svg { display: block; width: 100%; max-height: 120mm; height: auto; margin: 6px 0; background: #fff; }
     .xs-swatch { display: inline-block; width: 12px; height: 9px; margin-right: 5px; border-radius: 2px; vertical-align: middle; }
-    .cross-section tfoot td { color: #6b5f55; }
+    .cross-section table.xs-legend { width: auto; min-width: 45%; }
     .brand .suite-logo { width: 34px; height: 34px; flex: none; color: #d96f22; --logo-dot: #24150d; }
     h1 { margin: 0; font-size: 20px; } h1 span, .subtitle span { color: #d9702c; }
     .subtitle { margin-top: 2px; font-size: 13px; font-weight: 700; color: #3a322c; }
@@ -345,6 +354,10 @@
     section.block { break-inside: avoid; page-break-inside: avoid; }
     tr.group { break-after: avoid; page-break-after: avoid; }
     th, td { padding: 3px 7px; border-bottom: 1px solid #ece3da; text-align: left; vertical-align: top; }
+    /* Einheitlich: Spaltenlinien, Zebra-Streifen (Klasse alt, nach jeder Gruppenzeile neu), Einheiten nur im Kopf */
+    th + th, td + td { border-left: 1px solid #ece3da; }
+    tbody tr.alt td { background: #f5f1ec; }
+    td.sep, th.sep { border-left: 1px solid #cdbcad; }
     th { background: #f6ebe1; font-weight: 700; border-bottom: 1px solid #d8c8b9; vertical-align: bottom; }
     tr { break-inside: avoid; }
     td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -356,7 +369,6 @@
     table.segments th.group-head { text-align: center; color: #9a4a12; }
     table.segments td.schedule { white-space: nowrap; font-weight: 700; }
     td.zero { color: #a99d93; }
-    tr.outside td { background: #fdecec; }
     .is-warn { color: #a15c07; font-weight: 700; }
     .is-fail { color: #b42318; font-weight: 700; }
     td.status { white-space: nowrap; font-weight: 700; }
@@ -384,7 +396,7 @@
     <div class="toolbar"><button class="primary" onclick="window.print()">Print / Save as PDF</button><button onclick="window.close()">Close</button></div>
     <header>
         <div class="brand">${suiteLogo}<div>${seam ? `<h1>${escapeHtml(seam)}</h1><div class="subtitle">Program overview <span>· ${files.length} file(s)</span></div>` : `<h1>Program overview <span>· ${files.length} file(s)</span></h1>`}
-            <div class="muted">Files, segments, ${globalKeys.length ? "global (★), " : ""}overrides, heat input${wpsStore ? ", WPS" : ""}</div></div></div>
+            </div></div>
         <div class="meta">${metaLines.map(escapeHtml).join("<br>")}</div>
     </header>
 
@@ -398,7 +410,7 @@
     <section class="block">
     <h2>Segments – main values</h2>
     ${overviewSegmentTable(overviewSegmentRows(segmentKeys), segmentColumnsList, (column, key) => directChildValue(column.segment, key))}
-    <p class="legend">One row per schedule and segment · P = pulse (pri), B = background (bkg) · In / Exc / Out = indwell / excursion / outdwell · grey: same value everywhere.</p>
+    <p class="legend">P = pulse, B = background · grey: same value everywhere</p>
     </section>
 ${globalKeys.length ? `
     <section class="block">
@@ -407,14 +419,13 @@ ${globalKeys.length ? `
     </section>` : ""}
 
     <section class="block">
-    <h2>Overrides</h2>
+    <h2>Overrides (%)</h2>
     ${overviewMatrix(overrideKeys, fileColumns, (column, key) => directChildValue(column.file.sections.overrides, key), 10, percent)}
-    <p class="legend">± range for the welder</p>
     </section>
 
     <section class="block">
     <h2>Heat input</h2>
-    <div class="muted">Bar: min–max, dot: nominal. ${escapeHtml(targetText)}.${readHeatMargin().value ? ` Yellow lines: safety margin ${escapeHtml(describeHeatMargin())}.` : ""}</div>
+    <div class="muted">Bar: min–max, dot: nominal, red: target range${readHeatMargin().value ? ` · yellow: safety margin ${escapeHtml(describeHeatMargin())}` : ""}</div>
     <div class="chart">${buildOverviewHeatChart(entriesByFile)}</div>
     ${buildOverviewHeatTable(entriesByFile)}
     </section>
@@ -422,6 +433,16 @@ ${globalKeys.length ? `
     ${buildOverviewCrossSection(crossSection)}
 
     ${buildOverviewWps(files)}
+    <script>
+        // Zebra-Streifen in allen Tabellen; nach einer Gruppenzeile beginnt die Folge neu (weiss, grau, weiss …)
+        document.querySelectorAll("tbody").forEach(body => {
+            let index = 0;
+            [...body.rows].forEach(row => {
+                if (row.classList.contains("group")) { index = 0; return; }
+                row.classList.toggle("alt", index++ % 2 === 1);
+            });
+        });
+    <\/script>
 </body></html>`;
         }
 

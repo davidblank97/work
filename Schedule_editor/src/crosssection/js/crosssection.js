@@ -573,6 +573,18 @@
                 return `<table><thead><tr><th>Pass</th><th>Schedule</th><th class="num">Layers</th><th class="num">Beads</th><th class="num">mm² / bead</th><th class="num">mm² total</th><th class="num">Height (mm)</th></tr></thead>`
                     + `<tbody>${rows}</tbody><tfoot>${shrink}<tr><td colspan="7">Groove ${round(result.grooveArea)} mm² · top width ${round(result.topWidth)} mm · wire Ø ${round(settings.wireDiameter, 2)} mm</td></tr></tfoot></table>`;
             }
+            // Program overview: only the colour assignment (pass with swatch | schedules), no areas, heights or notes
+            function legendCompact(result) {
+                const rows = PASS_TYPES.map(type => {
+                    const capRow = type.key === "cap" ? result.beads : type.key === "wingcap" ? (result.wingBeads || []) : null;
+                    const beads = capRow || result.passes.filter(pass => pass.type === type.key).flatMap(layer => layer.beads);
+                    if (!beads.length) return null;
+                    const label = type.key === "root" && result.passes.some(layer => layer.type === "root" && layer.orbital) ? "Root (orbital)" : type.label;
+                    const names = [...new Set(beads.map(item => String(item.schedule).replace(/\.xml$/i, "")))].join(", ");
+                    return `<tr><td><span class="xs-swatch" style="background:${type.color}"></span>${label}</td><td>${escapeHtml(names)}</td></tr>`;
+                }).filter(Boolean).join("");
+                return `<table class="xs-legend"><thead><tr><th>Pass</th><th>Schedule</th></tr></thead><tbody>${rows}</tbody></table>`;
+            }
             // Area per pass as planned by the schedule(s); a range if several schedules differ
             function perPass(items) {
                 const values = [...new Set(items.map(item => round(item.planned ?? item.area)))].map(Number).sort((a, b) => a - b);
@@ -909,7 +921,7 @@
                 return {
                     title: `${currentBevel().name} · T = ${round(result.T)} mm`,
                     svg: markup,
-                    table: legend(result),
+                    table: legendCompact(result),
                     notes: [...result.notes]
                 };
             }
