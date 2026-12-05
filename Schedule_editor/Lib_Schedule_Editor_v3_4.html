@@ -362,7 +362,7 @@
                 // ---- Editor: comparison ----
                 "Show differences only": "Nur Unterschiede anzeigen",
                 "Grey rows: same value in all files.": "Graue Zeilen: gleicher Wert in allen Dateien.",
-                "One row per schedule and segment · P = pulse (pri), B = background (bkg) · In / Exc / Out = indwell / excursion / outdwell · grey: same value everywhere.": "Eine Zeile je Schedule und Segment · P = Puls (pri), B = Grundstrom (bkg) · In / Exc / Out = indwell / excursion / outdwell · grau: überall gleicher Wert.",
+                "One row per schedule and segment · P = primary (pri), B = background (bkg) · In / Exc / Out = indwell / excursion / outdwell · grey: same value everywhere.": "Eine Zeile je Schedule und Segment · P = Primär (pri), B = Grundstrom (bkg) · In / Exc / Out = indwell / excursion / outdwell · grau: überall gleicher Wert.",
                 "Exc": "Exc",
                 "Apply comparison value": "Vergleichswert übernehmen",
                 "Edit comparison value": "Vergleichswert bearbeiten",
@@ -391,8 +391,8 @@
                 "Please enter heat input values >= 0 (kJ/mm).": "Bitte Werte der Wärmeeinbringung >= 0 eingeben (kJ/mm).",
                 "Range with overrides": "Bereich mit Overrides",
                 "Overrides (%)": "Overrides (%)",
-                "P = pulse, B = background": "P = Puls, B = Grundstrom",
-                "P = pulse, B = background · grey: same value everywhere": "P = Puls, B = Grundstrom · grau: überall gleicher Wert",
+                "P = primary, B = background": "P = Primär, B = Grundstrom",
+                "P = primary, B = background · grey: same value everywhere": "P = Primär, B = Grundstrom · grau: überall gleicher Wert",
                 "Bar: min–max, dot: nominal, red: target range": "Balken: Min–Max, Punkt: Nennwert, rot: Zielbereich",
                 "· Bar: min–max, dot: nominal, red: target range, yellow: safety margin": "· Balken: Min–Max, Punkt: Nennwert, rot: Zielbereich, gelb: Sicherheitsabstand",
                 "Avg. current": "Mittl. Strom",
@@ -456,8 +456,8 @@
                 "Single values (min = max): check against the document.": "Einzelwerte (min = max): mit dem Dokument abgleichen.",
                 "Active XDR schema for the schema check.": "Aktives XDR-Schema für die Schemaprüfung.",
                 "Editor settings as JSON (import reloads the page).": "Editor-Einstellungen als JSON (der Import lädt die Seite neu).",
-                "P = pulse, B = background · Outside: value outside the WPS · Override: value ± override reaches outside": "P = Puls, B = Grundstrom · Outside: Wert außerhalb der WPS · Override: Wert ± Override reicht hinaus",
-                "P = pulse (pri), B = background (bkg). Override: value inside, but value ± override (pri/bkg_amp_max, avc_override_max, travel_max, wire_max, dwell_max, excursion_max; heat input min/max) reaches outside. Dwell: In = indwell, Out = outdwell. Travel and wire converted from in/min. Click a row to open the segment; hover a value for details.": "P = Puls (pri), B = Grundstrom (bkg). Override: Wert innerhalb, aber Wert ± Override (pri/bkg_amp_max, avc_override_max, travel_max, wire_max, dwell_max, excursion_max; Wärmeeinbringung min/max) reicht hinaus. Dwell: In = indwell, Out = outdwell. Schweißgeschwindigkeit und Draht aus in/min umgerechnet. Zeile anklicken öffnet das Segment; Wert überfahren für Details.",
+                "P = primary, B = background · Outside: value outside the WPS · Override: value ± override reaches outside": "P = Primär, B = Grundstrom · Outside: Wert außerhalb der WPS · Override: Wert ± Override reicht hinaus",
+                "P = primary (pri), B = background (bkg). Override: value inside, but value ± override (pri/bkg_amp_max, avc_override_max, travel_max, wire_max, dwell_max, excursion_max; heat input min/max) reaches outside. Dwell: In = indwell, Out = outdwell. Travel and wire converted from in/min. Click a row to open the segment; hover a value for details.": "P = Primär (pri), B = Grundstrom (bkg). Override: Wert innerhalb, aber Wert ± Override (pri/bkg_amp_max, avc_override_max, travel_max, wire_max, dwell_max, excursion_max; Wärmeeinbringung min/max) reicht hinaus. Dwell: In = indwell, Out = outdwell. Schweißgeschwindigkeit und Draht aus in/min umgerechnet. Zeile anklicken öffnet das Segment; Wert überfahren für Details.",
                 "Applies to the selected files with a WPS row; undo with Ctrl+Z; listed in the change log.": "Gilt für die ausgewählten Dateien mit WPS-Zeile; rückgängig mit Strg+Z; im Änderungsprotokoll vermerkt.",
                 "0.6 = TIG (EN ISO 1011-1)": "0,6 = WIG (EN ISO 1011-1)",
                 "Multiple folders can be selected one after another and are added to the list.": "Mehrere Ordner können nacheinander ausgewählt werden und werden der Liste hinzugefügt.",
@@ -839,7 +839,7 @@
                 [/^Track diameter differs: (.+) – (.+) in most files\.$/, "Laufring-Durchmesser weicht ab: $1 – $2 in den meisten Dateien."],
                 [/^Head differs: (.+) – (.+) in most files\.$/, "Head weicht ab: $1 – $2 in den meisten Dateien."],
                 [/^Bar: min–max, dot: nominal, red: target range · yellow: safety margin (.+)$/, "Balken: Min–Max, Punkt: Nennwert, rot: Zielbereich · gelb: Sicherheitsabstand $1"],
-                [/^P = pulse, B = background · not assigned to a WPS pass: (.+)$/, "P = Puls, B = Grundstrom · keiner WPS-Lage zugeordnet: $1"],
+                [/^P = primary, B = background · not assigned to a WPS pass: (.+)$/, "P = Primär, B = Grundstrom · keiner WPS-Lage zugeordnet: $1"],
                 [/^From WPS (.+)$/, "Aus der WPS $1"],
                 [/^Override ±(.+) %: (.+)$/, "Override ±$1 %: $2"],
                 [/^WPS (.+) · (\d+) passes$/, "WPS $1 · $2 Lagen"],
@@ -1016,8 +1016,8 @@
                 [/Bar: min–max, dot: nominal\. Target ranges \(red lines\): (.+?)\.(?: Yellow lines: safety margin (.+)\.)?/,
                     (match, ranges, margin) => `Balken: Min–Max, Punkt: Nennwert. Zielbereiche (rote Linien): ${ranges.replace(/ for /g, " für ")}.`
                         + (margin ? ` Gelbe Linien: Sicherheitsabstand ${margin}.` : "")],
-                [/P = pulse, B = background · Outside \/ Override: value \(± override\) outside the WPS\.(?: Not assigned to a WPS pass: (.+)\.)?/,
-                    (match, unassigned) => "P = Puls, B = Grundstrom · Outside / Override: Wert (± Override) außerhalb der WPS." + (unassigned ? ` Keiner WPS-Lage zugeordnet: ${unassigned}.` : "")],
+                [/P = primary, B = background · Outside \/ Override: value \(± override\) outside the WPS\.(?: Not assigned to a WPS pass: (.+)\.)?/,
+                    (match, unassigned) => "P = Primär, B = Grundstrom · Outside / Override: Wert (± Override) außerhalb der WPS." + (unassigned ? ` Keiner WPS-Lage zugeordnet: ${unassigned}.` : "")],
                 [/Target ranges \(red lines\): (.+)/, (match, ranges) => `Zielbereiche (rote Linien): ${ranges.replace(/ for /g, " für ")}`],
 
                 // WPS
@@ -12927,7 +12927,7 @@
     <h2>WPS – ranges and check</h2>
     <div class="muted">${escapeHtml(source)}${mean ? " · current, voltage, travel and wire checked as time-weighted mean" : ""}</div>
     ${results.length ? check : '<p class="muted">No loaded schedule is assigned to a WPS pass.</p>'}
-    <p class="legend">P = pulse, B = background${unassigned.length ? ` · not assigned to a WPS pass: ${escapeHtml(unassigned.join(", "))}` : ""}</p>
+    <p class="legend">P = primary, B = background${unassigned.length ? ` · not assigned to a WPS pass: ${escapeHtml(unassigned.join(", "))}` : ""}</p>
     </section>`;
         }
 
@@ -13135,7 +13135,7 @@ ${warnings.map(text => `    <p class="legend is-fail">${escapeHtml(text)}</p>`).
     <section class="block">
     <h2>Segments – main values</h2>
     ${overviewSegmentTable(overviewSegmentRows(segmentKeys), segmentColumnsList, (column, key) => directChildValue(column.segment, key))}
-    <p class="legend">P = pulse, B = background</p>
+    <p class="legend">P = primary, B = background</p>
     </section>
 ${globalKeys.length ? `
     <section class="block">
@@ -16142,8 +16142,8 @@ ${globalKeys.length ? `
                 checkPanel.appendChild(checkWrap);
                 const legend = document.createElement("p");
                 legend.className = "wps-hint";
-                legend.textContent = "P = pulse, B = background · Outside: value outside the WPS · Override: value ± override reaches outside";
-                legend.title = "P = pulse (pri), B = background (bkg). Override: value inside, but value ± override (pri/bkg_amp_max, avc_override_max, travel_max, wire_max, dwell_max, excursion_max; heat input min/max) reaches outside. Dwell: In = indwell, Out = outdwell. Travel and wire converted from in/min. Click a row to open the segment; hover a value for details.";
+                legend.textContent = "P = primary, B = background · Outside: value outside the WPS · Override: value ± override reaches outside";
+                legend.title = "P = primary (pri), B = background (bkg). Override: value inside, but value ± override (pri/bkg_amp_max, avc_override_max, travel_max, wire_max, dwell_max, excursion_max; heat input min/max) reaches outside. Dwell: In = indwell, Out = outdwell. Travel and wire converted from in/min. Click a row to open the segment; hover a value for details.";
                 checkPanel.appendChild(legend);
             }
             content.appendChild(checkPanel);

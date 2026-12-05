@@ -172,7 +172,7 @@
     <h2>WPS – ranges and check</h2>
     <div class="muted">${escapeHtml(source)}${mean ? " · current, voltage, travel and wire checked as time-weighted mean" : ""}</div>
     ${results.length ? check : '<p class="muted">No loaded schedule is assigned to a WPS pass.</p>'}
-    <p class="legend">P = pulse, B = background${unassigned.length ? ` · not assigned to a WPS pass: ${escapeHtml(unassigned.join(", "))}` : ""}</p>
+    <p class="legend">P = primary, B = background${unassigned.length ? ` · not assigned to a WPS pass: ${escapeHtml(unassigned.join(", "))}` : ""}</p>
     </section>`;
         }
 
@@ -380,7 +380,7 @@ ${warnings.map(text => `    <p class="legend is-fail">${escapeHtml(text)}</p>`).
     <section class="block">
     <h2>Segments – main values</h2>
     ${overviewSegmentTable(overviewSegmentRows(segmentKeys), segmentColumnsList, (column, key) => directChildValue(column.segment, key))}
-    <p class="legend">P = pulse, B = background</p>
+    <p class="legend">P = primary, B = background</p>
     </section>
 ${globalKeys.length ? `
     <section class="block">
