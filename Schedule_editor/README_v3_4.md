@@ -253,7 +253,7 @@ Zeigt die Fuge und den Lagenaufbau im Querschnitt. Die Lagengroessen kommen aus 
   - Vorschub und Geschwindigkeit sind zeitgewichtet ueber Puls/Grund.
   - Die Nahtlaenge kuerzt sich heraus.
   - Daraus folgen Hoehe und **Anzahl der Fuelllagen**. Mehrere Fuell-Schedules (z. B. Fill-OUT/IN/MID) werden der Reihe nach verwendet, die Reihenfolge laesst sich mit ↑/↓ aendern.
-- **Raupen je Lage:** einstellbar fuer Hot Pass 1, Hot Pass 2, Fuellung und Ausgleichslage (Standard: Hot Passes 1, Fuellung und Ausgleichslage 2).
+- **Raupen je Lage:** einstellbar fuer Hot Pass 1, Hot Pass 2, Fuellung und Ausgleichslage (Standard: Hot Passes 1, Fuellung und Ausgleichslage 2). Bei 3 oder mehr Raupen liegt Raupe 1 an der linken, Raupe 2 an der rechten Flanke; beide laufen zur Mitte hin aus. Die weiteren Raupen liegen als Linsen in der Mitte darueber.
   - Jede Raupe hat die Flaeche ihres Schedules.
   - Bei der Fuellung werden die Fuell-Schedules Raupe fuer Raupe abwechselnd verwendet, z. B. Fill-OUT und Fill-IN in einer Lage.
   - Die Tabelle zeigt Lagen und Raupen getrennt.

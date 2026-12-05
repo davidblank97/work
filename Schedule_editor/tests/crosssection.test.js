@@ -72,6 +72,24 @@ module.exports = [
             await xs.dispatchEvent("#xsBeadsFill", "change");
             const oneBead = await fillLayers();
             t.check("beads per layer setting", oneBead >= 2 * twoBeads - 2 && oneBead <= 2 * twoBeads + 2, `${twoBeads} -> ${oneBead}`);
+            // 3 Raupen je Lage (Skizze): Raupe 1 an der linken Wand, Raupe 2 an der rechten, Raupe 3 als Linse in der Mitte
+            await xs.fill("#xsBeadsFill", "3");
+            await xs.dispatchEvent("#xsBeadsFill", "change");
+            const three = await xs.evaluate(() => {
+                const shapes = [...document.querySelectorAll("svg .xs-pass.is-fill")];
+                const box = shape => { const b = shape.getBBox(); return { left: b.x, right: b.x + b.width, mid: b.x + b.width / 2 }; };
+                const byBead = k => shapes.filter(shape => shape.querySelector("title").textContent.includes(`bead ${k}/3`)).map(box);
+                const layers = CrossSection.layout().passes.filter(pass => pass.type === "fill");
+                const geo = CrossSection.geometry();
+                const centre = layers.map(pass => (geo.left(pass.y1) + geo.right(pass.y1)) / 2);
+                return { count: shapes.length, layers: layers.length, b1: byBead(1), b2: byBead(2), b3: byBead(3), centre };
+            });
+            t.check("3 beads: left wall, right wall, middle", three.count === three.layers * 3
+                && three.b1.every((b, i) => b.mid < three.centre[i]) && three.b2.every((b, i) => b.mid > three.centre[i])
+                && three.b3.every((b, i) => Math.abs(b.mid - three.centre[i]) < 0.5 && b.left > three.b1[i].left && b.right < three.b2[i].right),
+                JSON.stringify({ count: three.count, layers: three.layers, b1: three.b1[0], b2: three.b2[0], b3: three.b3[0], c: three.centre[0] }));
+            await xs.fill("#xsBeadsFill", "1");
+            await xs.dispatchEvent("#xsBeadsFill", "change");
             const beadsShrunk = await xs.evaluate(() => CrossSection.layout().passes.filter(pass => pass.type === "fill").length);
             await xs.fill("#xsShrink", "");
             await xs.dispatchEvent("#xsShrink", "change");

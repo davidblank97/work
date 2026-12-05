@@ -20898,25 +20898,36 @@ input, select, textarea { font: inherit; }
                             // hollow across the full width: high at both walls, low in the middle
                             from = outerLeft; to = outerRight;
                             topAt = x => pass.y1 - dip + (dip + rise) * Math.min(1, Math.abs(x - (xl + xr) / 2) / (W / 2)) ** 1.6;
+                        } else if (n >= 3 && k >= 2) {
+                            // three or more beads (sketch): bead 1 at the left wall, bead 2 at the right wall, the others
+                            // as lenses side by side in the middle, on the valley between them (bottom follows the surface,
+                            // top arched). Each reaches „coverage × 0.4“ of the width per side (shared out for more beads).
+                            const c = xl + W * (k - 1) / (n - 1);
+                            const halfSpan = Math.max(0.1, Math.min(0.5, coverage * 0.4 * 2 / (n - 1))) * W;
+                            from = c - halfSpan; to = c + halfSpan;
+                            const endL = surfaceAt(from);
+                            const endR = surfaceAt(to);
+                            const peak = Math.max(pass.y1 + 0.3 * rise, endL, endR);
+                            topAt = x => {
+                                const u = (x - c) / halfSpan;
+                                return peak - (peak - (u < 0 ? endL : endR)) * u * u;
+                            };
                         } else {
-                            // bead k covers „coverage“ of the width (shared out for more than two beads), starting at its wall
-                            const span = Math.min(1, coverage * 2 / n) * W;
-                            const fromLeft = k < n / 2;
-                            const anchor = fromLeft ? xl + (k / n) * W * (n === 2 ? 0 : 1) : xr - ((n - 1 - k) / n) * W * (n === 2 ? 0 : 1);
+                            // wall beads: two beads each cover „coverage“ of the width from their wall; with three or more
+                            // beads the two wall beads (k = 0 left, k = 1 right) reach to the middle and meet in a valley.
+                            const span = (n === 2 ? coverage : 0.5) * W;
+                            const fromLeft = k === 0;
+                            const anchor = fromLeft ? xl : xr;
                             const tipX = fromLeft ? anchor + span : anchor - span;
                             const highY = pass.y1 + rise;
                             const tipY = Math.max(pass.y0 + 0.15 * h, k === 0 ? pass.y0 + 0.15 * h : surfaceAt(tipX));
-                            const wallSide = fromLeft ? outerLeft : outerRight;
-                            from = fromLeft ? (k === 0 ? outerLeft : anchor) : tipX;
-                            to = fromLeft ? tipX : (k === n - 1 ? outerRight : anchor);
+                            // reaches to the wall (outside is clipped)
+                            from = fromLeft ? outerLeft : tipX;
+                            to = fromLeft ? tipX : outerRight;
                             topAt = x => {
                                 const u = Math.min(1, Math.max(0, Math.abs(x - tipX) / Math.abs(anchor - tipX)));
                                 return tipY + (highY - tipY) * u ** 1.6; // hollow (below the chord)
                             };
-                            if (k === 0 || k === n - 1) {
-                                // reach to the wall (outside is clipped)
-                                if (fromLeft) from = wallSide; else to = wallSide;
-                            }
                         }
                         // bead region: between the current surface (below) and its own top, where the top is higher
                         const sample = Array.from({ length: SAMPLES + 1 }, (_, i) => from + (to - from) * i / SAMPLES);
