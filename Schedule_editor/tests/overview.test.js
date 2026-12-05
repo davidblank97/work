@@ -31,16 +31,24 @@ module.exports = [
             const fileTable = await overview.$$eval("h2:text-is('Files') + table tr", rows => rows.map(row => [...row.children].map(cell => cell.textContent.trim())));
             const trackColumn = fileTable[0].findIndex(text => text.startsWith("Track diameter"));
             t.check("track diameter column", trackColumn === 3 && fileTable[1][trackColumn] === expectedTrack, JSON.stringify([trackColumn, fileTable[1], expectedTrack]));
-            const segmentHeader = await overview.locator("h2:text('Segments – main values') + table thead").innerText();
-            t.check("segment columns per file", ["0402 · S1", "0403 · S1", "0408 · S1"].every(label => segmentHeader.includes(label)), segmentHeader);
+            // Segmente: je Schedule eine Zeile, Werte als Spalten unter Gruppenkoepfen
+            const segmentRows = await overview.$$eval("h2:text-is('Segments – main values') ~ table.segments tbody td.schedule", cells => cells.map(cell => cell.textContent));
+            t.check("one row per schedule and segment", JSON.stringify(segmentRows.slice(0, 3)) === JSON.stringify(["0402 · S1", "0403 · S1", "0408 · S1"]), JSON.stringify(segmentRows));
             // Gespeicherte eigene Reihenfolge darf die Gruppen nicht aufbrechen
-            const segmentRows = await overview.$$eval("h2:text-is('Segments – main values') + table.matrix td.key", cells => cells.map(cell => cell.textContent));
-            const segmentGroups = await overview.$$eval("h2:text-is('Segments – main values') + table.matrix tr.group", rows => rows.map(row => row.textContent));
+            const segmentGroups = await overview.$$eval("h2:text-is('Segments – main values') ~ table.segments th.group-head", cells => cells.map(cell => cell.textContent));
             t.check("segment groups", segmentGroups.slice(0, 5).join("|") === "Current (A)|Voltage / AHC (V)|Travel speed (in/min)|Wire feed (in/min)|Oscillation (s)", segmentGroups.join("|"));
-            t.check("same values grey", await overview.locator("h2:text-is('Segments – main values') + table.matrix tr.same td.key", { hasText: "slope" }).count() === 1);
+            const subHeads = await overview.$$eval("h2:text-is('Segments – main values') ~ table.segments thead tr:nth-child(2) th", cells => cells.map(cell => cell.textContent));
+            t.check("P/B and In/Exc/Out sub-columns", subHeads.slice(0, 2).join() === "P,B" && ["In", "Exc", "Out"].every(text => subHeads.includes(text)), subHeads.join(","));
+            const slopeGrey = await overview.evaluate(() => {
+                const table = [...document.querySelectorAll("table.segments")].find(item => [...item.querySelectorAll("th")].some(th => th.textContent === "slope"));
+                const index = [...table.querySelectorAll("thead tr:nth-child(2) th")].findIndex(th => th.textContent === "slope") + 1;
+                return [...table.querySelectorAll("tbody tr")].every(row => row.children[index].classList.contains("same"));
+            });
+            t.check("same values grey", slopeGrey);
             const expectedStart = ["pri_amp", "bkg_amp", "pri_ahc", "bkg_ahc", "pri_travel", "bkg_travel", "pri_wire", "bkg_wire", "indwell", "excursion", "outdwell"];
-            t.check("segment rows grouped", JSON.stringify(segmentRows.slice(0, expectedStart.length)) === JSON.stringify(expectedStart), segmentRows.join(","));
-            t.check("further starred values follow", segmentRows.includes("pulse_freq") && segmentRows.indexOf("pulse_freq") > segmentRows.indexOf("wire_manipulator_in_out_width"));
+            const segmentKeys = await overview.$$eval("h2:text-is('Segments – main values') ~ table.segments thead tr:nth-child(2) th", cells => cells.map(cell => cell.title));
+            t.check("segment columns grouped", JSON.stringify(segmentKeys.slice(0, expectedStart.length)) === JSON.stringify(expectedStart), segmentKeys.join(","));
+            t.check("further starred values follow", segmentKeys.includes("pulse_freq") && segmentKeys.indexOf("pulse_freq") > segmentKeys.indexOf("wire_manipulator_in_out_width"));
             t.check("heat chart svg", await overview.locator(".chart svg .heat-range").count() === 3);
             t.check("heat table rows", await overview.locator("table.heat tbody tr").count() === 3);
             const overrideRows = await overview.$$eval("h2:text-is('Overrides') + table.matrix td.key", cells => cells.map(cell => cell.textContent));

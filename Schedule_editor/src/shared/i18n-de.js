@@ -353,6 +353,8 @@
                 // ---- Editor: comparison ----
                 "Show differences only": "Nur Unterschiede anzeigen",
                 "Grey rows: same value in all files.": "Graue Zeilen: gleicher Wert in allen Dateien.",
+                "One row per schedule and segment · P = pulse (pri), B = background (bkg) · In / Exc / Out = indwell / excursion / outdwell · grey: same value everywhere.": "Eine Zeile je Schedule und Segment · P = Puls (pri), B = Grundstrom (bkg) · In / Exc / Out = indwell / excursion / outdwell · grau: überall gleicher Wert.",
+                "Exc": "Exc",
                 "Apply comparison value": "Vergleichswert übernehmen",
                 "Edit comparison value": "Vergleichswert bearbeiten",
                 "Please show at least two files to compare them.": "Bitte mindestens zwei Dateien zum Vergleichen anzeigen.",

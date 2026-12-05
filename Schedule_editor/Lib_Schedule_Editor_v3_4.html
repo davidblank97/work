@@ -362,6 +362,8 @@
                 // ---- Editor: comparison ----
                 "Show differences only": "Nur Unterschiede anzeigen",
                 "Grey rows: same value in all files.": "Graue Zeilen: gleicher Wert in allen Dateien.",
+                "One row per schedule and segment · P = pulse (pri), B = background (bkg) · In / Exc / Out = indwell / excursion / outdwell · grey: same value everywhere.": "Eine Zeile je Schedule und Segment · P = Puls (pri), B = Grundstrom (bkg) · In / Exc / Out = indwell / excursion / outdwell · grau: überall gleicher Wert.",
+                "Exc": "Exc",
                 "Apply comparison value": "Vergleichswert übernehmen",
                 "Edit comparison value": "Vergleichswert bearbeiten",
                 "Please show at least two files to compare them.": "Bitte mindestens zwei Dateien zum Vergleichen anzeigen.",
@@ -12780,6 +12782,48 @@
             return html;
         }
 
+        // Segmente als Tabelle: je Schedule/Segment eine Zeile, die Werte als Spalten unter Gruppenkoepfen
+        // (Strom P/B, Spannung P/B, …). Bei vielen Spalten wird an Gruppengrenzen in mehrere Tabellen geteilt.
+        // Spalten mit ueberall gleichem Wert erscheinen grau.
+        function overviewSegmentTable(rows, segments, valueOf, maxColumns = 14) {
+            const groups = [];
+            rows.forEach(row => {
+                if (typeof row !== "string") groups.push({ title: row.group, keys: [] });
+                else if (groups.length) groups[groups.length - 1].keys.push(row);
+                else groups.push({ title: "", keys: [row] });
+            });
+            const filled = groups.filter(group => group.keys.length);
+            if (!filled.length || !segments.length) return '<p class="muted">No values.</p>';
+            const tag = (key, group) => {
+                const match = /^(pri|bkg)_(.+?)(\d*)$/.exec(key);
+                if (match && group.title !== "Further values") return `${match[1] === "pri" ? "P" : "B"}${match[3]}`;
+                return { indwell: "In", excursion: "Exc", outdwell: "Out" }[key] || key;
+            };
+            // Gruppen zu Tabellen zusammenfassen (hoechstens maxColumns Wertespalten; eine grosse Gruppe bleibt ganz)
+            const chunks = [];
+            filled.forEach(group => {
+                const last = chunks[chunks.length - 1];
+                if (last && last.reduce((sum, item) => sum + item.keys.length, 0) + group.keys.length <= maxColumns) last.push(group);
+                else chunks.push([group]);
+            });
+            return chunks.map(chunk => {
+                const keys = chunk.flatMap(group => group.keys.map(key => ({ key, group, first: group.keys[0] === key })));
+                const values = segments.map(segment => keys.map(({ key }) => valueOf(segment, key)));
+                const same = keys.map((_, index) => segments.length > 1 && new Set(values.map(row => row[index]).filter(value => value !== null)).size <= 1);
+                const head = '<tr><th rowspan="2">Schedule</th>'
+                    + chunk.map(group => `<th class="num sep group-head" colspan="${group.keys.length}">${escapeHtml(group.title)}</th>`).join("") + "</tr><tr>"
+                    + keys.map(({ key, group, first }) => `<th class="num${first ? " sep" : ""}" title="${escapeHtml(key)}">${escapeHtml(tag(key, group))}</th>`).join("") + "</tr>";
+                const body = segments.map((segment, row) => `<tr><td class="schedule">${escapeHtml(segment.label)}</td>`
+                    + keys.map(({ key, first }, index) => {
+                        const value = values[row][index];
+                        const zero = value !== null && Number(value) === 0;
+                        const classes = ["num", first ? "sep" : "", same[index] ? "same" : "", zero ? "zero" : ""].filter(Boolean).join(" ");
+                        return `<td class="${classes}">${escapeHtml(value === null ? "–" : formatComparisonValue(key, value))}</td>`;
+                    }).join("") + "</tr>").join("");
+                return `<table class="segments"><thead>${head}</thead><tbody>${body}</tbody></table>`;
+            }).join("");
+        }
+
         // Segmentfelder in Gruppen (Strom, Spannung, Vorschub, Draht, Pendeln, weitere) mit Gruppenzeilen.
         function overviewSegmentRows(keys) {
             const groups = [
@@ -13052,7 +13096,9 @@
     .sep { border-left: 1px solid #e0d6cc; }
     tr.group td { padding-top: 7px; background: #faf4ee; color: #9a4a12; font-weight: 700; border-top: 1px solid #d8c8b9; }
     tr.group td.range { color: #6b5f55; font-weight: 600; }
-    tr.same td { color: #8c8178; }
+    tr.same td, td.same { color: #8c8178; }
+    table.segments th.group-head { text-align: center; color: #9a4a12; }
+    table.segments td.schedule { white-space: nowrap; font-weight: 700; }
     td.zero { color: #a99d93; }
     tr.outside td { background: #fdecec; }
     .is-warn { color: #a15c07; font-weight: 700; }
@@ -13094,8 +13140,8 @@
 
     <section class="block">
     <h2>Segments – main values</h2>
-    ${overviewMatrix(overviewSegmentRows(segmentKeys), segmentColumnsList, (column, key) => directChildValue(column.segment, key))}
-    <p class="legend">Grey rows: same value in all files.</p>
+    ${overviewSegmentTable(overviewSegmentRows(segmentKeys), segmentColumnsList, (column, key) => directChildValue(column.segment, key))}
+    <p class="legend">One row per schedule and segment · P = pulse (pri), B = background (bkg) · In / Exc / Out = indwell / excursion / outdwell · grey: same value everywhere.</p>
     </section>
 ${globalKeys.length ? `
     <section class="block">
