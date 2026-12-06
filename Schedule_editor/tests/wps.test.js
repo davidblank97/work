@@ -545,5 +545,35 @@ module.exports = [
             t.check("Fit Values: indwell to 0.5, excursion to 0.25", await value("indwell") === "0.500000" && await value("excursion") === "0.250000" && await value("outdwell") === "0.400000",
                 `${await value("indwell")} ${await value("excursion")} ${await value("outdwell")}`);
         }
+    },
+    {
+        name: "remove the applied WPS (own target ranges stay)",
+        async run(t) {
+            const { page, frame } = await t.openApp("editor");
+            await frame.evaluate(() => localStorage.setItem("scheduleEditorWpsRanges", JSON.stringify({
+                document: "test.pdf", wpsNumber: "T-9", checkMode: "separate", wireUnit: "cm/min",
+                rows: [{ label: "Hotpass", passType: "Hot pass", files: ["0402"], current: { min: 50, max: 400 }, voltage: { min: null, max: null },
+                    travel: { min: null, max: null }, wire: { min: null, max: null }, heat: { min: 0.4, max: 1.5 } }]
+            })));
+            await frame.evaluate(() => saveHeatInputTargets([
+                { id: "own-1", name: "Own", min: 0.5, max: 1, files: null },
+                { id: "wps-1", name: "WPS T-9 Hotpass", min: 0.4, max: 1.5, files: ["0402"], source: "wps", label: "Hotpass" }
+            ]));
+            await frame.setInputFiles("#fileInput", [t.file(REF)]);
+            await frame.waitForFunction(() => loadedFiles.length === 1);
+            await openWps(frame);
+            t.check("remove button with an applied WPS", await frame.locator("#wpsRemoveBtn").count() === 1);
+            // Abbrechen: nichts passiert
+            page.once("dialog", dialog => dialog.dismiss());
+            await frame.click("#wpsRemoveBtn");
+            t.check("cancel keeps the WPS", await frame.evaluate(() => readWpsStore() !== null));
+            page.once("dialog", dialog => dialog.accept());
+            await frame.click("#wpsRemoveBtn");
+            const state = await frame.evaluate(() => ({ store: readWpsStore(), targets: readHeatInputTargets().map(target => target.name) }));
+            t.check("WPS removed, own target stays", state.store === null && JSON.stringify(state.targets) === '["Own"]', JSON.stringify(state));
+            t.check("no remove button without a WPS", await frame.locator("#wpsRemoveBtn").count() === 0);
+            t.check("status names the WPS", (await frame.textContent("#status")).includes("WPS removed: WPS T-9 · test.pdf"));
+            t.check("overview without WPS section", !(await frame.evaluate(() => buildProgramOverviewHtml("x", ""))).includes("WPS – ranges and check"));
+        }
     }
 ];

@@ -3526,6 +3526,11 @@
             padding: 16px 18px;
         }
 
+        /* "Remove WPS" rechts in der Ladeleiste */
+        .wps-remove-btn {
+            margin-left: auto;
+        }
+
         .wps-drop {
             display: flex;
             flex-wrap: wrap;

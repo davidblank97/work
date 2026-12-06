@@ -97,6 +97,8 @@ Heat Input und WPS stehen auf **einer Seite**, von oben nach unten im Ablauf: Sc
 
 **Zuklappen:** Sobald eine WPS uebernommen ist (`Apply`), sind „WPS document“ und „WPS ranges in use“ zugeklappt; rechts im Titel steht eine Kurzinfo (z. B. „WPS HIC-O01-1P · 4 passes“). Ein Klick auf den Titel oder auf einen Schritt der Leiste klappt sie wieder auf. Waehrend ein Entwurf offen ist, bleiben sie offen. Beim Bearbeiten bleibt die Seite an ihrer Scroll-Position.
 
+**WPS entfernen:** Ist eine WPS uebernommen, steht in „WPS document“ rechts der Knopf `Remove WPS`. Nach einer Rueckfrage werden die gespeicherte WPS (Bereiche, Zuordnung der Schedules, Pruefmodus) und die Zielbereiche aus der WPS geloescht; WPS-Pruefung und WPS-Abschnitt der Programmuebersicht entfallen. Eigene Zielbereiche (Own target ranges) und die Schedules selbst bleiben unveraendert. Danach kann eine andere WPS geladen werden.
+
 **Schritt-Leiste:** Oben zeigt eine Leiste die fuenf Schritte `Load WPS` → `Check ranges` → `Assign schedules` → `Apply` → `Check and fit`. Gruen = erledigt, orange = offen, gelb = Hinweis (z. B. „2 not assigned“, „3 outside“). Ein Klick auf einen Schritt springt zum passenden Bereich. Eine leere Lage ohne zugeordnete Schedules (z. B. die Hand-Wurzel) zaehlt nicht als offener Punkt.
 
 Liest die Parametertabelle einer **WPS als digitale PDF** ein (Text markierbar; eingescannte Dokumente enthalten keinen Text, dann die Werte von Hand eintragen). Alles laeuft offline im Browser (pdf.js eingebettet).
