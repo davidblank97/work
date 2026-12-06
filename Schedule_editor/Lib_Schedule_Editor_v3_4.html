@@ -73,6 +73,8 @@
                 "Date": "Datum",
                 "Time": "Zeit",
                 "Total": "Gesamt",
+                "Remove WPS": "WPS entfernen",
+                "Remove the applied WPS: ranges, schedule assignment and the heat input target ranges from the WPS. Own target ranges and the schedules stay unchanged.": "Die übernommene WPS entfernen: Bereiche, Zuordnung der Schedules und die Zielbereiche der Wärmeeinbringung aus der WPS. Eigene Zielbereiche und die Schedules bleiben unverändert.",
                 "manual stop": "manual stop",
                 "manual stop (mode 2)": "manual stop (mode 2)",
                 "mode 2 = manual stop (infinite time): segment_time is not used": "mode 2 = manual stop (unendliche Zeit): segment_time wird nicht verwendet",
@@ -907,6 +909,8 @@
                 [/Segment (\d+) set to (\S+) mm\./, "Segment $1 auf $2 mm gesetzt."],
                 [/Edit (length \(mm\)|angle \(°\)|turns); segment_time is recalculated and the other segments adjust/, "$1 bearbeiten; segment_time wird neu berechnet und die anderen Segmente passen sich an"],
                 [/Edit Length \(mm\); segment_time is recalculated and the other segments adjust/, "Länge (mm) bearbeiten; segment_time wird neu berechnet und die anderen Segmente passen sich an"],
+                [/^Remove (.+)\? Its ranges, the schedule assignment and its heat input target ranges are deleted\.$/, "$1 entfernen? Die Bereiche, die Zuordnung der Schedules und die Zielbereiche aus der WPS werden gelöscht."],
+                [/^WPS removed: (.+)\.$/, "WPS entfernt: $1."],
                 [/Estimated weld time: (.+) \(manual stop: 1 turn\)/, "Geschätzte Schweißzeit: $1 (manual stop: 1 Umdrehung)"],
                 [/^(.+) \/ turn$/, "$1 / Umdrehung"],
                 [/^Segment (\d+) · manual stop \(∞\)$/, "Segment $1 · manual stop (∞)"],
@@ -5342,6 +5346,11 @@
         /* WPS IMPORT / CHECK */
         .wps-panel {
             padding: 16px 18px;
+        }
+
+        /* "Remove WPS" rechts in der Ladeleiste */
+        .wps-remove-btn {
+            margin-left: auto;
         }
 
         .wps-drop {
@@ -15304,6 +15313,14 @@ ${globalKeys.length ? `
             return store;
         }
 
+        // Entfernen: gespeicherte WPS (Bereiche, Zuordnung, Pruefmodus) und ihre Heat-Input-Ziel-Bereiche loeschen;
+        // eigene Ziel-Bereiche bleiben. Die Schedules selbst werden nicht veraendert.
+        function removeWps() {
+            try { localStorage.removeItem(WPS_STORE_KEY); } catch (error) { console.warn("Could not remove the WPS ranges.", error); }
+            saveHeatInputTargets(readHeatInputTargets().filter(target => target.source !== "wps"));
+            wpsDraft = null;
+        }
+
         // Teilbereich fuer Puls/Grund, falls die WPS ihn getrennt angibt; sonst der gemeinsame Bereich.
         const wpsPartRange = (range, part) => (part && range?.[part] ? range[part] : range);
         const wpsKeyPart = key => (/^pri_/.test(key) ? "pri" : /^bkg_/.test(key) ? "bkg" : key === "indwell" ? "in" : key === "outdwell" ? "out" : "");
@@ -15947,6 +15964,22 @@ ${globalKeys.length ? `
             status.className = "wps-status";
             status.id = "wpsStatus";
             drop.append(pick, input, hint, status);
+            if (store) {
+                const remove = document.createElement("button");
+                remove.type = "button";
+                remove.id = "wpsRemoveBtn";
+                remove.className = "btn-secondary wps-remove-btn";
+                remove.textContent = "Remove WPS";
+                remove.title = "Remove the applied WPS: ranges, schedule assignment and the heat input target ranges from the WPS. Own target ranges and the schedules stay unchanged.";
+                remove.onclick = () => {
+                    const name = [store.wpsNumber ? `WPS ${store.wpsNumber}` : "", store.document].filter(Boolean).join(" · ") || "the WPS";
+                    if (!window.confirm(`Remove ${name}? Its ranges, the schedule assignment and its heat input target ranges are deleted.`)) return;
+                    removeWps();
+                    renderWps();
+                    document.getElementById("status").textContent = `WPS removed: ${name}.`;
+                };
+                drop.appendChild(remove);
+            }
             const load = async file => {
                 if (!file) return;
                 status.textContent = `Reading ${file.name}…`;

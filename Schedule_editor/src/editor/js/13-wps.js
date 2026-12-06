@@ -636,6 +636,14 @@
             return store;
         }
 
+        // Entfernen: gespeicherte WPS (Bereiche, Zuordnung, Pruefmodus) und ihre Heat-Input-Ziel-Bereiche loeschen;
+        // eigene Ziel-Bereiche bleiben. Die Schedules selbst werden nicht veraendert.
+        function removeWps() {
+            try { localStorage.removeItem(WPS_STORE_KEY); } catch (error) { console.warn("Could not remove the WPS ranges.", error); }
+            saveHeatInputTargets(readHeatInputTargets().filter(target => target.source !== "wps"));
+            wpsDraft = null;
+        }
+
         // Teilbereich fuer Puls/Grund, falls die WPS ihn getrennt angibt; sonst der gemeinsame Bereich.
         const wpsPartRange = (range, part) => (part && range?.[part] ? range[part] : range);
         const wpsKeyPart = key => (/^pri_/.test(key) ? "pri" : /^bkg_/.test(key) ? "bkg" : key === "indwell" ? "in" : key === "outdwell" ? "out" : "");
@@ -1279,6 +1287,22 @@
             status.className = "wps-status";
             status.id = "wpsStatus";
             drop.append(pick, input, hint, status);
+            if (store) {
+                const remove = document.createElement("button");
+                remove.type = "button";
+                remove.id = "wpsRemoveBtn";
+                remove.className = "btn-secondary wps-remove-btn";
+                remove.textContent = "Remove WPS";
+                remove.title = "Remove the applied WPS: ranges, schedule assignment and the heat input target ranges from the WPS. Own target ranges and the schedules stay unchanged.";
+                remove.onclick = () => {
+                    const name = [store.wpsNumber ? `WPS ${store.wpsNumber}` : "", store.document].filter(Boolean).join(" · ") || "the WPS";
+                    if (!window.confirm(`Remove ${name}? Its ranges, the schedule assignment and its heat input target ranges are deleted.`)) return;
+                    removeWps();
+                    renderWps();
+                    document.getElementById("status").textContent = `WPS removed: ${name}.`;
+                };
+                drop.appendChild(remove);
+            }
             const load = async file => {
                 if (!file) return;
                 status.textContent = `Reading ${file.name}…`;
