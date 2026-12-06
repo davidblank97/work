@@ -477,6 +477,7 @@
                                     fileName: file.name, schedule, date: log.header.DATE || '',
                                     pass: wdrPassType(schedule) !== 'Other' ? wdrPassType(schedule) : wdrPassType(file.name),
                                     bead: wdrBeadId(file.name, schedule),
+                                    layerDiameter: wdrLayerDiameter(file.name),
                                     evaluation: { result: evaluation.result }, // ohne Spalten (Speicher)
                                     target
                                 };

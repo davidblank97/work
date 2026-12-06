@@ -361,16 +361,28 @@
             return "Other";
         }
 
-        // "…_L21_B42…" oder "Layer 7 Bead 12" -> { label, layer, bead }
+        // "…Test 2 L3 B4.3_…", "…_L21_B42…" oder "Layer 7 Bead 12" -> { label, layer, bead, part, suffix }
+        // ".3" = Teil der Raupe (nach jeder Unterbrechung weitergezaehlt), 0 ohne Teil
         function wdrBeadId(...texts) {
+            const result = match => ({
+                label: `L${match[1]}_B${match[2]}${match[3] ? "." + match[3] : ""}${match[4] || ""}`,
+                layer: +match[1], bead: +match[2], part: match[3] ? +match[3] : 0, suffix: match[4] || ""
+            });
             for (const text of texts) {
                 const value = String(text || "");
-                let match = value.match(/L(\d+)_B(\d+)(-\d+)?/i);
-                if (match) return { label: `L${match[1]}_B${match[2]}${match[3] || ""}`, layer: +match[1], bead: +match[2], suffix: match[3] || "" };
-                match = value.match(/Layer\s*(\d+)\s*Bead\s*(\d+)(-\d+)?/i);
-                if (match) return { label: `L${match[1]}_B${match[2]}${match[3] || ""}`, layer: +match[1], bead: +match[2], suffix: match[3] || "" };
+                let match = value.match(/(?:^|[^A-Za-z])L(\d+)[\s_-]*B(\d+)(?:\.(\d+))?(-\d+)?/i);
+                if (match) return result(match);
+                match = value.match(/Layer\s*(\d+)\s*Bead\s*(\d+)(?:\.(\d+))?(-\d+)?/i);
+                if (match) return result(match);
             }
-            return { label: "", layer: Infinity, bead: Infinity, suffix: "" };
+            return { label: "", layer: Infinity, bead: Infinity, part: 0, suffix: "" };
+        }
+
+        // "…_764.000_694.000_0.csv": vorletzte Zahl = gewaehlter Layer diameter (mm), sonst null
+        function wdrLayerDiameter(fileName) {
+            const base = String(fileName || "").replace(/\.[^.]*$/, "");
+            const match = base.match(/_(\d+(?:[.,]\d+)?)_(\d+(?:[.,]\d+)?)_\d+$/);
+            return match ? parseFloat(match[2].replace(",", ".")) : null;
         }
 
         // Ziel-Bereiche des Schedule Editors (gleiche Herkunft, localStorage), Zuordnung ueber die

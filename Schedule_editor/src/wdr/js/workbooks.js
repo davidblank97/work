@@ -196,7 +196,7 @@
 
             /* Raw data (optional): komplette CSV mit allen Logspalten */
             if (settings.rawSheet) {
-                const raw = new XlSheet("Raw data", { widths: Array(16).fill(12) });
+                const raw = new XlSheet("Raw data", { widths: Array(17).fill(12) });
                 const lines = text.split(/\r?\n/);
                 let rawRow = 1;
                 for (let index = 0; index < lines.length; index++) {
@@ -217,12 +217,12 @@
 
         // Sammeltabelle aller Raupen (Aufbau wie WPQ_…_Heat-input.xlsx, korrigierte Ueberschriften).
         async function buildSummaryWorkbook(entries, settings) {
-            const sheet = new XlSheet("Heat input", { selected: true, freezeRows: 2, widths: [11, 11, 9, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 13, 13, 11, 10, 10, 10, 16, 34, 30, 40, 12] });
+            const sheet = new XlSheet("Heat input", { selected: true, freezeRows: 2, widths: [11, 11, 10, 9, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 13, 13, 11, 10, 10, 10, 16, 34, 30, 40, 12] });
             const statHeaders = WDR_STAT_COLUMNS.map(item => item[1]);
-            sheet.row(1, ["Pass", "Bead", "Preheat", ...statHeaders, "Energy / distance\nk·ΣU·I·Δt / Σv·Δt", "Machine segment\naverage", "Weld time", "Wire length", "Wire\nconsumption", `Shielding gas\n${settings.gasType}`, "Target range", "Status (per period min/max)", "Schedule", "File", "Date"].map(text => ({ v: text, s: XL_STYLE.header })), 75);
-            sheet.row(2, ["", "", "°C", ...statHeaders.map(() => "kJ/mm"), "kJ/mm", "kJ/mm", "h:mm:ss", "m", "kg", "l", "kJ/mm", "", "", "", ""].map(text => ({ v: text, s: XL_STYLE.header })));
+            sheet.row(1, ["Pass", "Bead", "Layer\ndiameter", "Preheat", ...statHeaders, "Energy / distance\nk·ΣU·I·Δt / Σv·Δt", "Machine segment\naverage", "Weld time", "Wire length", "Wire\nconsumption", `Shielding gas\n${settings.gasType}`, "Target range", "Status (per period min/max)", "Schedule", "File", "Date"].map(text => ({ v: text, s: XL_STYLE.header })), 75);
+            sheet.row(2, ["", "", "mm", "°C", ...statHeaders.map(() => "kJ/mm"), "kJ/mm", "kJ/mm", "h:mm:ss", "m", "kg", "l", "kJ/mm", "", "", "", ""].map(text => ({ v: text, s: XL_STYLE.header })));
             const sorted = [...entries].sort((x, y) => WDR_PASS_ORDER.indexOf(x.pass) - WDR_PASS_ORDER.indexOf(y.pass)
-                || x.bead.layer - y.bead.layer || x.bead.bead - y.bead.bead || x.bead.suffix.localeCompare(y.bead.suffix) || x.fileName.localeCompare(y.fileName));
+                || x.bead.layer - y.bead.layer || x.bead.bead - y.bead.bead || x.bead.part - y.bead.part || x.bead.suffix.localeCompare(y.bead.suffix) || x.fileName.localeCompare(y.fileName));
             const groups = new Map();
             sorted.forEach((entry, index) => {
                 const rowNumber = index + 3;
@@ -237,7 +237,8 @@
                     return XL_STYLE.number;
                 };
                 sheet.row(rowNumber, [
-                    entry.pass, entry.bead.label || "–", null,
+                    entry.pass, entry.bead.label || "–",
+                    Number.isFinite(entry.layerDiameter) ? { v: entry.layerDiameter, s: XL_STYLE.number } : "–", null,
                     ...values.map((value, valueIndex) => Number.isFinite(value) ? { v: value, s: rangeStyle(valueIndex) } : "n/a"),
                     Number.isFinite(r.energyPerDistance) ? { v: r.energyPerDistance, s: XL_STYLE.number } : "n/a",
                     Number.isFinite(r.machine?.heatInput) ? { v: r.machine.heatInput, s: XL_STYLE.number } : "n/a",
@@ -255,27 +256,27 @@
             const lastDataRow = sorted.length + 2;
             const sumOf = (key, from, to) => sorted.slice(from - 3, to - 2).map(entry => entry.evaluation.result[key]).filter(Number.isFinite).reduce((sum, value) => sum + value, 0);
             // Summenzeile: gesamte Schweisszeit und Drahtverbrauch
-            sheet.row(lastDataRow + 1, [{ v: "Total", s: XL_STYLE.bold }, ...Array(16).fill(null),
-                { f: `SUM(R3:R${lastDataRow})`, v: sumOf("weldTime", 3, lastDataRow) / 86400, s: XL_STYLE.boldDuration },
-                { f: `SUM(S3:S${lastDataRow})`, v: sumOf("wireLength", 3, lastDataRow), s: XL_STYLE.boldNumber },
-                { f: `SUM(T3:T${lastDataRow})`, v: sumOf("wireMass", 3, lastDataRow), s: XL_STYLE.boldNumber },
-                { f: `SUM(U3:U${lastDataRow})`, v: sumOf("gasVolume", 3, lastDataRow), s: XL_STYLE.boldNumber }]);
-            // Gruppenblock: Mittel je Lage (Spalte I = average per period, wie in der WPQ-Datei), Schweisszeit und Draht je Lage
+            sheet.row(lastDataRow + 1, [{ v: "Total", s: XL_STYLE.bold }, ...Array(17).fill(null),
+                { f: `SUM(S3:S${lastDataRow})`, v: sumOf("weldTime", 3, lastDataRow) / 86400, s: XL_STYLE.boldDuration },
+                { f: `SUM(T3:T${lastDataRow})`, v: sumOf("wireLength", 3, lastDataRow), s: XL_STYLE.boldNumber },
+                { f: `SUM(U3:U${lastDataRow})`, v: sumOf("wireMass", 3, lastDataRow), s: XL_STYLE.boldNumber },
+                { f: `SUM(V3:V${lastDataRow})`, v: sumOf("gasVolume", 3, lastDataRow), s: XL_STYLE.boldNumber }]);
+            // Gruppenblock: Mittel je Lage (Spalte J = average per period, wie in der WPQ-Datei), Schweisszeit und Draht je Lage
             const blockRow = lastDataRow + 3;
-            sheet.row(blockRow, ["Per pass (average per period, column I)", null, null, "MIN", "MAX", "AVERAGE", "Beads", "Weld time", "Wire (kg)", "Gas (l)"].map((text, index) => text === null ? null : { v: text, s: index === 0 ? XL_STYLE.bold : XL_STYLE.header }));
+            sheet.row(blockRow, ["Per pass (average per period, column J)", null, null, "MIN", "MAX", "AVERAGE", "Beads", "Weld time", "Wire (kg)", "Gas (l)"].map((text, index) => text === null ? null : { v: text, s: index === 0 ? XL_STYLE.bold : XL_STYLE.header }));
             let groupRow = blockRow + 1;
             groups.forEach((range, pass) => {
-                const ref = `I${range.first}:I${range.last}`;
+                const ref = `J${range.first}:J${range.last}`;
                 const values = sorted.slice(range.first - 3, range.last - 2).map(entry => entry.evaluation.result.perPeriod.avg).filter(Number.isFinite);
                 sheet.row(groupRow++, [{ v: pass, s: XL_STYLE.bold }, null, null,
                     values.length ? { f: `MIN(${ref})`, v: Math.min(...values), s: XL_STYLE.number } : "n/a",
                     values.length ? { f: `MAX(${ref})`, v: Math.max(...values), s: XL_STYLE.number } : "n/a",
                     values.length ? { f: `AVERAGE(${ref})`, v: values.reduce((sum, value) => sum + value, 0) / values.length, s: XL_STYLE.number } : "n/a",
                     range.last - range.first + 1,
-                    { f: `SUM(R${range.first}:R${range.last})`, v: sumOf("weldTime", range.first, range.last) / 86400, s: XL_STYLE.duration },
-                    { f: `SUM(T${range.first}:T${range.last})`, v: sumOf("wireMass", range.first, range.last), s: XL_STYLE.number3 },
-                    { f: `SUM(U${range.first}:U${range.last})`, v: sumOf("gasVolume", range.first, range.last), s: XL_STYLE.number }]);
+                    { f: `SUM(S${range.first}:S${range.last})`, v: sumOf("weldTime", range.first, range.last) / 86400, s: XL_STYLE.duration },
+                    { f: `SUM(U${range.first}:U${range.last})`, v: sumOf("wireMass", range.first, range.last), s: XL_STYLE.number3 },
+                    { f: `SUM(V${range.first}:V${range.last})`, v: sumOf("gasVolume", range.first, range.last), s: XL_STYLE.number }]);
             });
-            sheet.row(groupRow + 1, [{ v: `Process factor k = ${settings.processFactor}. Columns D–O correspond to row 4 (Q–AB) of each evaluation workbook; headers corrected (W–Y: instantaneous Method A, Z–AB: Method C). Bead from the file name (L…_B… or "Layer … Bead …"), pass from the schedule name. Weld time = duration of the log; wire = wire feed integrated over the whole weld, Ø ${settings.wireDiameter} mm, density ${settings.wireDensity} g/cm³; shielding gas = ${settings.gasFlow} l/min (${settings.gasType}) × weld time, without pre- and post-flow.`, s: XL_STYLE.note }]);
+            sheet.row(groupRow + 1, [{ v: `Process factor k = ${settings.processFactor}. Columns E–P correspond to row 4 (Q–AB) of each evaluation workbook; headers corrected (W–Y: instantaneous Method A, Z–AB: Method C). Bead from the file name (L3 B4.3 = layer 3, bead 4, part 3 after an interruption; also L…_B… or "Layer … Bead …"), layer diameter = second-to-last number of the file name (…_764.000_694.000_0), pass from the schedule name. Weld time = duration of the log; wire = wire feed integrated over the whole weld, Ø ${settings.wireDiameter} mm, density ${settings.wireDensity} g/cm³; shielding gas = ${settings.gasFlow} l/min (${settings.gasType}) × weld time, without pre- and post-flow.`, s: XL_STYLE.note }]);
             return xlBuildWorkbook([{ sheet }]);
         }
