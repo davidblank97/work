@@ -138,6 +138,23 @@ module.exports = [
                 window.dispatchEvent(new Event("focus"));
             });
             t.check("target ranges found", (await frame.textContent("#eval-targets-info")).includes("2 target ranges"));
+            const naming = await frame.evaluate(() => {
+                const name = "DL_2026-11-25_16-34-52_Test 2 L3 B4.3_764.000_694.000_0.csv";
+                const ids = ["L3 B4.10", "L3 B4.2", "L3 B4"].map(text => wdrBeadId(text))
+                    .sort((x, y) => x.layer - y.layer || x.bead - y.bead || x.part - y.part).map(id => id.label);
+                return { bead: wdrBeadId(name), diameter: wdrLayerDiameter(name), none: wdrLayerDiameter("plain.csv"),
+                    old: wdrBeadId("…_L21_B42").label, layer: wdrBeadId("Layer 7 Bead 12 Out").label, ids,
+                    info: document.querySelector("#wdrNameInfo")?.textContent || "" };
+            });
+            t.check("bead with part from the file name", naming.bead.label === "L3_B4.3" && naming.bead.layer === 3 && naming.bead.bead === 4 && naming.bead.part === 3, JSON.stringify(naming.bead));
+            t.check("older bead names", naming.old === "L21_B42" && naming.layer === "L7_B12", JSON.stringify(naming));
+            t.check("layer diameter from the file name", naming.diameter === 694 && naming.none === null, JSON.stringify(naming));
+            t.check("bead parts sorted numerically", naming.ids.join() === "L3_B4,L3_B4.2,L3_B4.10", naming.ids.join());
+            t.check("file name info box", naming.info.includes("L3 B4.3_764.000_694.000_0") && naming.info.includes("694.000"), naming.info.slice(0, 120));
+            await frame.click("#wdrNameInfoBtn");
+            t.check("? opens the file name info", await frame.$eval("#wdrNameInfo", dialog => dialog.open && dialog.textContent.includes("Pipe diameter")));
+            await frame.click("#wdrNameInfoClose");
+            t.check("info closes", await frame.$eval("#wdrNameInfo", dialog => !dialog.open));
 
             await frame.check("#eval-raw");
             const logPath = path.join(t.tmpDir, "DL_2026-07-09_02-37-06_0408-WPQ_O01_ext_CAP_1_PK_764_N1_L21_B42.csv");
@@ -198,19 +215,19 @@ module.exports = [
 
             const summary = out.files[summaryName]["Heat input"];
             const row = summary[2];
-            t.check("summary row", row[0] === "Cap" && row[1] === "L21_B42" && near(row[6], 0.36) && near(row[8], 0.36), JSON.stringify(row));
-            t.check("summary status", String(row[22]).startsWith("outside Cap") && String(row[21]) === "Cap 0.4 – 0.6", JSON.stringify(row.slice(15)));
+            t.check("summary row", row[0] === "Cap" && row[1] === "L21_B42" && row[2] === "–" && near(row[7], 0.36) && near(row[9], 0.36), JSON.stringify(row));
+            t.check("summary status", String(row[23]).startsWith("outside Cap") && String(row[22]) === "Cap 0.4 – 0.6", JSON.stringify(row.slice(16)));
             // Schutzgas: Standard 12 l/min Ar 4.6 × 29.99 s
             const gasL = 29.99 / 60 * 12;
-            t.check("summary gas per bead", near(row[20], gasL, 1e-9) && summary[1][20] === "l" && String(summary[0][20]).includes("Ar 4.6"), JSON.stringify([summary[0][20], summary[1][20], row[20]]));
+            t.check("summary gas per bead", near(row[21], gasL, 1e-9) && summary[1][21] === "l" && String(summary[0][21]).includes("Ar 4.6"), JSON.stringify([summary[0][21], summary[1][21], row[21]]));
             t.check("factors: gas", near(factorValue(factors, "Shielding gas (l)"), gasL, 1e-9));
             // Draht 100 cm/min ueber 29.99 s = 0.49983 m; Ø 0.8 mm Stahl (7.85 g/cm³) -> 0.4998 · 0.50265 · 7.85 g
             const wireM = 29.99 / 60; // m (100 cm/min)
             const wireKg = wireM * Math.PI * 0.4 * 0.4 * 7.85 / 1000;
-            t.check("summary weld time and wire", near(row[17], 29.99 / 86400, 1e-9) && near(row[18], wireM, 1e-9) && near(row[19], wireKg, 1e-8), JSON.stringify(row.slice(17, 20)));
-            t.check("summary units", summary[1][17] === "h:mm:ss" && summary[1][18] === "m" && summary[1][19] === "kg", JSON.stringify(summary[1].slice(17, 20)));
+            t.check("summary weld time and wire", near(row[18], 29.99 / 86400, 1e-9) && near(row[19], wireM, 1e-9) && near(row[20], wireKg, 1e-8), JSON.stringify(row.slice(18, 21)));
+            t.check("summary units", summary[1][2] === "mm" && summary[1][18] === "h:mm:ss" && summary[1][19] === "m" && summary[1][20] === "kg", JSON.stringify(summary[1].slice(17, 21)));
             const total = summary.find(line => line[0] === "Total") || [];
-            t.check("summary total", near(total[17], 29.99 / 86400, 1e-9) && near(total[19], wireKg, 1e-8) && near(total[20], gasL, 1e-9), JSON.stringify(total));
+            t.check("summary total", near(total[18], 29.99 / 86400, 1e-9) && near(total[20], wireKg, 1e-8) && near(total[21], gasL, 1e-9), JSON.stringify(total));
             const blockIndex = summary.findIndex(line => line[3] === "MIN" && line[4] === "MAX" && line[5] === "AVERAGE");
             const group = summary[blockIndex + 1] || [];
             t.check("summary group block", blockIndex > 2 && group[0] === "Cap" && near(group[3], 0.36) && near(group[5], 0.36) && group[6] === 1 && near(group[8], wireKg, 1e-8) && near(group[9], gasL, 1e-9), JSON.stringify(summary.slice(3)));

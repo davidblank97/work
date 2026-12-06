@@ -610,6 +610,7 @@
 
                 // ---- WDR Converter ----
                 "1. Select CSV/XML source files or folders": "1. CSV/XML-Quelldateien oder -Ordner auswählen",
+                "How the log file names must look": "Wie die Log-Dateinamen aussehen müssen",
                 "2. Heat input evaluation": "2. Auswertung der Wärmeeinbringung",
                 "3. Output format": "3. Ausgabeformat",
                 "4. Download": "4. Download",
@@ -16762,6 +16763,79 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             line-height: 1.5;
         }
 
+        /* Infobox Dateinamen (Panel 1) */
+        .panel-header-help {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .panel-header-help .help-btn {
+            width: 24px;
+            height: 24px;
+            min-height: 0;
+            padding: 0;
+            border-radius: 50%;
+            font-size: 13px;
+            font-weight: 700;
+            line-height: 1;
+        }
+
+        .wdr-name-info {
+            max-width: 640px;
+            border: 1px solid var(--border-strong);
+            border-radius: 8px;
+            padding: 14px 18px;
+            background: var(--bg-panel-header);
+            font-size: 12px;
+            line-height: 1.5;
+            color: var(--text-main);
+        }
+
+        .wdr-name-info::backdrop {
+            background: rgba(0, 0, 0, 0.5);
+        }
+
+        .wdr-name-info-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            color: var(--text-heading);
+            font-size: 13px;
+        }
+
+        .wdr-name-info-head button {
+            min-height: 0;
+            padding: 2px 8px;
+        }
+
+        .wdr-name-info .wdr-name-example {
+            margin: 8px 0;
+        }
+
+        .wdr-name-info table {
+            border-collapse: collapse;
+            margin-bottom: 6px;
+        }
+
+        .wdr-name-info td {
+            padding: 2px 10px 2px 0;
+            vertical-align: top;
+        }
+
+        .wdr-name-info code {
+            font-family: Consolas, "Courier New", monospace;
+            font-size: 11.5px;
+        }
+
+        /* Sprachumschaltung (shared/i18n.js): Textbloecke je Sprache */
+        html:not([lang="de"]) [data-lang="de"],
+        html[lang="de"] [data-lang="en"] {
+            display: none !important;
+        }
+
         /* BUTTONS */
         button {
             background: var(--accent);
@@ -17027,7 +17101,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
     <div id="content">
         <div class="panel">
-            <div class="panel-header">1. Select CSV/XML source files or folders</div>
+            <div class="panel-header panel-header-help">1. Select CSV/XML source files or folders
+                <button type="button" class="help-btn" id="wdrNameInfoBtn" title="How the log file names must look" aria-label="How the log file names must look">?</button></div>
             <div class="panel-body">
                 <div class="drop-zone" id="drop-zone">
                     <p>Drop files/folders here or use the buttons</p>
@@ -17043,6 +17118,38 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                         multiple>
                 </div>
                 <div class="file-listbox" id="file-listbox" style="display: none;"></div>
+                <!-- Infobox: wie die Log-Dateinamen aussehen muessen (Raupe, Teil, Layer diameter) -->
+                <dialog class="wdr-name-info" id="wdrNameInfo" aria-labelledby="wdrNameInfoTitle">
+                    <div class="wdr-name-info-head"><strong id="wdrNameInfoTitle"><span data-lang="en">How the log file names must look</span><span data-lang="de">Wie die Log-Dateinamen aussehen müssen</span></strong>
+                        <button type="button" class="btn-secondary" id="wdrNameInfoClose" aria-label="Close">✕</button></div>
+                    <p class="wdr-name-example" data-no-i18n><code>DL_2026-11-25_16-34-52_Test 2 L3 B4.3_764.000_694.000_0.csv</code></p>
+                    <div data-lang="en">
+                        <table>
+                            <tr><td><code>DL_2026-11-25_16-34-52</code></td><td>Date and time of the log (written by the machine)</td></tr>
+                            <tr><td><code>Test 2</code></td><td>Free name</td></tr>
+                            <tr><td><code>L3</code></td><td>Layer 3</td></tr>
+                            <tr><td><code>B4</code></td><td>Bead 4</td></tr>
+                            <tr><td><code>.3</code></td><td>Part 3 of the bead: counted up after each interruption (<code>.1</code>, <code>.2</code>, …); optional</td></tr>
+                            <tr><td><code>764.000</code></td><td>Pipe diameter (mm)</td></tr>
+                            <tr><td><code>694.000</code></td><td>Selected layer diameter (mm), shown in the summary column „Layer diameter“</td></tr>
+                            <tr><td><code>0</code></td><td>Counter of the machine</td></tr>
+                        </table>
+                        <p>Also recognised: <code>L21_B42</code> and <code>Layer 7 Bead 12</code>. The pass (Root, Hot pass, Fill, Cap) comes from the schedule name in the log header (4-digit index, e.g. <code>0402-Hotpass1</code>). Without a recognised bead the summary shows „–“.</p>
+                    </div>
+                    <div data-lang="de">
+                        <table>
+                            <tr><td><code>DL_2026-11-25_16-34-52</code></td><td>Datum und Uhrzeit des Logs (schreibt die Maschine)</td></tr>
+                            <tr><td><code>Test 2</code></td><td>Freier Name</td></tr>
+                            <tr><td><code>L3</code></td><td>Lage (Layer) 3</td></tr>
+                            <tr><td><code>B4</code></td><td>Raupe (Bead) 4</td></tr>
+                            <tr><td><code>.3</code></td><td>Teil 3 der Raupe: nach jeder Unterbrechung weitergezählt (<code>.1</code>, <code>.2</code>, …); optional</td></tr>
+                            <tr><td><code>764.000</code></td><td>Rohrdurchmesser (mm)</td></tr>
+                            <tr><td><code>694.000</code></td><td>Gewählter Layer diameter (mm), steht in der Summary-Spalte „Layer diameter“</td></tr>
+                            <tr><td><code>0</code></td><td>Zähler der Maschine</td></tr>
+                        </table>
+                        <p>Ebenfalls erkannt: <code>L21_B42</code> und <code>Layer 7 Bead 12</code>. Die Lage (Root, Hot pass, Fill, Cap) kommt aus dem Schedule-Namen im Log-Kopf (4-stelliger Index, z. B. <code>0402-Hotpass1</code>). Ohne erkannte Raupe steht in der Summary „–“.</p>
+                    </div>
+                </dialog>
             </div>
         </div>
 
@@ -17491,16 +17598,28 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             return "Other";
         }
 
-        // "…_L21_B42…" oder "Layer 7 Bead 12" -> { label, layer, bead }
+        // "…Test 2 L3 B4.3_…", "…_L21_B42…" oder "Layer 7 Bead 12" -> { label, layer, bead, part, suffix }
+        // ".3" = Teil der Raupe (nach jeder Unterbrechung weitergezaehlt), 0 ohne Teil
         function wdrBeadId(...texts) {
+            const result = match => ({
+                label: `L${match[1]}_B${match[2]}${match[3] ? "." + match[3] : ""}${match[4] || ""}`,
+                layer: +match[1], bead: +match[2], part: match[3] ? +match[3] : 0, suffix: match[4] || ""
+            });
             for (const text of texts) {
                 const value = String(text || "");
-                let match = value.match(/L(\d+)_B(\d+)(-\d+)?/i);
-                if (match) return { label: `L${match[1]}_B${match[2]}${match[3] || ""}`, layer: +match[1], bead: +match[2], suffix: match[3] || "" };
-                match = value.match(/Layer\s*(\d+)\s*Bead\s*(\d+)(-\d+)?/i);
-                if (match) return { label: `L${match[1]}_B${match[2]}${match[3] || ""}`, layer: +match[1], bead: +match[2], suffix: match[3] || "" };
+                let match = value.match(/(?:^|[^A-Za-z])L(\d+)[\s_-]*B(\d+)(?:\.(\d+))?(-\d+)?/i);
+                if (match) return result(match);
+                match = value.match(/Layer\s*(\d+)\s*Bead\s*(\d+)(?:\.(\d+))?(-\d+)?/i);
+                if (match) return result(match);
             }
-            return { label: "", layer: Infinity, bead: Infinity, suffix: "" };
+            return { label: "", layer: Infinity, bead: Infinity, part: 0, suffix: "" };
+        }
+
+        // "…_764.000_694.000_0.csv": vorletzte Zahl = gewaehlter Layer diameter (mm), sonst null
+        function wdrLayerDiameter(fileName) {
+            const base = String(fileName || "").replace(/\.[^.]*$/, "");
+            const match = base.match(/_(\d+(?:[.,]\d+)?)_(\d+(?:[.,]\d+)?)_\d+$/);
+            return match ? parseFloat(match[2].replace(",", ".")) : null;
         }
 
         // Ziel-Bereiche des Schedule Editors (gleiche Herkunft, localStorage), Zuordnung ueber die
@@ -17890,7 +18009,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
             /* Raw data (optional): komplette CSV mit allen Logspalten */
             if (settings.rawSheet) {
-                const raw = new XlSheet("Raw data", { widths: Array(16).fill(12) });
+                const raw = new XlSheet("Raw data", { widths: Array(17).fill(12) });
                 const lines = text.split(/\r?\n/);
                 let rawRow = 1;
                 for (let index = 0; index < lines.length; index++) {
@@ -17911,12 +18030,12 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
         // Sammeltabelle aller Raupen (Aufbau wie WPQ_…_Heat-input.xlsx, korrigierte Ueberschriften).
         async function buildSummaryWorkbook(entries, settings) {
-            const sheet = new XlSheet("Heat input", { selected: true, freezeRows: 2, widths: [11, 11, 9, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 13, 13, 11, 10, 10, 10, 16, 34, 30, 40, 12] });
+            const sheet = new XlSheet("Heat input", { selected: true, freezeRows: 2, widths: [11, 11, 10, 9, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 13, 13, 11, 10, 10, 10, 16, 34, 30, 40, 12] });
             const statHeaders = WDR_STAT_COLUMNS.map(item => item[1]);
-            sheet.row(1, ["Pass", "Bead", "Preheat", ...statHeaders, "Energy / distance\nk·ΣU·I·Δt / Σv·Δt", "Machine segment\naverage", "Weld time", "Wire length", "Wire\nconsumption", `Shielding gas\n${settings.gasType}`, "Target range", "Status (per period min/max)", "Schedule", "File", "Date"].map(text => ({ v: text, s: XL_STYLE.header })), 75);
-            sheet.row(2, ["", "", "°C", ...statHeaders.map(() => "kJ/mm"), "kJ/mm", "kJ/mm", "h:mm:ss", "m", "kg", "l", "kJ/mm", "", "", "", ""].map(text => ({ v: text, s: XL_STYLE.header })));
+            sheet.row(1, ["Pass", "Bead", "Layer\ndiameter", "Preheat", ...statHeaders, "Energy / distance\nk·ΣU·I·Δt / Σv·Δt", "Machine segment\naverage", "Weld time", "Wire length", "Wire\nconsumption", `Shielding gas\n${settings.gasType}`, "Target range", "Status (per period min/max)", "Schedule", "File", "Date"].map(text => ({ v: text, s: XL_STYLE.header })), 75);
+            sheet.row(2, ["", "", "mm", "°C", ...statHeaders.map(() => "kJ/mm"), "kJ/mm", "kJ/mm", "h:mm:ss", "m", "kg", "l", "kJ/mm", "", "", "", ""].map(text => ({ v: text, s: XL_STYLE.header })));
             const sorted = [...entries].sort((x, y) => WDR_PASS_ORDER.indexOf(x.pass) - WDR_PASS_ORDER.indexOf(y.pass)
-                || x.bead.layer - y.bead.layer || x.bead.bead - y.bead.bead || x.bead.suffix.localeCompare(y.bead.suffix) || x.fileName.localeCompare(y.fileName));
+                || x.bead.layer - y.bead.layer || x.bead.bead - y.bead.bead || x.bead.part - y.bead.part || x.bead.suffix.localeCompare(y.bead.suffix) || x.fileName.localeCompare(y.fileName));
             const groups = new Map();
             sorted.forEach((entry, index) => {
                 const rowNumber = index + 3;
@@ -17931,7 +18050,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                     return XL_STYLE.number;
                 };
                 sheet.row(rowNumber, [
-                    entry.pass, entry.bead.label || "–", null,
+                    entry.pass, entry.bead.label || "–",
+                    Number.isFinite(entry.layerDiameter) ? { v: entry.layerDiameter, s: XL_STYLE.number } : "–", null,
                     ...values.map((value, valueIndex) => Number.isFinite(value) ? { v: value, s: rangeStyle(valueIndex) } : "n/a"),
                     Number.isFinite(r.energyPerDistance) ? { v: r.energyPerDistance, s: XL_STYLE.number } : "n/a",
                     Number.isFinite(r.machine?.heatInput) ? { v: r.machine.heatInput, s: XL_STYLE.number } : "n/a",
@@ -17949,28 +18069,28 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             const lastDataRow = sorted.length + 2;
             const sumOf = (key, from, to) => sorted.slice(from - 3, to - 2).map(entry => entry.evaluation.result[key]).filter(Number.isFinite).reduce((sum, value) => sum + value, 0);
             // Summenzeile: gesamte Schweisszeit und Drahtverbrauch
-            sheet.row(lastDataRow + 1, [{ v: "Total", s: XL_STYLE.bold }, ...Array(16).fill(null),
-                { f: `SUM(R3:R${lastDataRow})`, v: sumOf("weldTime", 3, lastDataRow) / 86400, s: XL_STYLE.boldDuration },
-                { f: `SUM(S3:S${lastDataRow})`, v: sumOf("wireLength", 3, lastDataRow), s: XL_STYLE.boldNumber },
-                { f: `SUM(T3:T${lastDataRow})`, v: sumOf("wireMass", 3, lastDataRow), s: XL_STYLE.boldNumber },
-                { f: `SUM(U3:U${lastDataRow})`, v: sumOf("gasVolume", 3, lastDataRow), s: XL_STYLE.boldNumber }]);
-            // Gruppenblock: Mittel je Lage (Spalte I = average per period, wie in der WPQ-Datei), Schweisszeit und Draht je Lage
+            sheet.row(lastDataRow + 1, [{ v: "Total", s: XL_STYLE.bold }, ...Array(17).fill(null),
+                { f: `SUM(S3:S${lastDataRow})`, v: sumOf("weldTime", 3, lastDataRow) / 86400, s: XL_STYLE.boldDuration },
+                { f: `SUM(T3:T${lastDataRow})`, v: sumOf("wireLength", 3, lastDataRow), s: XL_STYLE.boldNumber },
+                { f: `SUM(U3:U${lastDataRow})`, v: sumOf("wireMass", 3, lastDataRow), s: XL_STYLE.boldNumber },
+                { f: `SUM(V3:V${lastDataRow})`, v: sumOf("gasVolume", 3, lastDataRow), s: XL_STYLE.boldNumber }]);
+            // Gruppenblock: Mittel je Lage (Spalte J = average per period, wie in der WPQ-Datei), Schweisszeit und Draht je Lage
             const blockRow = lastDataRow + 3;
-            sheet.row(blockRow, ["Per pass (average per period, column I)", null, null, "MIN", "MAX", "AVERAGE", "Beads", "Weld time", "Wire (kg)", "Gas (l)"].map((text, index) => text === null ? null : { v: text, s: index === 0 ? XL_STYLE.bold : XL_STYLE.header }));
+            sheet.row(blockRow, ["Per pass (average per period, column J)", null, null, "MIN", "MAX", "AVERAGE", "Beads", "Weld time", "Wire (kg)", "Gas (l)"].map((text, index) => text === null ? null : { v: text, s: index === 0 ? XL_STYLE.bold : XL_STYLE.header }));
             let groupRow = blockRow + 1;
             groups.forEach((range, pass) => {
-                const ref = `I${range.first}:I${range.last}`;
+                const ref = `J${range.first}:J${range.last}`;
                 const values = sorted.slice(range.first - 3, range.last - 2).map(entry => entry.evaluation.result.perPeriod.avg).filter(Number.isFinite);
                 sheet.row(groupRow++, [{ v: pass, s: XL_STYLE.bold }, null, null,
                     values.length ? { f: `MIN(${ref})`, v: Math.min(...values), s: XL_STYLE.number } : "n/a",
                     values.length ? { f: `MAX(${ref})`, v: Math.max(...values), s: XL_STYLE.number } : "n/a",
                     values.length ? { f: `AVERAGE(${ref})`, v: values.reduce((sum, value) => sum + value, 0) / values.length, s: XL_STYLE.number } : "n/a",
                     range.last - range.first + 1,
-                    { f: `SUM(R${range.first}:R${range.last})`, v: sumOf("weldTime", range.first, range.last) / 86400, s: XL_STYLE.duration },
-                    { f: `SUM(T${range.first}:T${range.last})`, v: sumOf("wireMass", range.first, range.last), s: XL_STYLE.number3 },
-                    { f: `SUM(U${range.first}:U${range.last})`, v: sumOf("gasVolume", range.first, range.last), s: XL_STYLE.number }]);
+                    { f: `SUM(S${range.first}:S${range.last})`, v: sumOf("weldTime", range.first, range.last) / 86400, s: XL_STYLE.duration },
+                    { f: `SUM(U${range.first}:U${range.last})`, v: sumOf("wireMass", range.first, range.last), s: XL_STYLE.number3 },
+                    { f: `SUM(V${range.first}:V${range.last})`, v: sumOf("gasVolume", range.first, range.last), s: XL_STYLE.number }]);
             });
-            sheet.row(groupRow + 1, [{ v: `Process factor k = ${settings.processFactor}. Columns D–O correspond to row 4 (Q–AB) of each evaluation workbook; headers corrected (W–Y: instantaneous Method A, Z–AB: Method C). Bead from the file name (L…_B… or "Layer … Bead …"), pass from the schedule name. Weld time = duration of the log; wire = wire feed integrated over the whole weld, Ø ${settings.wireDiameter} mm, density ${settings.wireDensity} g/cm³; shielding gas = ${settings.gasFlow} l/min (${settings.gasType}) × weld time, without pre- and post-flow.`, s: XL_STYLE.note }]);
+            sheet.row(groupRow + 1, [{ v: `Process factor k = ${settings.processFactor}. Columns E–P correspond to row 4 (Q–AB) of each evaluation workbook; headers corrected (W–Y: instantaneous Method A, Z–AB: Method C). Bead from the file name (L3 B4.3 = layer 3, bead 4, part 3 after an interruption; also L…_B… or "Layer … Bead …"), layer diameter = second-to-last number of the file name (…_764.000_694.000_0), pass from the schedule name. Weld time = duration of the log; wire = wire feed integrated over the whole weld, Ø ${settings.wireDiameter} mm, density ${settings.wireDensity} g/cm³; shielding gas = ${settings.gasFlow} l/min (${settings.gasType}) × weld time, without pre- and post-flow.`, s: XL_STYLE.note }]);
             return xlBuildWorkbook([{ sheet }]);
         }
     </script>
@@ -18109,6 +18229,12 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             latestZipBlob = null;
             updateProgressBar(0, 0);
         });
+
+        // "?" im Panel 1: Infobox zum Dateinamen (Raupe, Teil, Layer diameter)
+        const nameInfo = document.getElementById('wdrNameInfo');
+        document.getElementById('wdrNameInfoBtn').addEventListener('click', () => nameInfo.showModal());
+        document.getElementById('wdrNameInfoClose').addEventListener('click', () => nameInfo.close());
+        nameInfo.addEventListener('click', event => { if (event.target === nameInfo) nameInfo.close(); });
 
         // Clicking the neutral drop zone area opens the file dialog
         dropZone.addEventListener('click', (e) => {
@@ -18455,6 +18581,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                                     fileName: file.name, schedule, date: log.header.DATE || '',
                                     pass: wdrPassType(schedule) !== 'Other' ? wdrPassType(schedule) : wdrPassType(file.name),
                                     bead: wdrBeadId(file.name, schedule),
+                                    layerDiameter: wdrLayerDiameter(file.name),
                                     evaluation: { result: evaluation.result }, // ohne Spalten (Speicher)
                                     target
                                 };

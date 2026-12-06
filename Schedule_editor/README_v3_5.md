@@ -177,7 +177,13 @@ Ersetzt die Excel-Vorlage `template_metric_Short.xlsx` (gleiche Kennwerte, aber 
   - `Machine averages`: Segment-Mittelwerte und Sollwerte aus dem Log, metrisch umgerechnet.
   - Optional `Raw data` mit allen Logspalten (etwa doppelte Dateigroesse).
 - **`Heat_input_summary_<Datum>.xlsx`:** je Raupe eine Zeile, Spalten wie die WPQ-Sammeltabelle.
-  - Die Lage (Root/Hot pass/Fill/Cap) kommt aus dem Schedule-Namen, die Raupe aus dem Dateinamen (`L21_B42` oder `Layer 7 Bead 12`).
+  - Die Lage (Root/Hot pass/Fill/Cap) kommt aus dem Schedule-Namen, die Raupe aus dem Dateinamen.
+  - **Dateiname**, z. B. `DL_2026-11-25_16-34-52_Test 2 L3 B4.3_764.000_694.000_0.csv`:
+    - `L3 B4.3` = Lage 3, Raupe 4, Teil 3. Wird eine Raupe unterbrochen, zaehlt der Teil weiter (`B4.1`, `B4.2`, …). Ebenfalls erkannt: `L21_B42` und `Layer 7 Bead 12`. Ohne erkannte Raupe steht „–“.
+    - Die **vorletzte Zahl** (`694.000`) ist der gewaehlte **Layer diameter** in mm; er steht in der Spalte „Layer diameter“ (Spalte C), sonst „–“.
+    - Sortiert wird nach Lage, Raupe und Teil (`B4.2` vor `B4.10`).
+    - Die erste der drei Zahlen am Ende (`764.000`) ist der Rohrdurchmesser in mm.
+  - Der Knopf **„?“** rechts im Kopf von Panel 1 öffnet ein kleines Fenster, das das Schema beschreibt.
   - Dazu kommen Zielbereich und Status sowie je Lage MIN/MAX/AVERAGE als Formeln.
   - **Schweisszeit** (Dauer des Logs, h:mm:ss) und **Drahtverbrauch** (Laenge in m und Masse in kg, Drahtvorschub ueber die ganze Schweissung aufsummiert) je Raupe, mit Summenzeile und Summen je Lage. Drahtdurchmesser (Standard 0,8 mm) und Dichte (Standard Stahl 7,85 g/cm³) sind im Panel einstellbar.
   - **Schutzgas** je Raupe in Litern = Durchfluss (l/min) × Schweisszeit (Dauer des Logs, ohne Vor- und Nachstroemen), mit Summenzeile und Summen je Lage. Durchfluss (Standard 12 l/min) und Gasart (Ar 4.6 oder Ar/He 50/50) stehen im Panel unter „Shielding gas“; die Gasart steht in der Spaltenueberschrift und im Blatt „Factors and limits“ jeder Auswertung.

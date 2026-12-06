@@ -35,7 +35,8 @@
 
     <div id="content">
         <div class="panel">
-            <div class="panel-header">1. Select CSV/XML source files or folders</div>
+            <div class="panel-header panel-header-help">1. Select CSV/XML source files or folders
+                <button type="button" class="help-btn" id="wdrNameInfoBtn" title="How the log file names must look" aria-label="How the log file names must look">?</button></div>
             <div class="panel-body">
                 <div class="drop-zone" id="drop-zone">
                     <p>Drop files/folders here or use the buttons</p>
@@ -51,6 +52,38 @@
                         multiple>
                 </div>
                 <div class="file-listbox" id="file-listbox" style="display: none;"></div>
+                <!-- Infobox: wie die Log-Dateinamen aussehen muessen (Raupe, Teil, Layer diameter) -->
+                <dialog class="wdr-name-info" id="wdrNameInfo" aria-labelledby="wdrNameInfoTitle">
+                    <div class="wdr-name-info-head"><strong id="wdrNameInfoTitle"><span data-lang="en">How the log file names must look</span><span data-lang="de">Wie die Log-Dateinamen aussehen müssen</span></strong>
+                        <button type="button" class="btn-secondary" id="wdrNameInfoClose" aria-label="Close">✕</button></div>
+                    <p class="wdr-name-example" data-no-i18n><code>DL_2026-11-25_16-34-52_Test 2 L3 B4.3_764.000_694.000_0.csv</code></p>
+                    <div data-lang="en">
+                        <table>
+                            <tr><td><code>DL_2026-11-25_16-34-52</code></td><td>Date and time of the log (written by the machine)</td></tr>
+                            <tr><td><code>Test 2</code></td><td>Free name</td></tr>
+                            <tr><td><code>L3</code></td><td>Layer 3</td></tr>
+                            <tr><td><code>B4</code></td><td>Bead 4</td></tr>
+                            <tr><td><code>.3</code></td><td>Part 3 of the bead: counted up after each interruption (<code>.1</code>, <code>.2</code>, …); optional</td></tr>
+                            <tr><td><code>764.000</code></td><td>Pipe diameter (mm)</td></tr>
+                            <tr><td><code>694.000</code></td><td>Selected layer diameter (mm), shown in the summary column „Layer diameter“</td></tr>
+                            <tr><td><code>0</code></td><td>Counter of the machine</td></tr>
+                        </table>
+                        <p>Also recognised: <code>L21_B42</code> and <code>Layer 7 Bead 12</code>. The pass (Root, Hot pass, Fill, Cap) comes from the schedule name in the log header (4-digit index, e.g. <code>0402-Hotpass1</code>). Without a recognised bead the summary shows „–“.</p>
+                    </div>
+                    <div data-lang="de">
+                        <table>
+                            <tr><td><code>DL_2026-11-25_16-34-52</code></td><td>Datum und Uhrzeit des Logs (schreibt die Maschine)</td></tr>
+                            <tr><td><code>Test 2</code></td><td>Freier Name</td></tr>
+                            <tr><td><code>L3</code></td><td>Lage (Layer) 3</td></tr>
+                            <tr><td><code>B4</code></td><td>Raupe (Bead) 4</td></tr>
+                            <tr><td><code>.3</code></td><td>Teil 3 der Raupe: nach jeder Unterbrechung weitergezählt (<code>.1</code>, <code>.2</code>, …); optional</td></tr>
+                            <tr><td><code>764.000</code></td><td>Rohrdurchmesser (mm)</td></tr>
+                            <tr><td><code>694.000</code></td><td>Gewählter Layer diameter (mm), steht in der Summary-Spalte „Layer diameter“</td></tr>
+                            <tr><td><code>0</code></td><td>Zähler der Maschine</td></tr>
+                        </table>
+                        <p>Ebenfalls erkannt: <code>L21_B42</code> und <code>Layer 7 Bead 12</code>. Die Lage (Root, Hot pass, Fill, Cap) kommt aus dem Schedule-Namen im Log-Kopf (4-stelliger Index, z. B. <code>0402-Hotpass1</code>). Ohne erkannte Raupe steht in der Summary „–“.</p>
+                    </div>
+                </dialog>
             </div>
         </div>
 
