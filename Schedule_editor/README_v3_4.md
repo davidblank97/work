@@ -385,6 +385,14 @@ Die Werte in der Segment-Tabelle sind direkt editierbar (Klick in die Zahl, Ente
 
 Bei nur einem Segment uebernimmt eine geaenderte Laenge direkt die Nahtlaenge.
 
+**Segment-`mode` (manual stop):** `mode = 1` heisst, `segment_time` ist aktiv; alles wird wie oben angezeigt. `mode = 2` heisst manual stop: Das Segment laeuft, bis der Schweisser es stoppt (unendliche Zeit), `segment_time` wird nicht verwendet. Dann gilt:
+- In der Segment-Tabelle stehen bei Length, Angle und Turns **∞**, das Abzeichen „manual stop“ steht beim Namen. Die Werte sind dort nicht editierbar.
+- Die Weld time zeigt die Zeit fuer **eine Umdrehung** (z. B. „32 min 0 s / turn“), berechnet aus `layer_diameter` und dem mittleren Vorschub. Mit dieser einen Umdrehung zaehlt das Segment auch in „Estimated weld time“ (Zusatz „manual stop: 1 turn“) und im Chainset.
+- Im Ring bekommt das Segment einen Bogen wie eine Umdrehung; in der Mitte stehen „∞ turns“ und „Σ ∞“.
+- Nahtlaenge, Summenzeile (Length / Angle / Turns), „Split evenly“ und das Nachziehen nach einer Handaenderung rechnen nur mit den mode-1-Segmenten; `segment_time` eines manual-stop-Segments wird nie ueberschrieben. Sind alle Segmente manual stop, stehen Nahtlaenge und Summen auf ∞ und sind gesperrt.
+- Das Eingabefeld `segment_time` zeigt ∞ und ist gesperrt; mit `mode = 1` erscheint sofort wieder der Wert.
+- In der Programmuebersicht (PDF) steht in der Spalte `segment_time` ∞.
+
 Segmente werden im Editor ab 1 nummeriert (Segment 1, 2, …). Im XML bleibt das Attribut `index` wie von der Maschine erwartet bei 0 beginnend.
 
 Die aktive Datei kann ausserdem umbenannt werden. Der Bereich `Segments` erlaubt das Bearbeiten, Duplizieren, Verschieben und Loeschen von Segmenten. Das geoeffnete Segment ist in der Liste hervorgehoben und bleibt nach Duplizieren, Verschieben, Undo/Redo und Bereichswechsel ausgewaehlt; nach dem Duplizieren ist die Kopie gewaehlt.

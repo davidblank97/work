@@ -57,7 +57,7 @@ module.exports = [
             const zebra = await overview.$$eval("table.segments tbody tr", rows => rows.map(row => row.classList.contains("alt")));
             t.check("zebra rows", JSON.stringify(zebra.slice(0, 3)) === "[false,true,false]", JSON.stringify(zebra));
             t.check("heat table: 5 columns", await overview.locator("table.heat thead th").count() === 5);
-            t.check("no units in segment cells", (await overview.$$eval("table.segments tbody td.num", cells => cells.map(cell => cell.textContent))).every(text => /^(-?[\d.,]+|–)$/.test(text)));
+            t.check("no units in segment cells", (await overview.$$eval("table.segments tbody td.num", cells => cells.map(cell => cell.textContent))).every(text => /^(-?[\d.,]+|–|∞)$/.test(text)));
             // Safety margin: bei der Grafik, nicht im Kopf
             const marginHtml = await frame.evaluate(() => {
                 localStorage.setItem("scheduleEditorHeatMargin", JSON.stringify({ mode: "percent", value: 2, side: "both" }));

@@ -3312,6 +3312,19 @@
             font-weight: 700;
         }
 
+        /* mode = 2 (manual stop): "∞" statt segment_time in Tabelle und Eingabefeld */
+        .segment-manual-stop-badge {
+            color: var(--accent);
+            border-color: var(--accent);
+        }
+
+        td.is-infinite,
+        input.is-infinite {
+            font-size: 15px;
+            font-weight: 700;
+            cursor: default;
+        }
+
         .segment-manual-badge {
             border-color: #805236;
             color: #f4a069;

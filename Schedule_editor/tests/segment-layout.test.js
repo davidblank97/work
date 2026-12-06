@@ -46,7 +46,11 @@ module.exports = [
             const { page, frame } = await t.openApp("editor");
             await frame.setInputFiles("#fileInput", [t.file("Schedule_editor/data/samples/Test 2 Segmente.xml")]);
             await page.waitForTimeout(400);
-            await frame.evaluate(() => showSection("segments"));
+            // Die Beispieldatei hat mode = 2 (manual stop, ∞); fuer die Summen segment_time aktiv schalten (mode = 1).
+            await frame.evaluate(() => {
+                loadedFiles[0].sections.segments.forEach(segment => { segment.querySelector("mode").textContent = "1"; });
+                showSection("segments");
+            });
             const state = () => frame.evaluate(() => {
                 const file = loadedFiles[0];
                 const data = segmentWeldData(file);

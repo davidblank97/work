@@ -45,7 +45,19 @@
                 saveParameterUnits();
             }
 
+            // segment_time bei mode = 2 (manual stop): "∞", nicht editierbar; bei mode = 1 wieder der Wert.
+            const isManualStopTime = () => key === "segment_time" && sectionName === "segments" && segmentIsManualStop(child.parentElement);
             function updateDisplay() {
+                const manualStop = isManualStopTime();
+                input.classList.toggle("is-infinite", manualStop);
+                input.readOnly = manualStop || isLocked(key);
+                if (manualStop) {
+                    input.classList.remove("invalid-value");
+                    input.value = "∞";
+                    input.title = "mode 2 = manual stop (infinite time); set mode to 1 to edit segment_time";
+                    return;
+                }
+                if (key === "segment_time" && input.title.startsWith("mode 2")) input.title = "";
                 input.classList.toggle("invalid-value", isInvalidNumber());
                 if (isInvalidNumber()) {
                     input.value = child.textContent.trim();
@@ -139,7 +151,7 @@
             };
 
             input.onblur = () => {
-                if (isLocked(key)) { updateDisplay(); return; }
+                if (isLocked(key) || isManualStopTime()) { updateDisplay(); return; }
                 if (!isTextField && !typedSinceFocus) { updateDisplay(); return; }
                 if (!isTextField && input.value === displayAtFocus) {
                     // Getippt, aber wieder auf den Ausgangstext gebracht: Dateiwert von vor dem Fokus zurueck.
@@ -204,7 +216,7 @@
             };
 
             input.oninput = () => {
-                if (isLocked(key)) { updateDisplay(); return; }
+                if (isLocked(key) || isManualStopTime()) { updateDisplay(); return; }
                 typedSinceFocus = true;
                 if (isTextField) {
                     child.textContent = isMultilineText ? input.value : input.value.trim();
@@ -221,7 +233,9 @@
                     else if (currentMode === 'cmmin') calculatedInch = parsed / 2.54;
 
                     child.textContent = calculatedInch.toFixed(originalPlaces);
-                    if (sectionName === "segments" && ["segment_time", "layer_diameter", "enable", "pri_travel", "bkg_travel", "excursion", "indwell", "outdwell"].includes(key)) {
+                    if (sectionName === "segments" && ["segment_time", "layer_diameter", "enable", "mode", "pri_travel", "bkg_travel", "excursion", "indwell", "outdwell"].includes(key)) {
+                        // mode 1 <-> 2: das Feld segment_time wechselt sofort zwischen Wert und "∞"
+                        if (key === "mode") document.querySelectorAll('[data-param-name="segment_time"]').forEach(element => element.updateDisplay?.());
                         const visualization = document.querySelector(".segment-visualization");
                         const weldTimeSummary = document.querySelector(".segment-weld-time-summary");
                         const file = loadedFiles[activeFile];
