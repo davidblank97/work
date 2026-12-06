@@ -254,6 +254,31 @@
     </section>`;
         }
 
+        // Notes (Hinweise) der Uebersicht: eine Liste fuer alle Naehte, im Dialog gepflegt, localStorage.
+        // Eintrag { text, red }; rot = hervorgehobene Note (wie im Pruefplan).
+        const OVERVIEW_NOTES_KEY = "scheduleEditorOverviewNotes";
+        function readOverviewNotes() {
+            try {
+                const stored = JSON.parse(localStorage.getItem(OVERVIEW_NOTES_KEY) || "[]");
+                return Array.isArray(stored) ? stored.filter(note => note && typeof note.text === "string").map(note => ({ text: note.text, red: Boolean(note.red) })) : [];
+            } catch (error) { return []; }
+        }
+
+        function saveOverviewNotes(notes) {
+            try { localStorage.setItem(OVERVIEW_NOTES_KEY, JSON.stringify(notes)); } catch (error) { /* ohne Speicher */ }
+        }
+
+        function buildOverviewNotes(notes) {
+            const list = notes.filter(note => note.text.trim());
+            if (!list.length) return "";
+            return `
+    <section class="block">
+    <h2>Notes</h2>
+    <table class="notes"><tbody>${list.map((note, index) => `<tr><td class="num note-number">${index + 1}</td><td class="note-text${note.red ? " note-red" : ""}">${escapeHtml(note.text.trim()).replace(/\n/g, "<br>")}</td></tr>`).join("")}</tbody></table>
+    </section>
+`;
+        }
+
         function buildProgramOverviewHtml(seamName = "", preparedBy = "", crossSection = null) {
             // Logo aus dem Kopf des Editors (shared/logo.svg), damit die Pfade nur einmal existieren
             const suiteLogo = document.querySelector(".editor-brand .suite-logo")?.outerHTML || "";
@@ -343,6 +368,8 @@
     tr.group td { padding-top: 7px; background: #faf4ee; font-weight: 700; border-top: 1px solid #d8c8b9; }
     tr.group td.range { font-weight: 600; }
     table.segments th.group-head { text-align: center; }
+    table.notes td.note-number { width: 34px; text-align: center; font-weight: 700; }
+    table.notes td.note-text.note-red { color: #c4161c; }
     table.segments td.schedule { white-space: nowrap; font-weight: 700; }
     .is-warn { color: #a15c07; font-weight: 700; }
     .is-fail { color: #b42318; font-weight: 700; }
@@ -383,6 +410,7 @@ ${warnings.map(text => `    <p class="legend is-fail">${escapeHtml(text)}</p>`).
     ${overviewSegmentTable(overviewSegmentRows(segmentKeys), segmentColumnsList, (column, key) => (key === "segment_time" && segmentIsManualStop(column.segment) ? "∞" : directChildValue(column.segment, key)))}
     <p class="legend">P = primary, B = background</p>
     </section>
+${buildOverviewNotes(readOverviewNotes())}
 ${globalKeys.length ? `
     <section class="block">
     <h2>Global – highlighted values</h2>
@@ -437,9 +465,48 @@ ${globalKeys.length ? `
             } catch (error) { /* ohne Speicher */ }
             seamNameInput.value = lastName;
             preparedByInput.value = lastAuthor;
+            renderOverviewNotesEditor(readOverviewNotes());
             openModal(overviewModal, seamNameInput);
             window.setTimeout(() => { seamNameInput.focus(); seamNameInput.select(); }, 60);
         }
+        // Notes-Liste im Dialog: je Note Nummer, Text, „red“, Entfernen
+        const overviewNotesList = document.getElementById("overviewNotesList");
+        function renderOverviewNotesEditor(notes) {
+            overviewNotesList.innerHTML = "";
+            notes.forEach(note => addOverviewNoteRow(note));
+        }
+        function renumberOverviewNotes() {
+            [...overviewNotesList.children].forEach((row, index) => { row.querySelector(".overview-note-number").textContent = `${index + 1}`; });
+        }
+        function addOverviewNoteRow(note = { text: "", red: false }) {
+            const row = document.createElement("div");
+            row.className = "overview-note-row";
+            row.innerHTML = '<span class="overview-note-number"></span><textarea rows="1" maxlength="600" aria-label="Note text"></textarea>'
+                + '<label class="overview-note-red" title="Highlight this note in red"><input type="checkbox"> red</label>'
+                + '<button type="button" class="btn-secondary overview-note-remove" title="Remove note" aria-label="Remove note">✕</button>';
+            const text = row.querySelector("textarea");
+            const red = row.querySelector('input[type="checkbox"]');
+            text.value = note.text;
+            red.checked = note.red;
+            text.classList.toggle("is-red", red.checked);
+            red.addEventListener("change", () => text.classList.toggle("is-red", red.checked));
+            row.querySelector(".overview-note-remove").addEventListener("click", () => { row.remove(); renumberOverviewNotes(); });
+            overviewNotesList.appendChild(row);
+            renumberOverviewNotes();
+            return text;
+        }
+        function collectOverviewNotes() {
+            return [...overviewNotesList.children].map(row => ({
+                text: row.querySelector("textarea").value.trim(),
+                red: row.querySelector('input[type="checkbox"]').checked
+            })).filter(note => note.text);
+        }
+        document.getElementById("overviewAddNoteBtn").onclick = () => {
+            const text = addOverviewNoteRow();
+            overviewNotesList.scrollTop = overviewNotesList.scrollHeight;
+            text.focus();
+        };
+
         document.getElementById("overviewCancelBtn").onclick = () => closeModal(overviewModal);
         document.getElementById("overviewConfirmBtn").onclick = () => {
             const seamName = seamNameInput.value.trim();
@@ -448,6 +515,7 @@ ${globalKeys.length ? `
                 localStorage.setItem(OVERVIEW_SEAM_KEY, seamName);
                 localStorage.setItem(OVERVIEW_AUTHOR_KEY, preparedBy);
             } catch (error) { /* ohne Speicher */ }
+            saveOverviewNotes(collectOverviewNotes());
             closeModal(overviewModal);
             showProgramOverview(seamName, preparedBy);
         };

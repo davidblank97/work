@@ -220,12 +220,15 @@
     </div>
 
     <div class="modal-overlay" id="overviewModal">
-        <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="overviewTitle">
+        <div class="modal-box overview-modal-box" role="dialog" aria-modal="true" aria-labelledby="overviewTitle">
             <h3 id="overviewTitle">Program overview</h3>
             <label for="seamNameInput" class="overview-seam-label">Weld seam name (used as the heading)</label>
             <input type="text" id="seamNameInput" placeholder="e.g. HIC PK 764 – seam 04" maxlength="120">
             <label for="preparedByInput" class="overview-seam-label overview-author-label">Prepared by</label>
             <input type="text" id="preparedByInput" placeholder="Name" maxlength="80">
+            <div class="overview-seam-label overview-author-label">Notes (shown below the segment table)</div>
+            <div class="overview-notes" id="overviewNotesList"></div>
+            <button id="overviewAddNoteBtn" class="btn-secondary overview-add-note" type="button">+ Note</button>
             <div class="modal-actions">
                 <button id="overviewCancelBtn" class="btn-secondary" type="button">Cancel</button>
                 <button id="overviewConfirmBtn" class="btn-primary" type="button">Open Overview</button>

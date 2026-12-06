@@ -129,5 +129,35 @@ module.exports = [
             await page.waitForTimeout(200);
             t.check("cancel opens nothing", opened === 0 && await frame.locator("#overviewModal.show").count() === 0);
         }
+    },
+    {
+        name: "notes below the segment table",
+        async run(t) {
+            const { context, page, frame } = await t.openApp("editor");
+            await frame.setInputFiles("#fileInput", [t.file("Schedule_editor/data/samples/04_HIC_PK_764_CS_NGRT_Rev1/0402-Hotpass1.xml")]);
+            await page.waitForTimeout(300);
+            await frame.click("#programOverviewBtn");
+            t.check("no notes at first", await frame.locator("#overviewNotesList .overview-note-row").count() === 0);
+            for (const text of ["Weld sequence diagrams shall be used as guidance.", "", "Segment 1105 is the intermediate run."]) {
+                await frame.click("#overviewAddNoteBtn");
+                await frame.locator("#overviewNotesList textarea").last().fill(text);
+            }
+            await frame.locator("#overviewNotesList input[type=checkbox]").nth(2).check();
+            await frame.click("#overviewAddNoteBtn");
+            await frame.locator("#overviewNotesList .overview-note-remove").last().click();
+            t.check("numbered rows", (await frame.$$eval("#overviewNotesList .overview-note-number", items => items.map(item => item.textContent))).join() === "1,2,3");
+            const [overview] = await Promise.all([context.waitForEvent("page"), frame.click("#overviewConfirmBtn")]);
+            await overview.waitForLoadState();
+            const headings = await overview.$$eval("h2", items => items.map(item => item.textContent));
+            t.check("notes after the segments", headings[0].startsWith("Segments") && headings[1] === "Notes", headings.join(" | "));
+            const rows = await overview.$$eval("table.notes tr", items => items.map(row => ({ text: row.innerText.replace(/\s+/g, " ").trim(), red: Boolean(row.querySelector(".note-red")) })));
+            t.check("empty notes skipped, renumbered", rows.length === 2 && rows[0].text === "1 Weld sequence diagrams shall be used as guidance." && rows[1].text.startsWith("2 Segment 1105"), JSON.stringify(rows));
+            t.check("red note", !rows[0].red && rows[1].red);
+            await overview.close();
+            await frame.click("#programOverviewBtn");
+            t.check("notes suggested next time", await frame.locator("#overviewNotesList textarea").count() === 2
+                && await frame.locator("#overviewNotesList input[type=checkbox]").nth(1).isChecked());
+            await frame.click("#overviewCancelBtn");
+        }
     }
 ];
