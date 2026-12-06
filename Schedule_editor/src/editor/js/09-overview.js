@@ -13,6 +13,7 @@
         // Zahl und Einheit trennen: die Einheit steht in der Uebersicht nur im Tabellenkopf.
         function overviewValue(key, value, format = formatComparisonValue) {
             if (value === null || value === undefined) return { text: "–", unit: "" };
+            if (value === "∞") return { text: "∞", unit: "" };   // segment_time bei mode = 2 (manual stop)
             const formatted = String(format(key, value));
             const match = /^(-?[\d.,]+)\s+(\S.*)$/.exec(formatted);
             return match ? { text: match[1], unit: match[2] } : { text: formatted, unit: "" };
@@ -379,7 +380,7 @@ ${warnings.map(text => `    <p class="legend is-fail">${escapeHtml(text)}</p>`).
 
     <section class="block">
     <h2>Segments – main values</h2>
-    ${overviewSegmentTable(overviewSegmentRows(segmentKeys), segmentColumnsList, (column, key) => directChildValue(column.segment, key))}
+    ${overviewSegmentTable(overviewSegmentRows(segmentKeys), segmentColumnsList, (column, key) => (key === "segment_time" && segmentIsManualStop(column.segment) ? "∞" : directChildValue(column.segment, key)))}
     <p class="legend">P = primary, B = background</p>
     </section>
 ${globalKeys.length ? `

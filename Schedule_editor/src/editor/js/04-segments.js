@@ -33,6 +33,12 @@
             applyTableSearch();
         }
 
+        // mode = 2: manual stop (unendliche Zeit, segment_time wird nicht benutzt) -> Anzeige "∞"; mode = 1: segment_time aktiv.
+        function segmentIsManualStop(segment) {
+            const node = segment ? [...segment.children].find(child => child.tagName === "mode") : null;
+            return node ? Number(node.textContent.trim()) === 2 : false;
+        }
+
         // Ring (ein Umlauf, Boegen anteilig je Segment) + Wertetabelle, die zugleich die Segmentliste ist.
         // Segment data with length, angle and estimated weld time per segment (also used by the Chainset Editor).
         function segmentWeldData(file) {
@@ -45,8 +51,10 @@
             const diameter = segments.map(segment => readPositiveNumber(segment.querySelector("layer_diameter")))
                 .find(value => value !== null) ?? null;
             const segmentData = segments.map(segment => {
+                // manual stop (mode 2): segment_time zaehlt nicht (Laenge/Winkel 0), Schweisszeit fuer eine Umdrehung
+                const infinite = segmentIsManualStop(segment);
                 const lengthNode = segment.querySelector("segment_time");
-                const rawLength = lengthNode && lengthNode.textContent.trim() !== "" ? Number(lengthNode.textContent) : null;
+                const rawLength = infinite ? null : lengthNode && lengthNode.textContent.trim() !== "" ? Number(lengthNode.textContent) : null;
                 const lengthIn = rawLength !== null && Number.isFinite(rawLength) && rawLength >= 0 ? rawLength : 0;
                 const angle = diameter ? lengthIn / (diameter * Math.PI) * 360 : 0;
                 const enabled = segment.querySelector("enable")?.textContent.trim() !== "0";
@@ -75,16 +83,19 @@
                     ? diameter * Math.PI / primaryTravel * 60
                     : null;
                 const lengthTravel = hasLength && averageTravelMmPerMinute > 0 ? lengthIn * 25.4 / averageTravelMmPerMinute * 60 : null;
+                const oneTurnTravel = diameter !== null && averageTravelMmPerMinute > 0 ? diameter * Math.PI * 25.4 / averageTravelMmPerMinute * 60 : null;
                 // One segment: one turn of the layer diameter; without layer_diameter (e.g. travel-only return program)
                 // the segment length is used.
                 const weldTimeSeconds = !enabled
                     ? null
-                    : segments.length === 1
+                    : infinite
+                        ? oneTurnTravel
+                        : segments.length === 1
                         ? singleSegmentTravel ?? lengthTravel
                         : lengthTravel;
                 // reverse_travel = 1: the segment travels in the opposite direction (return travel)
                 const reverse = segment.querySelector("reverse_travel")?.textContent.trim() === "1";
-                return { lengthIn, angle, enabled, weldTimeSeconds, averageTravelMmPerMinute, reverse };
+                return { lengthIn, angle, enabled, weldTimeSeconds, averageTravelMmPerMinute, reverse, infinite };
             });
             const totalDegrees = segmentData.reduce((sum, segment) => sum + segment.angle, 0);
             const totalLengthIn = segmentData.reduce((sum, segment) => sum + segment.lengthIn, 0);
@@ -92,7 +103,8 @@
             const totalWeldTimeSeconds = activeSegments.every(segment => segment.weldTimeSeconds !== null)
                 ? activeSegments.reduce((sum, segment) => sum + segment.weldTimeSeconds, 0)
                 : null;
-            return { segments, diameter, segmentData, totalDegrees, totalLengthIn, totalWeldTimeSeconds };
+            const hasInfinite = segmentData.some(segment => segment.infinite);
+            return { segments, diameter, segmentData, totalDegrees, totalLengthIn, totalWeldTimeSeconds, hasInfinite };
         }
 
         // Estimated weld time of a schedule in seconds (null if it cannot be calculated).
@@ -104,7 +116,11 @@
             const namespace = "http://www.w3.org/2000/svg";
             const colors = SEGMENT_COLORS;
             const segments = file.sections.segments;
-            const { diameter, segmentData, totalDegrees, totalLengthIn, totalWeldTimeSeconds } = segmentWeldData(file);
+            const { diameter, segmentData, totalDegrees, totalLengthIn, totalWeldTimeSeconds, hasInfinite } = segmentWeldData(file);
+            // Nahtlaenge und Verteilung nur ueber die Segmente mit segment_time (mode 1)
+            const finiteSegments = segmentData.filter(segment => !segment.infinite).length;
+            const finiteCount = finiteSegments || segments.length;
+            const onlyManualStop = segments.length > 0 && finiteSegments === 0;   // alle Segmente mode 2: Nahtlaenge ∞
             const diameterMm = diameter === null ? null : diameter * 25.4;
             const formatNumber = (value, digits = 2) => new Intl.NumberFormat("en-US", { maximumFractionDigits: digits }).format(value);
             const formatDuration = seconds => {
@@ -117,7 +133,7 @@
                 if (minutes) return `${minutes} min ${remainingSeconds} s`;
                 return `${remainingSeconds} s`;
             };
-            weldTimeSummary.textContent = `Estimated weld time: ${formatDuration(totalWeldTimeSeconds)}`;
+            weldTimeSummary.textContent = `Estimated weld time: ${formatDuration(totalWeldTimeSeconds)}${hasInfinite ? " (manual stop: 1 turn)" : ""}`;
             if (!segments.length) {
                 container.hidden = true;
                 container.replaceChildren();
@@ -126,8 +142,9 @@
             container.hidden = false;
 
             // --- Ring: ein Umlauf = gesamte Schweisslaenge, Boegen anteilig ---
-            const shareBasis = totalDegrees > 0 ? segmentData.map(s => s.angle)
-                : totalLengthIn > 0 ? segmentData.map(s => s.lengthIn)
+            // manual stop (∞): Bogen wie eine Umdrehung (ohne Durchmesser: wie die uebrigen Segmente zusammen)
+            const shareBasis = totalDegrees > 0 ? segmentData.map(s => (s.infinite ? 360 : s.angle))
+                : totalLengthIn > 0 ? segmentData.map(s => (s.infinite ? totalLengthIn : s.lengthIn))
                     : segmentData.map(() => 1);
             const shareTotal = shareBasis.reduce((sum, value) => sum + value, 0) || 1;
             const svg = document.createElementNS(namespace, "svg");
@@ -159,7 +176,7 @@
                     arc.setAttribute("stroke-dashoffset", String(-start));
                 }
                 const tooltip = document.createElementNS(namespace, "title");
-                tooltip.textContent = `Segment ${segmentDisplayNumber(segments[index], index)}`;
+                tooltip.textContent = `Segment ${segmentDisplayNumber(segments[index], index)}${segment.infinite ? " · manual stop (∞)" : ""}`;
                 arc.appendChild(tooltip);
                 arc.addEventListener("click", () => renderSegment(segments[index]));
                 ring.appendChild(arc);
@@ -168,8 +185,8 @@
             svg.appendChild(ring);
             const centerLines = [
                 ["segment-ring-diameter", 104, diameterMm === null ? "Ø --" : `Ø ${formatNumber(diameterMm, 1)} mm`],
-                ["segment-ring-total", 124, totalDegrees > 0 ? `${formatNumber(totalDegrees / 360)} turns` : "turns n/a"],
-                ["segment-ring-total", 140, `Σ ${formatNumber(totalDegrees, 1)}°`]
+                ["segment-ring-total", 124, hasInfinite ? "∞ turns" : totalDegrees > 0 ? `${formatNumber(totalDegrees / 360)} turns` : "turns n/a"],
+                ["segment-ring-total", 140, hasInfinite ? "Σ ∞" : `Σ ${formatNumber(totalDegrees, 1)}°`]
             ];
             centerLines.forEach(([className, y, text]) => {
                 const label = document.createElementNS(namespace, "text");
@@ -198,8 +215,13 @@
             seamInput.value = currentSeamMm > 0 ? String(Number(currentSeamMm.toFixed(2))) : "";
             seamInput.placeholder = "e.g. 2400";
             seamInput.title = "Enter the total weld seam length; it is split evenly into segment_time of all segments.";
-            const segmentTimeLocked = isLocked("segment_time");
-            if (segmentTimeLocked) {
+            const segmentTimeLocked = isLocked("segment_time") || onlyManualStop;
+            if (onlyManualStop) {
+                seamInput.readOnly = true;
+                seamInput.value = "∞";
+                seamInput.classList.add("is-infinite");
+                seamInput.title = "All segments are manual stop (mode 2): segment_time is not used";
+            } else if (segmentTimeLocked) {
                 seamInput.readOnly = true;
                 seamInput.classList.add("is-locked");
                 seamInput.title = "segment_time is locked – unlock it to change the weld seam length";
@@ -209,13 +231,15 @@
             const segmentsTotalMm = totalLengthIn * 25.4;
             const mismatch = Math.abs(segmentsTotalMm - currentSeamMm) > 0.05;
             const customSplit = file.manualSegments.size > 0;
-            if (mismatch) {
+            if (onlyManualStop) {
+                seamHint.textContent = "manual stop (mode 2)";
+            } else if (mismatch) {
                 seamHint.classList.add("is-warning");
                 seamHint.textContent = `Segments total ${formatNumber(segmentsTotalMm, 1)} mm ≠ seam length`;
             } else if (customSplit) {
                 seamHint.textContent = `Custom split · ${segments.length} segments`;
             } else {
-                seamHint.textContent = `${segments.length} segment${segments.length === 1 ? "" : "s"} × ${formatNumber(currentSeamMm / segments.length, 1)} mm`;
+                seamHint.textContent = `${finiteCount} segment${finiteCount === 1 ? "" : "s"} × ${formatNumber(currentSeamMm / finiteCount, 1)} mm`;
             }
             const splitEvenlyBtn = document.createElement("button");
             splitEvenlyBtn.type = "button";
@@ -228,12 +252,12 @@
                     distributeSeamLength(file, getSeamLength(file));
                     renderSegmentList(file);
                 });
-                document.getElementById("status").textContent = `Weld seam length split evenly into ${segments.length} segment(s).`;
+                document.getElementById("status").textContent = `Weld seam length split evenly into ${finiteCount} segment(s).`;
             };
             seamInput.oninput = () => {
                 const mm = parseNumberInput(seamInput.value);
                 seamHint.textContent = mm > 0
-                    ? `${segments.length} segment${segments.length === 1 ? "" : "s"} × ${formatNumber(mm / segments.length, 1)} mm`
+                    ? `${finiteCount} segment${finiteCount === 1 ? "" : "s"} × ${formatNumber(mm / finiteCount, 1)} mm`
                     : "Enter a length > 0";
             };
             seamInput.onkeydown = event => {
@@ -257,7 +281,7 @@
                     renderSegmentList(file);
                 });
                 document.getElementById("status").textContent =
-                    `Weld seam length ${formatNumber(mm, 2)} mm split into ${segments.length} segment(s) of ${formatNumber(mm / segments.length, 2)} mm.`;
+                    `Weld seam length ${formatNumber(mm, 2)} mm split into ${finiteCount} segment(s) of ${formatNumber(mm / finiteCount, 2)} mm.`;
             };
             seamBox.append(seamLabel, seamInput, seamHint, splitEvenlyBtn);
 
@@ -304,6 +328,13 @@
                     badge.textContent = "disabled";
                     nameCell.appendChild(badge);
                 }
+                if (info.infinite) {
+                    const badge = document.createElement("span");
+                    badge.className = "segment-disabled-badge segment-manual-stop-badge";
+                    badge.textContent = "manual stop";
+                    badge.title = "mode 2 = manual stop (infinite time): segment_time is not used";
+                    nameCell.appendChild(badge);
+                }
                 if (file.manualSegments.has(index)) {
                     const badge = document.createElement("span");
                     badge.className = "segment-disabled-badge segment-manual-badge";
@@ -315,7 +346,14 @@
                 // Editierbare Werte: jede Eingabe wird in segment_time (Zoll) umgerechnet.
                 const circumferenceIn = diameter ? diameter * Math.PI : null;
                 const canEditTime = info.enabled && segments.length > 1 && info.averageTravelMmPerMinute > 0;
-                [
+                const infiniteReason = "mode 2 = manual stop: segment_time is not used; weld time for one turn";
+                (info.infinite ? [
+                    { text: "∞", reason: infiniteReason },
+                    { text: "∞", reason: infiniteReason },
+                    { text: "∞", reason: infiniteReason },
+                    { text: info.enabled ? (info.weldTimeSeconds === null ? "n/a" : `${formatDuration(info.weldTimeSeconds)} / turn`) : "–",
+                        reason: info.enabled ? infiniteReason : "Segment disabled" }
+                ] : [
                     { label: "length (mm)", value: plainNumber(info.lengthIn * 25.4, 1), parse: text => parseNumberInput(text) / 25.4 },
                     circumferenceIn
                         ? { label: "angle (°)", value: plainNumber(info.angle, 1), parse: text => parseNumberInput(text) / 360 * circumferenceIn }
@@ -328,9 +366,9 @@
                             parse: text => parseDurationInput(text) * info.averageTravelMmPerMinute / 60 / 25.4 }
                         : { text: info.enabled ? formatDuration(info.weldTimeSeconds) : "–",
                             reason: info.enabled ? "Weld time can be edited with two or more segments and valid travel/dwell values" : "Segment disabled" }
-                ].forEach(column => {
+                ]).forEach(column => {
                     const cell = document.createElement("td");
-                    cell.className = "num";
+                    cell.className = "num" + (column.text === "∞" ? " is-infinite" : "");
                     if (column.parse && isLocked("segment_time")) {
                         cell.textContent = column.value;
                         cell.title = "segment_time is locked";
@@ -388,6 +426,7 @@
             });
             const tfoot = document.createElement("tfoot");
             const totalRow = document.createElement("tr");
+            if (hasInfinite) totalRow.title = "length/angle/turns without manual-stop segments (mode 2); weld time with one turn each";
             ["Total", null, diameter ? formatNumber(totalDegrees, 1) : "n/a",
                 diameter ? formatNumber(totalDegrees / 360) : "n/a", formatDuration(totalWeldTimeSeconds), ""]
                 .forEach((text, index) => {
@@ -400,18 +439,21 @@
                         1: { original: plainNumber(totalLengthIn * 25.4, 1), label: "Total weld seam length (mm)",
                             title: "Edit the total weld seam length; it is split evenly over all segments",
                             toInches: value => value / 25.4, error: "Please enter a weld seam length greater than 0.",
-                            done: value => `Weld seam length ${formatNumber(value, 2)} mm split into ${segments.length} segment(s).` },
+                            done: value => `Weld seam length ${formatNumber(value, 2)} mm split into ${finiteCount} segment(s).` },
                         2: { original: plainNumber(totalDegrees, 1), label: "Total angle (°)",
                             title: "Edit the total angle; the weld seam length follows from the layer diameter and is split evenly over all segments",
                             toInches: value => value / 360 * circumferenceIn, error: "Please enter an angle greater than 0.",
-                            done: value => `Total angle ${formatNumber(value, 1)}° (${formatNumber(value / 360 * circumferenceIn * 25.4, 1)} mm) split into ${segments.length} segment(s).` },
+                            done: value => `Total angle ${formatNumber(value, 1)}° (${formatNumber(value / 360 * circumferenceIn * 25.4, 1)} mm) split into ${finiteCount} segment(s).` },
                         3: { original: plainNumber(totalDegrees / 360, 2), label: "Total turns",
                             title: "Edit the total number of turns; the weld seam length follows from the layer diameter and is split evenly over all segments",
                             toInches: value => value * circumferenceIn, error: "Please enter a number of turns greater than 0.",
-                            done: value => `Total ${formatNumber(value, 2)} turns (${formatNumber(value * circumferenceIn * 25.4, 1)} mm) split into ${segments.length} segment(s).` }
+                            done: value => `Total ${formatNumber(value, 2)} turns (${formatNumber(value * circumferenceIn * 25.4, 1)} mm) split into ${finiteCount} segment(s).` }
                     };
-                    const editable = totals[index] && !isLocked("segment_time") && (index === 1 || diameter);
-                    if (editable) {
+                    const editable = totals[index] && !isLocked("segment_time") && !onlyManualStop && (index === 1 || diameter);
+                    if (onlyManualStop && index > 0 && index < 4) {
+                        cell.textContent = "∞";
+                        cell.classList.add("is-infinite");
+                    } else if (editable) {
                         const total = totals[index];
                         const field = document.createElement("input");
                         field.type = "text";
@@ -478,8 +520,9 @@
         }
 
         // Summe aller segment_time-Werte (Schweissnahtlaenge in Zoll).
+        // manual stop (mode 2) zaehlt nicht zur Nahtlaenge.
         function sumSegmentTimeOf(segments) {
-            return segments.reduce((sum, segment) => sum + readSegmentTime(segment), 0);
+            return segments.reduce((sum, segment) => sum + (segmentIsManualStop(segment) ? 0 : readSegmentTime(segment)), 0);
         }
 
         function sumSegmentTime(file) {
@@ -555,12 +598,15 @@
             if (segments.length < 2 || position < 0) return "";
             const seam = getSeamLength(file);
             file.manualSegments.add(position);
-            let free = segments.map((_, index) => index).filter(index => !file.manualSegments.has(index));
+            // manual stop (mode 2) wird nie angepasst
+            const adjustable = segments.map((_, index) => index).filter(index => !segmentIsManualStop(segments[index]));
+            let free = adjustable.filter(index => !file.manualSegments.has(index));
             if (!free.length) {
                 // Alle anderen waren manuell: nur das gerade bearbeitete Segment bleibt fest.
                 file.manualSegments = new Set([position]);
-                free = segments.map((_, index) => index).filter(index => index !== position);
+                free = adjustable.filter(index => index !== position);
             }
+            if (!free.length) return "";
             const fixedSum = [...file.manualSegments].reduce((sum, index) => sum + (segments[index] ? readSegmentTime(segments[index]) : 0), 0);
             const remainder = seam - fixedSum;
             if (remainder <= 0) {
@@ -580,8 +626,11 @@
             file.seamLengthIn = totalInches;
             file.manualSegments = new Set();
             const fileIndex = loadedFiles.indexOf(file);
-            const perSegment = totalInches / segments.length;
-            segments.forEach(segment => {
+            // manual stop (mode 2): segment_time bleibt unveraendert
+            const targets = segments.filter(segment => !segmentIsManualStop(segment));
+            if (!targets.length) return;
+            const perSegment = totalInches / targets.length;
+            targets.forEach(segment => {
                 const node = [...segment.children].find(child => child.tagName === "segment_time");
                 if (!node) return;
                 const places = getDecimalPlaces(node.textContent.trim()) || 6;
