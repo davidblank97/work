@@ -610,6 +610,7 @@
 
                 // ---- WDR Converter ----
                 "1. Select CSV/XML source files or folders": "1. CSV/XML-Quelldateien oder -Ordner auswählen",
+                "How the log file names must look": "Wie die Log-Dateinamen aussehen müssen",
                 "2. Heat input evaluation": "2. Auswertung der Wärmeeinbringung",
                 "3. Output format": "3. Ausgabeformat",
                 "4. Download": "4. Download",
@@ -16763,20 +16764,51 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         }
 
         /* Infobox Dateinamen (Panel 1) */
-        .wdr-name-info {
-            margin-top: 12px;
-            border: 1px solid var(--border-color);
-            border-radius: 6px;
-            padding: 8px 12px;
-            font-size: 12px;
-            line-height: 1.5;
-            color: var(--text-muted);
+        .panel-header-help {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
         }
 
-        .wdr-name-info summary {
-            cursor: pointer;
-            font-weight: 650;
+        .panel-header-help .help-btn {
+            width: 24px;
+            height: 24px;
+            min-height: 0;
+            padding: 0;
+            border-radius: 50%;
+            font-size: 13px;
+            font-weight: 700;
+            line-height: 1;
+        }
+
+        .wdr-name-info {
+            max-width: 640px;
+            border: 1px solid var(--border-strong);
+            border-radius: 8px;
+            padding: 14px 18px;
+            background: var(--bg-panel-header);
+            font-size: 12px;
+            line-height: 1.5;
             color: var(--text-main);
+        }
+
+        .wdr-name-info::backdrop {
+            background: rgba(0, 0, 0, 0.5);
+        }
+
+        .wdr-name-info-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            color: var(--text-heading);
+            font-size: 13px;
+        }
+
+        .wdr-name-info-head button {
+            min-height: 0;
+            padding: 2px 8px;
         }
 
         .wdr-name-info .wdr-name-example {
@@ -17069,7 +17101,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
     <div id="content">
         <div class="panel">
-            <div class="panel-header">1. Select CSV/XML source files or folders</div>
+            <div class="panel-header panel-header-help">1. Select CSV/XML source files or folders
+                <button type="button" class="help-btn" id="wdrNameInfoBtn" title="How the log file names must look" aria-label="How the log file names must look">?</button></div>
             <div class="panel-body">
                 <div class="drop-zone" id="drop-zone">
                     <p>Drop files/folders here or use the buttons</p>
@@ -17086,8 +17119,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                 </div>
                 <div class="file-listbox" id="file-listbox" style="display: none;"></div>
                 <!-- Infobox: wie die Log-Dateinamen aussehen muessen (Raupe, Teil, Layer diameter) -->
-                <details class="wdr-name-info" id="wdrNameInfo">
-                    <summary><span data-lang="en">How the log file names must look</span><span data-lang="de">Wie die Log-Dateinamen aussehen müssen</span></summary>
+                <dialog class="wdr-name-info" id="wdrNameInfo" aria-labelledby="wdrNameInfoTitle">
+                    <div class="wdr-name-info-head"><strong id="wdrNameInfoTitle"><span data-lang="en">How the log file names must look</span><span data-lang="de">Wie die Log-Dateinamen aussehen müssen</span></strong>
+                        <button type="button" class="btn-secondary" id="wdrNameInfoClose" aria-label="Close">✕</button></div>
                     <p class="wdr-name-example" data-no-i18n><code>DL_2026-11-25_16-34-52_Test 2 L3 B4.3_764.000_694.000_0.csv</code></p>
                     <div data-lang="en">
                         <table>
@@ -17096,7 +17130,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                             <tr><td><code>L3</code></td><td>Layer 3</td></tr>
                             <tr><td><code>B4</code></td><td>Bead 4</td></tr>
                             <tr><td><code>.3</code></td><td>Part 3 of the bead: counted up after each interruption (<code>.1</code>, <code>.2</code>, …); optional</td></tr>
-                            <tr><td><code>764.000</code></td><td>Track ring / outer diameter (mm)</td></tr>
+                            <tr><td><code>764.000</code></td><td>Pipe diameter (mm)</td></tr>
                             <tr><td><code>694.000</code></td><td>Selected layer diameter (mm), shown in the summary column „Layer diameter“</td></tr>
                             <tr><td><code>0</code></td><td>Counter of the machine</td></tr>
                         </table>
@@ -17109,13 +17143,13 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                             <tr><td><code>L3</code></td><td>Lage (Layer) 3</td></tr>
                             <tr><td><code>B4</code></td><td>Raupe (Bead) 4</td></tr>
                             <tr><td><code>.3</code></td><td>Teil 3 der Raupe: nach jeder Unterbrechung weitergezählt (<code>.1</code>, <code>.2</code>, …); optional</td></tr>
-                            <tr><td><code>764.000</code></td><td>Laufring-/Außendurchmesser (mm)</td></tr>
+                            <tr><td><code>764.000</code></td><td>Rohrdurchmesser (mm)</td></tr>
                             <tr><td><code>694.000</code></td><td>Gewählter Layer diameter (mm), steht in der Summary-Spalte „Layer diameter“</td></tr>
                             <tr><td><code>0</code></td><td>Zähler der Maschine</td></tr>
                         </table>
                         <p>Ebenfalls erkannt: <code>L21_B42</code> und <code>Layer 7 Bead 12</code>. Die Lage (Root, Hot pass, Fill, Cap) kommt aus dem Schedule-Namen im Log-Kopf (4-stelliger Index, z. B. <code>0402-Hotpass1</code>). Ohne erkannte Raupe steht in der Summary „–“.</p>
                     </div>
-                </details>
+                </dialog>
             </div>
         </div>
 
@@ -18195,6 +18229,12 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             latestZipBlob = null;
             updateProgressBar(0, 0);
         });
+
+        // "?" im Panel 1: Infobox zum Dateinamen (Raupe, Teil, Layer diameter)
+        const nameInfo = document.getElementById('wdrNameInfo');
+        document.getElementById('wdrNameInfoBtn').addEventListener('click', () => nameInfo.showModal());
+        document.getElementById('wdrNameInfoClose').addEventListener('click', () => nameInfo.close());
+        nameInfo.addEventListener('click', event => { if (event.target === nameInfo) nameInfo.close(); });
 
         // Clicking the neutral drop zone area opens the file dialog
         dropZone.addEventListener('click', (e) => {

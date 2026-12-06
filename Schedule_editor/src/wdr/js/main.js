@@ -132,6 +132,12 @@
             updateProgressBar(0, 0);
         });
 
+        // "?" im Panel 1: Infobox zum Dateinamen (Raupe, Teil, Layer diameter)
+        const nameInfo = document.getElementById('wdrNameInfo');
+        document.getElementById('wdrNameInfoBtn').addEventListener('click', () => nameInfo.showModal());
+        document.getElementById('wdrNameInfoClose').addEventListener('click', () => nameInfo.close());
+        nameInfo.addEventListener('click', event => { if (event.target === nameInfo) nameInfo.close(); });
+
         // Clicking the neutral drop zone area opens the file dialog
         dropZone.addEventListener('click', (e) => {
             if (e.target === dropZone || e.target.tagName === 'P' || e.target === fileCountLabel) {

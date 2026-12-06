@@ -101,20 +101,51 @@
         }
 
         /* Infobox Dateinamen (Panel 1) */
-        .wdr-name-info {
-            margin-top: 12px;
-            border: 1px solid var(--border-color);
-            border-radius: 6px;
-            padding: 8px 12px;
-            font-size: 12px;
-            line-height: 1.5;
-            color: var(--text-muted);
+        .panel-header-help {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
         }
 
-        .wdr-name-info summary {
-            cursor: pointer;
-            font-weight: 650;
+        .panel-header-help .help-btn {
+            width: 24px;
+            height: 24px;
+            min-height: 0;
+            padding: 0;
+            border-radius: 50%;
+            font-size: 13px;
+            font-weight: 700;
+            line-height: 1;
+        }
+
+        .wdr-name-info {
+            max-width: 640px;
+            border: 1px solid var(--border-strong);
+            border-radius: 8px;
+            padding: 14px 18px;
+            background: var(--bg-panel-header);
+            font-size: 12px;
+            line-height: 1.5;
             color: var(--text-main);
+        }
+
+        .wdr-name-info::backdrop {
+            background: rgba(0, 0, 0, 0.5);
+        }
+
+        .wdr-name-info-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            color: var(--text-heading);
+            font-size: 13px;
+        }
+
+        .wdr-name-info-head button {
+            min-height: 0;
+            padding: 2px 8px;
         }
 
         .wdr-name-info .wdr-name-example {

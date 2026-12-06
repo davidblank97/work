@@ -601,6 +601,7 @@
 
                 // ---- WDR Converter ----
                 "1. Select CSV/XML source files or folders": "1. CSV/XML-Quelldateien oder -Ordner auswählen",
+                "How the log file names must look": "Wie die Log-Dateinamen aussehen müssen",
                 "2. Heat input evaluation": "2. Auswertung der Wärmeeinbringung",
                 "3. Output format": "3. Ausgabeformat",
                 "4. Download": "4. Download",

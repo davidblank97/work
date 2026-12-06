@@ -151,6 +151,10 @@ module.exports = [
             t.check("layer diameter from the file name", naming.diameter === 694 && naming.none === null, JSON.stringify(naming));
             t.check("bead parts sorted numerically", naming.ids.join() === "L3_B4,L3_B4.2,L3_B4.10", naming.ids.join());
             t.check("file name info box", naming.info.includes("L3 B4.3_764.000_694.000_0") && naming.info.includes("694.000"), naming.info.slice(0, 120));
+            await frame.click("#wdrNameInfoBtn");
+            t.check("? opens the file name info", await frame.$eval("#wdrNameInfo", dialog => dialog.open && dialog.textContent.includes("Pipe diameter")));
+            await frame.click("#wdrNameInfoClose");
+            t.check("info closes", await frame.$eval("#wdrNameInfo", dialog => !dialog.open));
 
             await frame.check("#eval-raw");
             const logPath = path.join(t.tmpDir, "DL_2026-07-09_02-37-06_0408-WPQ_O01_ext_CAP_1_PK_764_N1_L21_B42.csv");

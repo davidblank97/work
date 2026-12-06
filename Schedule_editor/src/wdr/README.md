@@ -18,7 +18,7 @@ Converts Liburdi data logs (CSV). Output format `evaluation` (the default) creat
 - `workbooks.js`:
   - `buildEvaluationWorkbook`: sheets Data (A–P, stats in row 4 as formulas), Charts, Chart data, Factors and limits, Machine averages, optionally Raw data. Always metric.
   - `buildSummaryWorkbook`: one row per bead (column C = layer diameter), a total row and a per-pass block.
-- `index.html` panel 1 has the info box `#wdrNameInfo` (file-name scheme, `data-lang` en/de; CSS rule for `data-lang` in `style.css`).
+- `index.html` panel 1 has a "?" button `#wdrNameInfoBtn` in its header that opens the `<dialog id="wdrNameInfo">` (file-name scheme; 764.000 = pipe diameter; `data-lang` en/de; CSS rule for `data-lang` in `style.css`).
 - `main.js`: settings panel (`readEvaluationSettings`, localStorage `wdrEvaluationSettings`), file list, convert loop (`storeOutput`, `flushZip`).
 
 ## Tests
