@@ -1,6 +1,10 @@
-# Liburdi Schedule Suite v3.5
+# Liburdi Schedule Suite v3.6
 
-Die Suite fasst den **Schedule Editor**, den **WDR Converter** (Welddata Converter) und den **Pendant Layout Editor** in einer Datei zusammen: `Lib_Schedule_Editor_v3_5.html`.
+Die Suite fasst den **Schedule Editor**, den **WDR Converter** (Welddata Converter) und den **Pendant Layout Editor** in einer Datei zusammen: `Lib_Schedule_Editor_v3_6.html`.
+
+## Neu in Version 3.6
+
+- **WDR Converter:** Raupen wie `L3 B4.3` (Lage 3, Raupe 4, Teil 3 nach Unterbrechung) werden erkannt und nach Teil sortiert; neue Summary-Spalte **Layer diameter** (vorletzte Zahl im Dateinamen); Knopf „?“ in Panel 1 erklaert das Dateinamen-Schema.
 
 ## Neu in Version 3.5
 
@@ -73,7 +77,7 @@ Die Suite fasst den **Schedule Editor**, den **WDR Converter** (Welddata Convert
 
 ## Start
 
-`Lib_Schedule_Editor_v3_5.html` in einem aktuellen Browser oeffnen. Es erscheint eine **Startseite** mit den Hauptwerkzeugen (Schedule Editor, WDR Converter, Pendant Layout) und darunter, kompakt und gekennzeichnet, den Werkzeugen in Entwicklung (Chainset Editor, Weld Cross-Section):
+`Lib_Schedule_Editor_v3_6.html` in einem aktuellen Browser oeffnen. Es erscheint eine **Startseite** mit den Hauptwerkzeugen (Schedule Editor, WDR Converter, Pendant Layout) und darunter, kompakt und gekennzeichnet, den Werkzeugen in Entwicklung (Chainset Editor, Weld Cross-Section):
 
 - **Schedule Editor:** Liburdi-Schedule-XML-Dateien bearbeiten, vergleichen und speichern (Beschreibung ab „Aufbau der Oberflaeche“).
 - **WDR Converter:** Schweissdaten-Aufzeichnungen (Liburdi Data Logs, CSV) auswerten: je CSV eine Heat-Input-Auswertung als Excel-Datei plus eine Sammeltabelle aller Raupen (siehe „WDR Converter: Heat-Input-Auswertung“), oder wie bisher nur die Rohdaten als .xlsx. Chrome/Edge fragen beim Start nach einem Zielordner und schreiben die Dateien direkt dorthin; andere Browser laden ein ZIP herunter. XML-Dateien werden unveraendert kopiert.
@@ -87,7 +91,7 @@ Nach der Auswahl wird die Anwendung geoeffnet. Oben erscheint eine schmale Leist
 - `⌂ Start` fuehrt zur Startseite zurueck.
 - `Schedule Editor` / `Chainset Editor` / `Weld Cross-Section` / `WDR Converter` / `Pendant Layout` (in dieser Reihenfolge) wechseln direkt zwischen den Anwendungen.
 
-Einmal geoeffnete Anwendungen laufen weiter: Geladene XML-Dateien, Undo-Verlauf und Auswahl bleiben beim Wechsel erhalten, auf der Startseite sind sie mit `Open` markiert. Erst beim Schliessen oder Neuladen des Browser-Tabs gehen sie verloren (der Editor warnt bei ungespeicherten Aenderungen). Die Adresse merkt sich die gewaehlte Anwendung (`…v3_5.html#editor` bzw. `#wdr`); solche Links und die Zurueck-Taste des Browsers funktionieren.
+Einmal geoeffnete Anwendungen laufen weiter: Geladene XML-Dateien, Undo-Verlauf und Auswahl bleiben beim Wechsel erhalten, auf der Startseite sind sie mit `Open` markiert. Erst beim Schliessen oder Neuladen des Browser-Tabs gehen sie verloren (der Editor warnt bei ungespeicherten Aenderungen). Die Adresse merkt sich die gewaehlte Anwendung (`…v3_6.html#editor` bzw. `#wdr`); solche Links und die Zurueck-Taste des Browsers funktionieren.
 
 Beide Anwendungen sind eigenstaendig und brauchen **kein Internet**: Der Schedule Editor enthaelt CSS, JavaScript und JSZip, der WDR Converter enthaelt SheetJS 0.18.5 und JSZip 3.10.1.
 
@@ -98,7 +102,7 @@ cd /workspaces/work
 python3 -m http.server 8000
 ```
 
-Danach `http://localhost:8000/Schedule_editor/Lib_Schedule_Editor_v3_5.html` oeffnen.
+Danach `http://localhost:8000/Schedule_editor/Lib_Schedule_Editor_v3_6.html` oeffnen.
 
 ### Sprache
 
@@ -643,9 +647,9 @@ Der Editor erwartet Schedule-XML-Dateien mit den bekannten Liburdi-Bereichen. Ni
 
 ## Dateien
 
-- `Lib_Schedule_Editor_v3_5.html`: Liburdi Schedule Suite 3.5 (Startseite, Schedule Editor, WDR Converter, Pendant Layout, Chainset Editor, Weld Cross-Section) in einer Datei; alle Bibliotheken eingebettet.
+- `Lib_Schedule_Editor_v3_6.html`: Liburdi Schedule Suite 3.6 (Startseite, Schedule Editor, WDR Converter, Pendant Layout, Chainset Editor, Weld Cross-Section) in einer Datei; alle Bibliotheken eingebettet.
 - `segments_sorting.json`: Reihenfolge der Segmentfelder (muss neben der HTML liegen).
-- `README_v3_5.md`: Diese Anleitung.
+- `README_v3_6.md`: Diese Anleitung.
 - `data/samples/`: Beispiel-Schedules (`schedule_beispiel.xml`, `Test 2 Segmente.xml`), Referenzprogramme `04_HIC_PK_764_CS_NGRT_Rev1/` (1.8.3.7), Layout-Muster NG/NGRT (`layouts/`), Pendant-Beispiel `key_layout.xml`.
 - `data/schema/WELDSCHEDULE.XDR`: Liburdi-Schema 1.8.3.7 (auch im Editor eingebaut).
 - `data/wdr/`: Beispiel-Datalog (CSV), alte Excel-Vorlage und WPQ-Sammeltabelle als Referenz.
@@ -657,7 +661,7 @@ Der Editor erwartet Schedule-XML-Dateien mit den bekannten Liburdi-Bereichen. Ni
 
 ## Entwicklung
 
-Die Datei `Lib_Schedule_Editor_v3_5.html` wird **erzeugt** und nicht direkt bearbeitet. Quellen liegen in `src/`:
+Die Datei `Lib_Schedule_Editor_v3_6.html` wird **erzeugt** und nicht direkt bearbeitet. Quellen liegen in `src/`:
 - `suite/`: Startseite und Umschaltung.
 - `editor/`: Markup, CSS und 12 JS-Dateien nach Bereichen.
 - `wdr/`: Auswertung, Excel-Writer und Oberflaeche.
@@ -669,7 +673,7 @@ Welche Datei fuer welches Thema zustaendig ist, steht in `src/MAP.md`. Jedes Mod
 Nach einer Aenderung im Ordner `Schedule_editor` ausfuehren:
 
 ```bash
-node build.js            # erzeugt Lib_Schedule_Editor_v3_5.html
+node build.js            # erzeugt Lib_Schedule_Editor_v3_6.html
 cd tests && npm test     # prueft zuerst, ob der Build aktuell ist, dann alle Browser-Tests
 ```
 

@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Liburdi Schedule Suite 3.5</title>
+    <title>Liburdi Schedule Suite 3.6</title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23f28a3d' stroke-width='10'%3E%3Cpath d='M32 6A26 26 0 0 1 45 54.52'/%3E%3Cpath d='M38.73 57.11A26 26 0 0 1 6.25 35.62'/%3E%3Cpath d='M6.02 31.09A26 26 0 0 1 10.7 17.09'/%3E%3C/g%3E%3Ccircle cx='17.09' cy='10.7' r='7' fill='%23ffb57f'/%3E%3C/svg%3E">
     <script>
         // German dictionary for shared/i18n.js.
@@ -31,7 +31,7 @@
                 "Edit, compare and save Liburdi schedule XML files: segments, heat input, batch save.": "Liburdi-Schedule-XML-Dateien bearbeiten, vergleichen und speichern: Segmente, Wärmeeinbringung, Batch-Speichern.",
                 "Convert weld data recordings (CSV/XML) into Excel workbooks and download them as a ZIP.": "Schweißdatenaufzeichnungen (CSV/XML) in Excel-Arbeitsmappen umwandeln und als ZIP herunterladen.",
                 "Edit the pendant key layout (JOG, WELD, WELD2) and export the key_layout XML or a PDF preview.": "Tastenbelegung des Pendants (JOG, WELD, WELD2) bearbeiten und als key_layout-XML oder PDF-Vorschau ausgeben.",
-                "Liburdi Schedule Suite · Version 3.5": "Liburdi Schedule Suite · Version 3.5",
+                "Liburdi Schedule Suite · Version 3.6": "Liburdi Schedule Suite · Version 3.6",
                 "Welddata Converter": "Schweißdaten-Konverter",
                 "Liburdi Welddata Converter": "Liburdi Schweißdaten-Konverter",
                 "Created by: David Blank, Bilfinger": "Erstellt von: David Blank, Bilfinger",
@@ -1322,7 +1322,7 @@
     </script>
     <!--
         GENERATED FILE – do not edit. Source: Schedule_editor/src/ (see src/MAP.md), build: `node build.js`.
-        Liburdi Schedule Suite 3.5: start page + three independent apps in <template> blocks
+        Liburdi Schedule Suite 3.6: start page + three independent apps in <template> blocks
         (#app-editor, #app-wdr, #app-pendant). Each app is started as its own document (iframe srcdoc,
         same origin), so CSS and JavaScript stay separate; opened apps keep their state when switching.
     -->
@@ -1698,7 +1698,7 @@
             <div class="launcher-top">
                 <p class="launcher-eyebrow launcher-brand">
 <svg class="suite-logo" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="10"><path d="M32 6A26 26 0 0 1 45 54.52"/><path d="M38.73 57.11A26 26 0 0 1 6.25 35.62"/><path d="M6.02 31.09A26 26 0 0 1 10.7 17.09"/></g><circle cx="17.09" cy="10.7" r="7" style="fill: var(--logo-dot, #ffb57f)"/></svg>
-                    Liburdi Schedule Suite · Version 3.5</p>
+                    Liburdi Schedule Suite · Version 3.6</p>
                 <div class="language-switch" role="group" aria-label="Language / Sprache" data-no-i18n>
                     <button type="button" class="language-option" data-language="en" lang="en" aria-pressed="true">English</button>
                     <button type="button" class="language-option" data-language="de" lang="de" aria-pressed="false">Deutsch</button>
@@ -1786,7 +1786,7 @@
         <button type="button" class="suite-btn" data-route="crosssection">Weld Cross-Section</button>
         <button type="button" class="suite-btn" data-route="wdr">WDR Converter</button>
         <button type="button" class="suite-btn" data-route="pendant">Pendant Layout</button>
-        <span class="suite-version">Liburdi Schedule Suite 3.5</span>
+        <span class="suite-version">Liburdi Schedule Suite 3.6</span>
     </header>
     <div id="app-host" hidden></div>
 
@@ -7769,7 +7769,7 @@
 
     <div class="modal-overlay" id="helpModal">
         <div class="modal-box help-modal-box" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
-            <h3 id="helpTitle"><span data-lang="en">Liburdi Schedule Editor 3.5 – Help</span><span data-lang="de">Liburdi Schedule Editor 3.5 – Hilfe</span></h3>
+            <h3 id="helpTitle"><span data-lang="en">Liburdi Schedule Editor 3.6 – Help</span><span data-lang="de">Liburdi Schedule Editor 3.6 – Hilfe</span></h3>
             <div class="help-content" data-lang="en">
                 <h4>Start</h4>
                 <p>Open this HTML file in a current browser. For the full feature set (segment field order, XDR
@@ -22308,7 +22308,7 @@ input, select, textarea { font: inherit; }
                     badge.hidden = !frames[badge.dataset.running];
                 });
                 if (!active) {
-                    document.title = window.SuiteI18n ? window.SuiteI18n.translate("Liburdi Schedule Suite 3.5") : "Liburdi Schedule Suite 3.5";
+                    document.title = window.SuiteI18n ? window.SuiteI18n.translate("Liburdi Schedule Suite 3.6") : "Liburdi Schedule Suite 3.6";
                     return;
                 }
                 const frame = getFrame(active);
