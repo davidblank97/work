@@ -563,6 +563,8 @@ module.exports = [
             await frame.waitForFunction(() => loadedFiles.length === 1);
             await openWps(frame);
             t.check("remove button with an applied WPS", await frame.locator("#wpsRemoveBtn").count() === 1);
+            // "WPS document" ist nach Apply zugeklappt: aufklappen
+            await frame.click("#wpsImportPanel .wps-collapse-toggle");
             // Abbrechen: nichts passiert
             page.once("dialog", dialog => dialog.dismiss());
             await frame.click("#wpsRemoveBtn");
