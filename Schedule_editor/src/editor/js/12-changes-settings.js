@@ -112,7 +112,24 @@
         // Der Knopf sitzt im Sidebar-Toggle: Klick und Tasten duerfen die Sektion nicht auf-/zuklappen.
         const FILE_NAMING_PASS_LABELS = { root: "Root", hotpass1: "Hot pass 1", hotpass2: "Hot pass 2", fill: "Fill",
             compensation: "Compensation", cap: "Cap", wingcap: "Wing cap", return: "Return travel" };
+        // Naming problems of a loaded file: missing 4-digit index (machine cannot read it) and pass not recognised.
+        // Shared by the check in the help window and the badge in the file list (renderFileList, 02).
+        function fileNamingIssues(file) {
+            const index = (String(file.name).match(/^\d{4}/) || [null])[0];
+            const passType = suitePassType(file.name);
+            return { index, passType, missingIndex: !index, unknownPass: passType === "other" };
+        }
+        // Words of the active naming schema as a table (Pass | Recognised words), in priority order.
+        function renderFileNamingWords() {
+            const target = document.getElementById("fileNamingWords");
+            if (!target) return;
+            target.innerHTML = '<table class="file-naming-table"><thead><tr><th>Pass</th><th>Recognised words</th></tr></thead><tbody>'
+                + namingSchema().passes.map(pass => `<tr><td>${escapeHtml(FILE_NAMING_PASS_LABELS[pass.type])}</td><td>`
+                    + pass.words.map(word => `<code>${escapeHtml(word)}</code>`).join(", ") + "</td></tr>").join("")
+                + "</tbody></table>";
+        }
         function renderFileNamingCheck() {
+            renderFileNamingWords();
             const target = document.getElementById("fileNamingCheck");
             if (!loadedFiles.length) {
                 target.innerHTML = '<p class="file-naming-empty">No files loaded.</p>';
@@ -120,8 +137,8 @@
             }
             target.innerHTML = '<table class="file-naming-table file-naming-check"><thead><tr><th>File</th><th>Index</th><th>Pass</th></tr></thead><tbody>'
                 + loadedFiles.map(file => {
-                    const index = (String(file.name).match(/^\d{4}/) || [null])[0];
-                    const pass = FILE_NAMING_PASS_LABELS[suitePassType(file.name)];
+                    const { index, passType } = fileNamingIssues(file);
+                    const pass = FILE_NAMING_PASS_LABELS[passType];
                     return `<tr><td>${escapeHtml(file.name)}</td>`
                         + (index ? `<td>${index}</td>` : '<td class="is-fail">missing</td>')
                         + (pass ? `<td>${escapeHtml(pass)}</td>` : '<td class="is-warn">not recognised</td>') + "</tr>";
@@ -129,10 +146,13 @@
         }
         const fileNamingModal = document.getElementById('fileNamingModal');
         const fileNamingHelpBtn = document.getElementById('fileNamingHelpBtn');
-        fileNamingHelpBtn.onclick = event => {
-            event.stopPropagation();
+        function openFileNamingHelp() {
             renderFileNamingCheck();
             openModal(fileNamingModal, document.getElementById('fileNamingCloseBtn'));
+        }
+        fileNamingHelpBtn.onclick = event => {
+            event.stopPropagation();
+            openFileNamingHelp();
         };
         fileNamingHelpBtn.onkeydown = event => event.stopPropagation();
         document.getElementById('fileNamingCloseBtn').onclick = () => closeModal(fileNamingModal);
@@ -156,7 +176,8 @@
             "scheduleEditorParameterOrder",
             "scheduleEditorXdrSchemas",
             "scheduleEditorActiveXdr",
-            "scheduleEditorLayoutTemplates"
+            "scheduleEditorLayoutTemplates",
+            "scheduleNamingSchema"
         ];
         // Keys stored as plain text (not JSON).
         const LOCAL_STORAGE_TEXT_KEYS = ["scheduleSuiteLanguage", "scheduleEditorOverviewSeamName", "scheduleEditorOverviewPreparedBy"];
@@ -204,7 +225,8 @@
                     scheduleEditorOverviewPreparedBy: typeof value === "string",
                     scheduleSuiteLanguage: value === "en" || value === "de",
                     scheduleEditorLayoutTemplates: isObject && Object.values(value).every(item => item && typeof item === "object"
-                        && typeof item.xml === "string" && typeof item.name === "string")
+                        && typeof item.xml === "string" && typeof item.name === "string"),
+                    scheduleNamingSchema: (() => { try { return !!validateNamingSchema(value); } catch (error) { return false; } })()
                 }[key];
                 if (!validValue) throw new Error(`Invalid data for backup entry: ${key}`);
             }
@@ -214,6 +236,7 @@
         function openSettings() {
             localStorageBackupStatus.textContent = "";
             renderXdrManager();
+            renderNamingSchemaState();
             openModal(localStorageBackupModal, document.getElementById("localStorageBackupCloseBtn"));
         }
         document.getElementById("localStorageBackupBtn").onclick = openSettings;
@@ -257,6 +280,52 @@
             }
             (window.top || window).location.reload();
         };
+        // Naming schema (shared/naming.js): export as an editable JSON file, import it back, reset to the default.
+        const namingSchemaFile = document.getElementById("namingSchemaFile");
+        function renderNamingSchemaState() {
+            const custom = namingCustomInfo();
+            const date = custom?.importedAt ? custom.importedAt.slice(0, 10) : "";
+            document.getElementById("namingSchemaState").textContent = custom
+                ? (date ? `Active: custom schema (imported ${date})` : "Active: custom schema") : "Active: default schema";
+        }
+        function namingSchemaChanged() {
+            renderNamingSchemaState();
+            renderFileList();
+            if (fileNamingModal.classList.contains("show")) renderFileNamingCheck();
+        }
+        document.getElementById("namingSchemaExportBtn").onclick = () => {
+            const blob = new Blob([namingSchemaFileText()], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = "naming_schema.json";
+            link.click();
+            window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+            localStorageBackupStatus.textContent = "Naming schema downloaded.";
+        };
+        document.getElementById("namingSchemaImportBtn").onclick = () => namingSchemaFile.click();
+        namingSchemaFile.onchange = async event => {
+            const file = event.target.files[0];
+            if (!file) return;
+            try {
+                let parsed;
+                try { parsed = JSON.parse(await file.text()); } catch (error) { throw new Error(`Not valid JSON (${error.message}).`); }
+                const schema = validateNamingSchema(parsed);
+                localStorage.setItem(NAMING_STORAGE_KEY, JSON.stringify({ ...schema, importedAt: new Date().toISOString() }));
+                namingSchemaChanged();
+                localStorageBackupStatus.textContent = "Naming schema imported.";
+            } catch (error) {
+                localStorageBackupStatus.textContent = `Naming schema not imported: ${error.message}`;
+            } finally {
+                namingSchemaFile.value = "";
+            }
+        };
+        document.getElementById("namingSchemaResetBtn").onclick = () => {
+            try { localStorage.removeItem(NAMING_STORAGE_KEY); } catch (error) { /* nothing stored */ }
+            namingSchemaChanged();
+            localStorageBackupStatus.textContent = "Naming schema reset to default.";
+        };
+
         localStorageBackupFile.onchange = async event => {
             const file = event.target.files[0];
             if (!file) return;

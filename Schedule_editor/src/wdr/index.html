@@ -69,6 +69,7 @@
                             <tr><td><code>0</code></td><td>Counter of the machine</td></tr>
                         </table>
                         <p>Also recognised: <code>L21_B42</code> and <code>Layer 7 Bead 12</code>. The pass (Root, Hot pass, Fill, Cap) comes from the schedule name in the log header (4-digit index, e.g. <code>0402-Hotpass1</code>). Without a recognised bead the summary shows „–“.</p>
+                        <p>The letters for layer and bead (<code>L</code>/<code>Layer</code>, <code>B</code>/<code>Bead</code>), the part separator and the pass words can be changed in the Schedule Editor under Settings › Naming schema.</p>
                     </div>
                     <div data-lang="de">
                         <table>
@@ -82,6 +83,7 @@
                             <tr><td><code>0</code></td><td>Zähler der Maschine</td></tr>
                         </table>
                         <p>Ebenfalls erkannt: <code>L21_B42</code> und <code>Layer 7 Bead 12</code>. Die Lage (Root, Hot pass, Fill, Cap) kommt aus dem Schedule-Namen im Log-Kopf (4-stelliger Index, z. B. <code>0402-Hotpass1</code>). Ohne erkannte Raupe steht in der Summary „–“.</p>
+                        <p>Die Kennbuchstaben für Lage und Raupe (<code>L</code>/<code>Layer</code>, <code>B</code>/<code>Bead</code>), das Trennzeichen vor dem Teil und die Wörter der Lagen lassen sich im Schedule Editor unter Settings › Naming schema ändern.</p>
                     </div>
                 </dialog>
             </div>
@@ -169,6 +171,7 @@
     </div>
 
     <script>
+<!-- @include shared/naming.js -->
 <!-- @include wdr/js/evaluation.js -->
 <!-- @include wdr/js/xlsx-writer.js -->
 <!-- @include wdr/js/workbooks.js -->

@@ -183,7 +183,7 @@ Ersetzt die Excel-Vorlage `template_metric_Short.xlsx` (gleiche Kennwerte, aber 
 - **`Heat_input_summary_<Datum>.xlsx`:** je Raupe eine Zeile, Spalten wie die WPQ-Sammeltabelle.
   - Die Lage (Root/Hot pass/Fill/Cap) kommt aus dem Schedule-Namen, die Raupe aus dem Dateinamen.
   - **Dateiname**, z. B. `DL_2026-11-25_16-34-52_Test 2 L3 B4.3_764.000_694.000_0.csv`:
-    - `L3 B4.3` = Lage 3, Raupe 4, Teil 3. Wird eine Raupe unterbrochen, zaehlt der Teil weiter (`B4.1`, `B4.2`, …). Ebenfalls erkannt: `L21_B42` und `Layer 7 Bead 12`. Ohne erkannte Raupe steht „–“.
+    - `L3 B4.3` = Lage 3, Raupe 4, Teil 3. Wird eine Raupe unterbrochen, zaehlt der Teil weiter (`B4.1`, `B4.2`, …). Ebenfalls erkannt: `L21_B42` und `Layer 7 Bead 12`. Ohne erkannte Raupe steht „–“. Die Kennbuchstaben und die Woerter der Lagen lassen sich im Schedule Editor unter `Tools > Settings` › „Naming schema“ aendern.
     - Die **vorletzte Zahl** (`694.000`) ist der gewaehlte **Layer diameter** in mm; er steht in der Spalte „Layer diameter“ (Spalte C), sonst „–“.
     - Sortiert wird nach Lage, Raupe und Teil (`B4.2` vor `B4.10`).
     - Die erste der drei Zahlen am Ende (`764.000`) ist der Rohrdurchmesser in mm.
@@ -343,12 +343,15 @@ Geladene Dateien werden nach den ersten vier Zeichen ihres Namens sortiert: Date
 Der Knopf `?` neben der Ueberschrift **Files** in der Sidebar oeffnet ein Fenster mit diesen Regeln und prueft die geladenen Dateien (Spalten Index und Lage; „missing“ = keine vierstellige Nummer, „not recognised“ = keine Lage erkannt).
 
 - **Index (Maschine):** Jeder Name beginnt mit einer **vierstelligen Nummer** `xxyy` (`xx` = Naht, `yy` = Lage), z. B. `0402-Hotpass1.xml`. Ueber diesen Index liest die Maschine den Schedule.
-- **Lage (Suite):** Heat Input & WPS, Weld Cross-Section, Chainset und WDR Converter erkennen die Lage an einem Schluesselwort (Gross-/Kleinschreibung egal):
-  - Root: `Root` / `Wurzel`
-  - Hot pass 1: `Hotpass1`, `Hotpass` oder kurz `Hot` / `Hot1` (z. B. `0402-Hot`; „Hot“ nur als eigenes Wort, nicht in „Shot“)
-  - Hot pass 2: `Hotpass2` oder `Hot2`
-  - Fill: `Fill` (mit `-OUT` / `-IN` / `-MID`)
-  - Compensation: `Comp`; Cap: `Cap` / `Deck` (auch `-LOW`); Wing cap: `Wing` + `Cap`; Rueckfahrt: `Ruecklauf` / `Return`
+- **Lage (Suite):** Heat Input & WPS, Weld Cross-Section, Chainset und WDR Converter erkennen die Lage an einem Wort im Namen. Welche Woerter gelten, zeigt das Fenster als Tabelle. In der Standard-Einstellung sind es:
+  - Rueckfahrt: `rueck*`, `return*` (z. B. `0009-Ruecklauf`)
+  - Root: `root*`, `wurzel*`
+  - Hot pass 2: `hot pass 2`, `hot 2`, `hp 2` (z. B. `Hotpass2`, `Hot2`, `Hot-2`)
+  - Hot pass 1: `hot pass*`, `hot`, `hp` (z. B. `Hotpass1`, `Hot`, `Hot1`)
+  - Compensation: `comp*`, `ausgleich*`; Wing cap: `wing*`; Cap: `cap*`, `deck*`
+  - Fill: `fill*`, `fuell*`, `f out`, `f in`, `f mid`
+- **Regeln fuer die Woerter:** Gross-/Kleinschreibung ist egal, `ü` zaehlt wie `ue`. Das Wort muss im Namen am Wortanfang stehen (`hot` passt nicht auf `Shot`) und dort auch enden (`hot` passt nicht auf `Hotwire`). Ein `*` am Ende erlaubt weitere Buchstaben (`rueck*` passt auf `Ruecklauf`). Ein Leerzeichen im Wort und der Wechsel zwischen Buchstabe und Ziffer erlauben im Namen `-`, `_`, ein Leerzeichen oder nichts (`hot 2` passt auf `Hot2` und `Hot-2`, aber nicht auf `Hot1-2`). Die Reihenfolge zaehlt: Die erste passende Zeile gewinnt, deshalb steht Hot pass 2 vor Hot pass 1 und Wing vor Cap.
+- **Fehlersymbol in der Dateiliste:** Passt ein Name nicht, steht neben der Datei ein `⚠`. Rot: keine vierstellige Nummer am Anfang, die Maschine kann den Schedule nicht lesen. Gelb: keine Lage erkannt. Der Tooltip nennt den Grund, ein Klick oeffnet das Fenster mit der Pruefung.
 - Unterbrochene Raupe: Teilnummer mit Bindestrich anhaengen (`0404-Fill-OUT-2`), beim Hot pass nach der Lagennummer (`Hot1-2`; `Hot-2` gilt als Hot pass 2). Ein Revisions-Tag am Ende (`_Rev11`) stoert nicht. Nicht erkannte Lagen lassen sich von Hand setzen.
 
 Die Dateien werden im Browser geladen und dort bearbeitet. Es wird keine Datei automatisch auf einen Server hochgeladen.
@@ -520,6 +523,17 @@ Nach dem Upgrade:
 - Unter `Last upgrade` listet der Editor alle ergaenzten, entfernten (mit altem Wert) und umbenannten Felder auf.
 
 Geprueft mit `schedule_beispiel.xml` (1.7.4.1), `5555-layout old NG.xml` (1.8.3.3) und `Test 2 Segmente.xml` (1.8.3.5): Danach sind alle schema-konform, und ihr Aufbau entspricht genau den 1.8.3.7-Programmen in `04_HIC_PK_764_CS_NGRT_Rev1/`.
+
+**Benennungs-Schema (Woerter fuer Lagen und WDR):** Unter `Tools > Settings` (Bereich „Naming schema“) laesst sich festlegen, an welchen Woertern die Lage im Schedule-Namen erkannt wird und wie Lage und Raupe im WDR-Log-Namen heissen. Bearbeitet wird die Datei, nicht das Fenster:
+
+- `Export schema` laedt `naming_schema.json` herunter (das aktive Schema, beim ersten Mal die Standard-Einstellung). Oben in der Datei steht unter `_help` eine kurze Erklaerung.
+- Die Datei im Texteditor aendern. Unter `passes` steht je Lage eine Zeile mit `type` und der Liste `words`; die Reihenfolge ist die Prioritaet. Erlaubte Typen: `return`, `root`, `hotpass2`, `hotpass1`, `compensation`, `wingcap`, `cap`, `fill`. Unter `wdr` stehen die Woerter fuer Lage (`layer`, Standard `Layer`, `L`) und Raupe (`bead`, Standard `Bead`, `B`) sowie das Zeichen vor der Teilnummer (`partSeparator`, Standard `.`).
+- `Import schema…` liest die Datei wieder ein. Ist sie fehlerhaft, nennt die Statuszeile den Fehler und das bisherige Schema bleibt aktiv. Die Statuszeile im Bereich zeigt „default“ oder „custom“ mit dem Importdatum.
+- `Reset to default` stellt die Standard-Einstellung wieder her.
+
+Beispiel: Heissen die Hot-pass-Programme im Betrieb `0402-Zwischen`, ergaenzt man bei `hotpass1` das Wort `"zwischen"`. Stehen im WDR-Log `Lage 3 Raupe 4.2`, setzt man `"layer": ["Lage"]` und `"bead": ["Raupe"]`.
+
+Das Schema gilt fuer Editor, Chainset, Weld Cross-Section und WDR Converter. Es liegt im `localStorage` (`scheduleNamingSchema`) und ist im JSON-Backup enthalten. Die vierstellige Nummer am Anfang und die Position des Layer diameter im WDR-Dateinamen sind fest.
 
 **Schema-Versionen verwalten:** Unter `Tools > Settings` (Bereich „XDR schema“):
 

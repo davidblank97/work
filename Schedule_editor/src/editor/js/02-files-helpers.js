@@ -430,6 +430,22 @@
                     trackBadge.title = `Track diameter ${trackDeviation.label} differs from ${trackMismatch.reference}`;
                     div.appendChild(trackBadge);
                 }
+                // Name not compatible (12 fileNamingIssues): red without 4-digit index, yellow if the pass is not recognised.
+                const naming = fileNamingIssues(f);
+                if (naming.missingIndex || naming.unknownPass) {
+                    const nameBadge = document.createElement("button");
+                    nameBadge.type = "button";
+                    nameBadge.className = "file-naming-badge" + (naming.missingIndex ? "" : " is-warn");
+                    nameBadge.textContent = "⚠";
+                    const problems = [];
+                    if (naming.missingIndex) problems.push("No 4-digit index – the machine cannot read this schedule");
+                    if (naming.unknownPass) problems.push("Pass not recognised – check the name or Settings › Naming schema");
+                    nameBadge.title = problems.join("\n");
+                    nameBadge.setAttribute("aria-label", "File name not compatible");
+                    nameBadge.onkeydown = e => e.stopPropagation();
+                    nameBadge.onclick = e => { e.stopPropagation(); openFileNamingHelp(); };
+                    div.appendChild(nameBadge);
+                }
                 div.appendChild(statusSpan); div.appendChild(delBtn);
                 list.appendChild(div);
             });

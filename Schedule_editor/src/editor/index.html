@@ -259,22 +259,6 @@
                 <h4>2. Pass – a key word in the name (suite)</h4>
                 <p>Heat Input &amp; WPS, Weld Cross-Section, Chainset and the WDR Converter assign the pass by a key word
                     (upper/lower case does not matter):</p>
-                <table class="file-naming-table"><thead><tr><th>Pass</th><th>Key word</th><th>Example</th></tr></thead><tbody>
-                    <tr><td>Root</td><td><code>Root</code> / <code>Wurzel</code></td><td><code>0401-Root</code></td></tr>
-                    <tr><td>Hot pass 1</td><td><code>Hotpass1</code>, <code>Hotpass</code> or short <code>Hot</code> / <code>Hot1</code></td><td><code>0402-Hotpass1, 0402-Hot</code></td></tr>
-                    <tr><td>Hot pass 2</td><td><code>Hotpass2</code> or <code>Hot2</code></td><td><code>0403-Hotpass2, 0403-Hot2</code></td></tr>
-                    <tr><td>Fill</td><td><code>Fill</code>, with <code>-OUT</code> / <code>-IN</code> / <code>-MID</code> for outer / inner / middle bead</td><td><code>0404-Fill-OUT</code></td></tr>
-                    <tr><td>Compensation</td><td><code>Comp</code></td><td><code>0407-Comp</code></td></tr>
-                    <tr><td>Cap</td><td><code>Cap</code> / <code>Deck</code> (variant with <code>-LOW</code>)</td><td><code>0408-Cap, 0409-Cap-LOW</code></td></tr>
-                    <tr><td>Wing cap</td><td><code>Wing</code> + <code>Cap</code></td><td><code>0410-Wing-Cap</code></td></tr>
-                    <tr><td>Return travel</td><td><code>Ruecklauf</code> / <code>Return</code></td><td><code>0009-Ruecklauf</code></td></tr>
-                </tbody></table>
-                <ul>
-                    <li><strong>Interrupted bead:</strong> append the part with a dash, e.g. <code>0404-Fill-OUT-2</code>.
-                        For a hot pass put it after the pass number: <code>Hot1-2</code> (<code>Hot-2</code> reads as hot pass 2).</li>
-                    <li>A revision tag at the end (<code>_Rev11</code>) does not matter.</li>
-                    <li>Not recognised? The pass can still be set by hand (WPS, Cross-Section, Chainset).</li>
-                </ul>
             </div>
             <div data-lang="de">
                 <h4>1. Index – vier Ziffern am Anfang (Maschine)</h4>
@@ -284,16 +268,24 @@
                 <h4>2. Lage – ein Schlüsselwort im Namen (Suite)</h4>
                 <p>Heat Input &amp; WPS, Weld Cross-Section, Chainset und der WDR Converter erkennen die Lage an einem Schlüsselwort
                     (Groß-/Kleinschreibung egal):</p>
-                <table class="file-naming-table"><thead><tr><th>Lage</th><th>Schlüsselwort</th><th>Beispiel</th></tr></thead><tbody>
-                    <tr><td>Root</td><td><code>Root</code> / <code>Wurzel</code></td><td><code>0401-Root</code></td></tr>
-                    <tr><td>Hot pass 1</td><td><code>Hotpass1</code>, <code>Hotpass</code> oder kurz <code>Hot</code> / <code>Hot1</code></td><td><code>0402-Hotpass1, 0402-Hot</code></td></tr>
-                    <tr><td>Hot pass 2</td><td><code>Hotpass2</code> oder <code>Hot2</code></td><td><code>0403-Hotpass2, 0403-Hot2</code></td></tr>
-                    <tr><td>Fill</td><td><code>Fill</code>, mit <code>-OUT</code> / <code>-IN</code> / <code>-MID</code> für außen / innen / Mitte</td><td><code>0404-Fill-OUT</code></td></tr>
-                    <tr><td>Compensation</td><td><code>Comp</code></td><td><code>0407-Comp</code></td></tr>
-                    <tr><td>Cap</td><td><code>Cap</code> / <code>Deck</code> (Variante mit <code>-LOW</code>)</td><td><code>0408-Cap, 0409-Cap-LOW</code></td></tr>
-                    <tr><td>Wing cap</td><td><code>Wing</code> + <code>Cap</code></td><td><code>0410-Wing-Cap</code></td></tr>
-                    <tr><td>Rückfahrt</td><td><code>Ruecklauf</code> / <code>Return</code></td><td><code>0009-Ruecklauf</code></td></tr>
-                </tbody></table>
+            </div>
+            <div id="fileNamingWords"></div>
+            <p class="file-naming-hint"><span data-lang="en">The words come from the naming schema and can be changed in Settings › Naming schema
+                (export the file, edit it, import it). A word must start a word in the name: <code>hot</code> does not match <code>Shot</code>.
+                A word ending in <code>*</code> may be followed by more letters (<code>rueck*</code> = <code>Ruecklauf</code>).
+                The first matching line wins.</span><span data-lang="de">Die Wörter stammen aus dem Benennungs-Schema und lassen sich unter
+                Settings › Naming schema ändern (Datei exportieren, bearbeiten, importieren). Ein Wort muss im Namen am Wortanfang stehen:
+                <code>hot</code> passt nicht auf <code>Shot</code>. Ein Wort mit <code>*</code> am Ende darf weitergehen
+                (<code>rueck*</code> = <code>Ruecklauf</code>). Die erste passende Zeile gewinnt.</span></p>
+            <div data-lang="en">
+                <ul>
+                    <li><strong>Interrupted bead:</strong> append the part with a dash, e.g. <code>0404-Fill-OUT-2</code>.
+                        For a hot pass put it after the pass number: <code>Hot1-2</code> (<code>Hot-2</code> reads as hot pass 2).</li>
+                    <li>A revision tag at the end (<code>_Rev11</code>) does not matter.</li>
+                    <li>Not recognised? The pass can still be set by hand (WPS, Cross-Section, Chainset).</li>
+                </ul>
+            </div>
+            <div data-lang="de">
                 <ul>
                     <li><strong>Unterbrochene Raupe:</strong> Teilnummer mit Bindestrich anhängen, z. B. <code>0404-Fill-OUT-2</code>.
                         Beim Hot pass nach der Lagennummer: <code>Hot1-2</code> (<code>Hot-2</code> gilt als Hot pass 2).</li>
@@ -497,6 +489,17 @@
                 <div id="xdrManager"></div>
             </section>
             <section class="settings-section">
+                <h4>Naming schema</h4>
+                <p>Words that mark the pass in schedule names and layer/bead in WDR log names. Export the file, edit it in a text editor and import it again.</p>
+                <p id="namingSchemaState" class="naming-schema-state"></p>
+                <div class="naming-schema-actions">
+                    <button id="namingSchemaExportBtn" class="schema-small-btn" type="button">Export schema</button>
+                    <button id="namingSchemaImportBtn" class="schema-small-btn" type="button">Import schema…</button>
+                    <button id="namingSchemaResetBtn" class="schema-small-btn" type="button">Reset to default</button>
+                </div>
+                <input id="namingSchemaFile" type="file" accept=".json,application/json" hidden>
+            </section>
+            <section class="settings-section">
                 <h4>Backup</h4>
                 <p>Editor settings as JSON (import reloads the page).</p>
             </section>
@@ -525,6 +528,7 @@
     </script>
 
     <script>
+<!-- @include shared/naming.js -->
 <!-- @include editor/js/01-state-history.js -->
 <!-- @include editor/js/02-files-helpers.js -->
 <!-- @include editor/js/03-input-panel.js -->
