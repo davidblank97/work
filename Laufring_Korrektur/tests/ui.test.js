@@ -126,6 +126,8 @@ module.exports = [
         name: "German switch translates the computed texts",
         async run(page) {
             await measure(page, 2.4, 1.8, 1.2, 1.8);
+            await page.fill("#trDiameter", "764");
+            await page.fill("#trTravelSpeed", "75");
             await page.click('[data-lang-btn="de"]');
             assert.match(await page.textContent("#trCheck"), /^Exzentrizität 0\.6 mm/);
             assert.match(await page.textContent("#trSummary"), /OSC vor dem Start auf 2\.4 mm stellen/);
