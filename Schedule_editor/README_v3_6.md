@@ -138,10 +138,9 @@ Liest die Parametertabelle einer **WPS als digitale PDF** ein (Text markierbar; 
    - Die Leiste mit `+ Add row`, `Apply` und `Discard` bleibt beim Scrollen unten sichtbar. Solange Aenderungen nicht uebernommen sind, steht dort „Changes not applied yet“.
    - **Zuordnung der Schedules** (Liste ueber der Tabelle): Jeder geladene Schedule hat eine Zeile mit einer Auswahlliste der WPS-Lagen. Ein Schedule gehoert zu genau einer Lage; „— none —“ hebt die Zuordnung auf. Nicht zugeordnete Schedules sind gelb markiert, die Ueberschrift zaehlt sie. Rueckfahr-Programme brauchen keine Lage. Zugeordnete, aber nicht geladene Nummern bleiben grau gestrichelt stehen.
    - Die Vorbelegung ordnet jeden Schedule genau einer WPS-Zeile zu:
-     - Steht in der Zeile eine Run-Nummer (`Run 2`, `Run 4–6`), passt der Schedule mit derselben Lagennummer (`0402` = Run 2).
-     - Sonst entscheidet der Lagentyp aus dem Dateinamen (Root, Hot pass, Fill, Comp ohne eigene Zeile = Fill, Cap). Eine WPS-Zeile kann mehrere Lagen haben, z. B. „Wurzel-/Stuetzlage“ fuer Root und Hot pass.
+     - Es entscheidet der Lagentyp aus dem Dateinamen (Root, Hot pass, Fill, Comp ohne eigene Zeile = Fill, Cap). Eine WPS-Zeile kann mehrere Lagen haben, z. B. „Wurzel-/Stuetzlage“ fuer Root und Hot pass.
      - Passen mehrere Zeilen, oder steht im Namen keine Lage, entscheiden die Werte: Der Schedule kommt in die Zeile, in deren Bereiche Strom, Spannung, Draht und Heat Input am besten passen. Passt gar nichts, bleibt er frei.
-     - Hinter der Auswahl steht der Grund, z. B. „by name“, „by run 2“ oder „by name + values (8/8 ok)“.
+     - Hinter der Auswahl steht der Grund, z. B. „by name“ oder „by name + values (8/8 ok)“.
    - `Assign automatically` ordnet alle Schedules neu zu und entfernt dabei Schedules, die nicht geladen sind.
    - Neu geladene Schedules: Ist eine WPS gespeichert, werden Schedules ohne Zeile beim Oeffnen der Seite automatisch zugeordnet. Das ist ein Entwurf; der Hinweis „… assigned automatically – check and Apply“ erscheint und gespeichert wird erst mit `Apply`. Eine von Hand gewaehlte Zuordnung (auch „— none —“) bleibt.
    - Alte Schedules, die zugeordnet, aber nicht geladen sind, stehen gesammelt in einer Zeile. `Remove` entfernt sie aus der Zuordnung. Sie stoeren die automatische Zuordnung nicht mehr.

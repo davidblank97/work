@@ -601,19 +601,6 @@
             if (named !== "Other") types.add(named);
             return types;
         }
-        // Run-Nummern aus dem Label ("Run 2", "Run 3–5", "Run 2, 4"); null ohne "Run"
-        function wpsRowRuns(row) {
-            const match = String(row.label || "").match(/\brun\s*([\d\s,;+&–-]+)/i);
-            if (!match) return null;
-            const runs = new Set();
-            match[1].split(/[,;+&]/).forEach(part => {
-                const range = part.match(/(\d+)\s*[–-]\s*(\d+)/);
-                if (range) { for (let n = +range[1]; n <= +range[2] && n - +range[1] < 100; n++) runs.add(n); return; }
-                const single = part.match(/\d+/);
-                if (single) runs.add(+single[0]);
-            });
-            return runs.size ? runs : null;
-        }
         // Wie gut passen die Werte einer Datei in eine WPS-Zeile: Anzahl Pruefwerte ok/warn (fit) von allen (total).
         function wpsFitScore(file, row) {
             const key = fileTargetKey(file);
@@ -631,8 +618,7 @@
         // Schluessel, die die automatische Zuordnung beim Laden schon gesehen hat (nicht erneut zuordnen)
         const wpsAutoSeen = new Set();
 
-        // Ordnet geladene Schedules einzeln zu: 1. Run-Nummer (yy des Index) in "Run …", 2. Lagentyp aus dem Namen
-        // (Comp ohne eigene Zeile -> Fill), 3. bei mehreren Kandidaten (oder Schedule ohne erkannten Typ: alle Zeilen)
+        // Ordnet geladene Schedules einzeln zu: 1. Lagentyp aus dem Namen (Comp ohne eigene Zeile -> Fill), 2. bei mehreren Kandidaten (oder Schedule ohne erkannten Typ: alle Zeilen)
         // entscheiden die Werte (wpsFitScore). Jedes Schedule landet in hoechstens einer Zeile.
         // replace: alle Zuordnungen (auch nicht geladene Schedules) neu; only: nur diese Schluessel.
         function autoAssignWps(rows, { replace = false, only = null } = {}) {
@@ -649,10 +635,8 @@
                 if (assigned.has(key) || (only && !only.includes(key))) return;
                 let type = scheduleWpsPassType(file.name);
                 if (type === "Comp" && !hasComp) type = "Fill";
-                const number = /^\d{4}$/.test(key) ? Number(key.slice(2)) : null;
-                let candidates = number === null ? [] : rows.filter(row => wpsRowRuns(row)?.has(number));
-                let reason = candidates.length ? `run ${number}` : "name";
-                if (!candidates.length && type !== "Other") candidates = rows.filter(row => wpsRowTypes(row).has(type));
+                let reason = "name";
+                let candidates = type !== "Other" ? rows.filter(row => wpsRowTypes(row).has(type)) : [];
                 if (!candidates.length && type === "Other") { candidates = rows; reason = "values"; }
                 if (!candidates.length) { wpsAssignReasons[key] = { none: `no WPS pass of type ${type}` }; return; }
                 let chosen = candidates[0];
@@ -1238,7 +1222,7 @@
             auto.className = "btn-secondary";
             auto.id = "wpsAutoAssignBtn";
             auto.textContent = "Assign automatically";
-            auto.title = "Assign every loaded schedule to one WPS pass: by the run number (\u201eRun 2\u201c = xx02), otherwise by the pass type from the file name (Root, Hot pass, Fill, Comp, Cap; also combined passes like \u201eWurzel-/St\u00fctzlage\u201c). With several matching passes, or no pass type in the name, the values decide (current, voltage, wire, heat input inside the WPS range). Replaces the current assignment and removes schedules that are not loaded.";
+            auto.title = "Assign every loaded schedule to one WPS pass: by the pass type from the file name (Root, Hot pass, Fill, Comp, Cap; also combined passes like \u201eWurzel-/St\u00fctzlage\u201c). With several matching passes, or no pass type in the name, the values decide (current, voltage, wire, heat input inside the WPS range). Replaces the current assignment and removes schedules that are not loaded.";
             auto.onclick = () => {
                 autoAssignWps(working.rows, { replace: true });
                 working.autoNote = "";

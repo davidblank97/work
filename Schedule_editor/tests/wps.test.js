@@ -580,7 +580,7 @@ module.exports = [
     },
     {
         // Zuordnung je Schedule: alte (nicht geladene) Schedules blockieren nichts, kombinierte Zeilen, Runs, Werte
-        name: "WPS assignment: old schedules, combined passes, runs and values",
+        name: "WPS assignment: old schedules, combined passes, no run numbers, values",
         async run(t) {
             const dir = "Schedule_editor/data/samples/04_HIC_PK_764_CS_NGRT_Rev1/";
             const range = (min, max) => ({ min, max });
@@ -608,8 +608,9 @@ module.exports = [
             await frame.click("#wpsApplyBtn");
             t.check("no new draft after apply", await frame.evaluate(() => wpsDraft === null));
 
-            ({ draft } = await open([row("Run 2", "Other", []), row("Run 4–6", "Other", [])], ["0402-Hotpass1.xml", "0404-Fill-OUT.xml", "0405-Fill-IN.xml"]));
-            t.check("runs by pass number", JSON.stringify(draft) === '["0402","0404/0405"]', JSON.stringify(draft));
+            // Run-Nummern der WPS sind keine Schedule-Nummern: "Run 3+" wird nicht ueber 0403 zugeordnet
+            ({ draft } = await open([row("Run 3+ (141-m)", "Fill", []), row("Run 4+ (141-m)", "Cap", [])], ["0404-Fill-OUT.xml", "0403-Hotpass2.xml"]));
+            t.check("no assignment by run number", JSON.stringify(draft) === '["0404",""]', JSON.stringify(draft));
 
             ({ frame, draft } = await open([row("Fill A", "Fill", [], range(10, 20)), row("Fill B", "Fill", [], range(100, 400))], ["0404-Fill-OUT.xml"]));
             t.check("two fill rows: values decide, assigned once", JSON.stringify(draft) === '["","0404"]', JSON.stringify(draft));
