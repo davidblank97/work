@@ -11,7 +11,7 @@ Converts Liburdi data logs (CSV). Output format `evaluation` (the default) creat
     - the windows are the oscillation period (In-Dwell + Out-Dwell + 2×Excursion), otherwise `periodSeconds`;
     - Method A is computed per sample, Method C is the logged value, plus energy/distance;
     - it also returns weld time, wire length and mass (`wireDiameter`, `wireDensity`) and the shielding gas volume `gasVolume` in litres (`gasFlow` l/min × weld time; `gasType` „Ar 4.6“ or „Ar/He 50/50“ is only printed). Summary: column V „Shielding gas“, total and per-pass sums.
-  - Further helpers: `wdrPassType`, `wdrBeadId` (`L3 B4.3`, `L21_B42`, `Layer 7 Bead 12`; returns label, layer, bead, part, suffix), `wdrLayerDiameter` (second-to-last number of `…_764.000_694.000_0`), `wdrTargetsForSchedule` (reads the editor's `scheduleEditorHeatInputTargets`), `wdrTargetStatus`.
+  - Further helpers: `wdrPassType` (maps `namingPassType` from `shared/naming.js`), `wdrBeadId` (`L3 B4.3`, `L21_B42`, `Layer 7 Bead 12`; regex from `namingBeadPattern()`, i.e. the layer/bead words and part separator of the naming schema set in the editor's Settings; returns label, layer, bead, part, suffix), `wdrLayerDiameter` (second-to-last number of `…_764.000_694.000_0`), `wdrTargetsForSchedule` (reads the editor's `scheduleEditorHeatInputTargets`), `wdrTargetStatus`.
 - `xlsx-writer.js`:
   - `XlSheet` (streams rows, omits cell refs where possible, inline strings) and `xlBuildWorkbook` (JSZip, scatter charts via `xlScatterChartXml`).
   - Styles are in `XL_STYLE` / `XL_STYLES` (0.00, [h]:mm:ss, 0.000). SheetJS is **not** used for output, because it cannot write charts.

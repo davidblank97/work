@@ -149,6 +149,21 @@
                 "Index": "Index",
                 "missing": "fehlt",
                 "not recognised": "nicht erkannt",
+                "Recognised words": "Erkannte Wörter",
+                "File name not compatible": "Dateiname nicht kompatibel",
+                "No 4-digit index – the machine cannot read this schedule": "Kein 4-stelliger Index – die Maschine kann diesen Schedule nicht lesen",
+                "Pass not recognised – check the name or Settings › Naming schema": "Lage nicht erkannt – Namen prüfen oder Settings › Naming schema",
+                "No 4-digit index – the machine cannot read this schedule Pass not recognised – check the name or Settings › Naming schema": "Kein 4-stelliger Index – die Maschine kann diesen Schedule nicht lesen\nLage nicht erkannt – Namen prüfen oder Settings › Naming schema",
+                "Naming schema": "Benennungs-Schema",
+                "Words that mark the pass in schedule names and layer/bead in WDR log names. Export the file, edit it in a text editor and import it again.": "Wörter, an denen die Lage im Schedule-Namen und Lage/Raupe im WDR-Log-Namen erkannt werden. Datei exportieren, im Texteditor ändern und wieder importieren.",
+                "Export schema": "Schema exportieren",
+                "Import schema…": "Schema importieren…",
+                "Reset to default": "Auf Standard zurücksetzen",
+                "Active: default schema": "Aktiv: Standard-Schema",
+                "Active: custom schema": "Aktiv: eigenes Schema",
+                "Naming schema downloaded.": "Benennungs-Schema heruntergeladen.",
+                "Naming schema imported.": "Benennungs-Schema importiert.",
+                "Naming schema reset to default.": "Benennungs-Schema auf Standard zurückgesetzt.",
                 "How schedules must be named (index, pass)": "Wie die Schedules heißen müssen (Index, Lage)",
                 "File naming help": "Hilfe zu den Dateinamen",
                 "No files selected": "Keine Dateien ausgewählt",
@@ -960,6 +975,8 @@
                 [/Delete all (\d+) settings stored in the browser for the whole suite \(editor, WDR, chainset, cross-section, language\)\? Loaded files that are not saved are lost\. This cannot be undone\./, "Alle $1 im Browser gespeicherten Einstellungen der ganzen Suite löschen (Editor, WDR, Chainset, Nahtquerschnitt, Sprache)? Nicht gespeicherte geladene Dateien gehen verloren. Das kann nicht rückgängig gemacht werden."],
                 [/Could not clear the local storage: (.*)/, "Local Storage konnte nicht geleert werden: $1"],
                 [/Import failed: (.*)/, "Import fehlgeschlagen: $1"],
+                [/Active: custom schema \(imported (.*)\)/, "Aktiv: eigenes Schema (importiert $1)"],
+                [/Naming schema not imported: (.*)/, "Benennungs-Schema nicht importiert: $1"],
                 [/Unknown backup entry: (.*)/, "Unbekannter Sicherungseintrag: $1"],
                 [/Invalid data for backup entry: (.*)/, "Ungültige Daten für Sicherungseintrag: $1"],
                 [/… and (\d+) more/, "… und $1 weitere"],
@@ -4336,6 +4353,46 @@
             border-bottom-color: var(--warning);
             background: rgba(240, 192, 101, 0.12);
             color: var(--warning);
+        }
+
+        button.file-naming-badge,
+        button.file-naming-badge:hover:not(:disabled) {
+            flex: 0 0 auto;
+            margin-right: 4px;
+            font-weight: 700;
+            padding: 0 6px;
+            border: 1px solid rgba(240, 120, 120, 0.55);
+            border-radius: 999px;
+            background: transparent;
+            color: var(--danger);
+            font-size: 10.5px;
+            line-height: 16px;
+            min-height: 0;
+        }
+
+        button.file-naming-badge:hover:not(:disabled) {
+            background: rgba(240, 120, 120, 0.12);
+        }
+
+        button.file-naming-badge.is-warn,
+        button.file-naming-badge.is-warn:hover:not(:disabled) {
+            border-color: var(--warning);
+            color: var(--warning);
+        }
+
+        .file-naming-hint {
+            margin: 6px 0 10px;
+            color: var(--text-muted);
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .naming-schema-state {
+            font-weight: 600;
+        }
+
+        .naming-schema-actions .schema-small-btn:first-child {
+            margin-left: 0;
         }
 
         .file-track-badge {
@@ -7716,22 +7773,6 @@
                 <h4>2. Pass – a key word in the name (suite)</h4>
                 <p>Heat Input &amp; WPS, Weld Cross-Section, Chainset and the WDR Converter assign the pass by a key word
                     (upper/lower case does not matter):</p>
-                <table class="file-naming-table"><thead><tr><th>Pass</th><th>Key word</th><th>Example</th></tr></thead><tbody>
-                    <tr><td>Root</td><td><code>Root</code> / <code>Wurzel</code></td><td><code>0401-Root</code></td></tr>
-                    <tr><td>Hot pass 1</td><td><code>Hotpass1</code>, <code>Hotpass</code> or short <code>Hot</code> / <code>Hot1</code></td><td><code>0402-Hotpass1, 0402-Hot</code></td></tr>
-                    <tr><td>Hot pass 2</td><td><code>Hotpass2</code> or <code>Hot2</code></td><td><code>0403-Hotpass2, 0403-Hot2</code></td></tr>
-                    <tr><td>Fill</td><td><code>Fill</code>, with <code>-OUT</code> / <code>-IN</code> / <code>-MID</code> for outer / inner / middle bead</td><td><code>0404-Fill-OUT</code></td></tr>
-                    <tr><td>Compensation</td><td><code>Comp</code></td><td><code>0407-Comp</code></td></tr>
-                    <tr><td>Cap</td><td><code>Cap</code> / <code>Deck</code> (variant with <code>-LOW</code>)</td><td><code>0408-Cap, 0409-Cap-LOW</code></td></tr>
-                    <tr><td>Wing cap</td><td><code>Wing</code> + <code>Cap</code></td><td><code>0410-Wing-Cap</code></td></tr>
-                    <tr><td>Return travel</td><td><code>Ruecklauf</code> / <code>Return</code></td><td><code>0009-Ruecklauf</code></td></tr>
-                </tbody></table>
-                <ul>
-                    <li><strong>Interrupted bead:</strong> append the part with a dash, e.g. <code>0404-Fill-OUT-2</code>.
-                        For a hot pass put it after the pass number: <code>Hot1-2</code> (<code>Hot-2</code> reads as hot pass 2).</li>
-                    <li>A revision tag at the end (<code>_Rev11</code>) does not matter.</li>
-                    <li>Not recognised? The pass can still be set by hand (WPS, Cross-Section, Chainset).</li>
-                </ul>
             </div>
             <div data-lang="de">
                 <h4>1. Index – vier Ziffern am Anfang (Maschine)</h4>
@@ -7741,16 +7782,24 @@
                 <h4>2. Lage – ein Schlüsselwort im Namen (Suite)</h4>
                 <p>Heat Input &amp; WPS, Weld Cross-Section, Chainset und der WDR Converter erkennen die Lage an einem Schlüsselwort
                     (Groß-/Kleinschreibung egal):</p>
-                <table class="file-naming-table"><thead><tr><th>Lage</th><th>Schlüsselwort</th><th>Beispiel</th></tr></thead><tbody>
-                    <tr><td>Root</td><td><code>Root</code> / <code>Wurzel</code></td><td><code>0401-Root</code></td></tr>
-                    <tr><td>Hot pass 1</td><td><code>Hotpass1</code>, <code>Hotpass</code> oder kurz <code>Hot</code> / <code>Hot1</code></td><td><code>0402-Hotpass1, 0402-Hot</code></td></tr>
-                    <tr><td>Hot pass 2</td><td><code>Hotpass2</code> oder <code>Hot2</code></td><td><code>0403-Hotpass2, 0403-Hot2</code></td></tr>
-                    <tr><td>Fill</td><td><code>Fill</code>, mit <code>-OUT</code> / <code>-IN</code> / <code>-MID</code> für außen / innen / Mitte</td><td><code>0404-Fill-OUT</code></td></tr>
-                    <tr><td>Compensation</td><td><code>Comp</code></td><td><code>0407-Comp</code></td></tr>
-                    <tr><td>Cap</td><td><code>Cap</code> / <code>Deck</code> (Variante mit <code>-LOW</code>)</td><td><code>0408-Cap, 0409-Cap-LOW</code></td></tr>
-                    <tr><td>Wing cap</td><td><code>Wing</code> + <code>Cap</code></td><td><code>0410-Wing-Cap</code></td></tr>
-                    <tr><td>Rückfahrt</td><td><code>Ruecklauf</code> / <code>Return</code></td><td><code>0009-Ruecklauf</code></td></tr>
-                </tbody></table>
+            </div>
+            <div id="fileNamingWords"></div>
+            <p class="file-naming-hint"><span data-lang="en">The words come from the naming schema and can be changed in Settings › Naming schema
+                (export the file, edit it, import it). A word must start a word in the name: <code>hot</code> does not match <code>Shot</code>.
+                A word ending in <code>*</code> may be followed by more letters (<code>rueck*</code> = <code>Ruecklauf</code>).
+                The first matching line wins.</span><span data-lang="de">Die Wörter stammen aus dem Benennungs-Schema und lassen sich unter
+                Settings › Naming schema ändern (Datei exportieren, bearbeiten, importieren). Ein Wort muss im Namen am Wortanfang stehen:
+                <code>hot</code> passt nicht auf <code>Shot</code>. Ein Wort mit <code>*</code> am Ende darf weitergehen
+                (<code>rueck*</code> = <code>Ruecklauf</code>). Die erste passende Zeile gewinnt.</span></p>
+            <div data-lang="en">
+                <ul>
+                    <li><strong>Interrupted bead:</strong> append the part with a dash, e.g. <code>0404-Fill-OUT-2</code>.
+                        For a hot pass put it after the pass number: <code>Hot1-2</code> (<code>Hot-2</code> reads as hot pass 2).</li>
+                    <li>A revision tag at the end (<code>_Rev11</code>) does not matter.</li>
+                    <li>Not recognised? The pass can still be set by hand (WPS, Cross-Section, Chainset).</li>
+                </ul>
+            </div>
+            <div data-lang="de">
                 <ul>
                     <li><strong>Unterbrochene Raupe:</strong> Teilnummer mit Bindestrich anhängen, z. B. <code>0404-Fill-OUT-2</code>.
                         Beim Hot pass nach der Lagennummer: <code>Hot1-2</code> (<code>Hot-2</code> gilt als Hot pass 2).</li>
@@ -7954,6 +8003,17 @@
                 <div id="xdrManager"></div>
             </section>
             <section class="settings-section">
+                <h4>Naming schema</h4>
+                <p>Words that mark the pass in schedule names and layer/bead in WDR log names. Export the file, edit it in a text editor and import it again.</p>
+                <p id="namingSchemaState" class="naming-schema-state"></p>
+                <div class="naming-schema-actions">
+                    <button id="namingSchemaExportBtn" class="schema-small-btn" type="button">Export schema</button>
+                    <button id="namingSchemaImportBtn" class="schema-small-btn" type="button">Import schema…</button>
+                    <button id="namingSchemaResetBtn" class="schema-small-btn" type="button">Reset to default</button>
+                </div>
+                <input id="namingSchemaFile" type="file" accept=".json,application/json" hidden>
+            </section>
+            <section class="settings-section">
                 <h4>Backup</h4>
                 <p>Editor settings as JSON (import reloads the page).</p>
             </section>
@@ -8024,6 +8084,159 @@
     </script>
 
     <script>
+        // Naming schema, shared by the Schedule Editor and the WDR Converter (same origin, same localStorage).
+        // Which words in a schedule name mark the pass, and which letters mark layer/bead in a WDR log name.
+        // The user changes it only as a file: Settings › Naming schema › Export, edit, Import.
+        // Rules for pass words (also written into the exported file as "_help"):
+        //   - list order = priority, the first match wins (Hot pass 2 before Hot pass 1, Wing before Cap);
+        //   - case does not matter, umlauts are normalised (ü = ue, ö = oe, ä = ae, ß = ss);
+        //   - a word must start a word in the name (no letter before it), so "hot" does not match "Shot";
+        //   - a word must also end there (no letter after a letter, no digit after a digit), unless it ends
+        //     with "*": "rueck*" matches "Ruecklauf", "hot" matches "Hot1-2" but not "Hotwire";
+        //   - a space in the word and a letter/digit change allow any "-", "_" or space in the name:
+        //     "hot pass 2" matches "Hotpass2", "Hot-Pass_2"; "hot 2" matches "Hot-2" but not "Hot1-2".
+        const NAMING_STORAGE_KEY = "scheduleNamingSchema";
+        const NAMING_FORMAT = "liburdi-naming-schema";
+        const NAMING_PASS_TYPES = ["return", "root", "hotpass2", "hotpass1", "compensation", "wingcap", "cap", "fill"];
+        const NAMING_DEFAULT = {
+            format: NAMING_FORMAT,
+            version: 1,
+            passes: [
+                { type: "return", words: ["rueck*", "return*"] },
+                { type: "root", words: ["root*", "wurzel*"] },
+                { type: "hotpass2", words: ["hot pass 2", "hot 2", "hp 2"] },
+                { type: "hotpass1", words: ["hot pass*", "hot", "hp"] },
+                { type: "compensation", words: ["comp*", "ausgleich*"] },
+                { type: "wingcap", words: ["wing*"] },
+                { type: "cap", words: ["cap*", "deck*"] },
+                { type: "fill", words: ["fill*", "fuell*", "f out", "f in", "f mid"] }
+            ],
+            wdr: { layer: ["Layer", "L"], bead: ["Bead", "B"], partSeparator: "." }
+        };
+        const NAMING_HELP = [
+            "Naming schema of the Liburdi Schedule Editor. Edit the words, then import the file in Settings > Naming schema.",
+            "passes: pass types in priority order, the first match wins. Types: " + NAMING_PASS_TYPES.join(", ") + ".",
+            "Case does not matter, umlauts count as ue/oe/ae.",
+            "A word must start a word in the name and end there; a trailing * allows more letters (rueck* = Ruecklauf).",
+            "A space in a word, or a change between letters and digits, allows -, _ or a space in the name (hot 2 = Hot-2, Hot2).",
+            "wdr: words for layer and bead in the WDR log name (L3 B4.2) and the character before the part number."
+        ];
+
+        function namingNormalize(text) {
+            return String(text ?? "").toLowerCase()
+                .replace(/ü/g, "ue").replace(/ö/g, "oe").replace(/ä/g, "ae").replace(/ß/g, "ss");
+        }
+
+        function namingEscape(text) {
+            return String(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        }
+
+        // One pass word -> RegExp on the normalised name.
+        function namingWordRegExp(word) {
+            const text = namingNormalize(word).trim();
+            const prefix = text.endsWith("*");
+            const core = prefix ? text.slice(0, -1).trim() : text;
+            const tokens = core.match(/[a-z]+|\d+|[^a-z\d\s]+/g) || [];
+            const last = core.slice(-1);
+            const end = prefix ? "" : /[a-z]/.test(last) ? "(?![a-z])" : /\d/.test(last) ? "(?!\\d)" : "";
+            return new RegExp("(?:^|[^a-z])" + tokens.map(namingEscape).join("[\\s_-]*") + end);
+        }
+
+        // Checks a schema object (parsed JSON); returns a clean copy or throws an Error with a clear message.
+        function validateNamingSchema(schema) {
+            if (!schema || typeof schema !== "object" || Array.isArray(schema) || schema.format !== NAMING_FORMAT) {
+                throw new Error(`Not a naming schema file (format must be "${NAMING_FORMAT}").`);
+            }
+            if (schema.version !== 1) throw new Error("Unsupported naming schema version (expected 1).");
+            if (!Array.isArray(schema.passes)) throw new Error('"passes" must be a list.');
+            const seen = new Set();
+            const passes = schema.passes.map((pass, index) => {
+                const where = `passes[${index}]`;
+                if (!pass || typeof pass !== "object") throw new Error(`${where} must be an object with "type" and "words".`);
+                if (!NAMING_PASS_TYPES.includes(pass.type)) {
+                    throw new Error(`${where}: unknown type "${pass.type}" (allowed: ${NAMING_PASS_TYPES.join(", ")}).`);
+                }
+                if (seen.has(pass.type)) throw new Error(`${where}: type "${pass.type}" appears twice.`);
+                seen.add(pass.type);
+                if (!Array.isArray(pass.words) || !pass.words.length) throw new Error(`${where}: "words" must be a non-empty list.`);
+                const words = pass.words.map(word => {
+                    if (typeof word !== "string" || !/[a-z\d]/i.test(namingNormalize(word))) {
+                        throw new Error(`${where}: every word must be text with at least one letter or digit.`);
+                    }
+                    if (word.trim().slice(0, -1).includes("*")) throw new Error(`${where}: "*" is only allowed at the end of a word ("${word}").`);
+                    return word.trim();
+                });
+                return { type: pass.type, words };
+            });
+            const wdr = schema.wdr;
+            if (!wdr || typeof wdr !== "object") throw new Error('"wdr" must be an object with "layer", "bead" and "partSeparator".');
+            const letters = (list, key) => {
+                if (!Array.isArray(list) || !list.length || !list.every(item => typeof item === "string" && /^[A-Za-zÄÖÜäöüß]+$/.test(item.trim()))) {
+                    throw new Error(`wdr.${key} must be a non-empty list of words made of letters only.`);
+                }
+                return list.map(item => item.trim());
+            };
+            const layer = letters(wdr.layer, "layer");
+            const bead = letters(wdr.bead, "bead");
+            if (typeof wdr.partSeparator !== "string" || wdr.partSeparator.length !== 1 || /[A-Za-z\d\s]/.test(wdr.partSeparator)) {
+                throw new Error("wdr.partSeparator must be a single character that is not a letter, digit or space.");
+            }
+            return { format: NAMING_FORMAT, version: 1, passes, wdr: { layer, bead, partSeparator: wdr.partSeparator } };
+        }
+
+        // Active schema: the imported one from localStorage, otherwise the default. Compiled once per stored text.
+        let namingCache = { raw: undefined, schema: null, passes: null, bead: null };
+        function namingActive() {
+            let raw = null;
+            try { raw = localStorage.getItem(NAMING_STORAGE_KEY); } catch (error) { raw = null; }
+            if (raw === namingCache.raw && namingCache.schema) return namingCache;
+            let schema = NAMING_DEFAULT;
+            let custom = null;
+            if (raw) {
+                try {
+                    const stored = JSON.parse(raw);
+                    schema = validateNamingSchema(stored);
+                    custom = { importedAt: typeof stored.importedAt === "string" ? stored.importedAt : "" };
+                } catch (error) {
+                    schema = NAMING_DEFAULT;
+                }
+            }
+            const passes = schema.passes.map(pass => ({ type: pass.type, patterns: pass.words.map(namingWordRegExp) }));
+            const alternation = words => [...words].sort((a, b) => b.length - a.length).map(namingEscape).join("|");
+            const bead = new RegExp(`(?:^|[^A-Za-z])(?:${alternation(schema.wdr.layer)})[\\s_-]*(\\d+)[\\s_-]*`
+                + `(?:${alternation(schema.wdr.bead)})[\\s_-]*(\\d+)(?:${namingEscape(schema.wdr.partSeparator)}(\\d+))?(-\\d+)?`, "i");
+            namingCache = { raw, schema, custom, passes, bead };
+            return namingCache;
+        }
+
+        function namingSchema() {
+            return namingActive().schema;
+        }
+
+        // null = default schema, otherwise { importedAt }.
+        function namingCustomInfo() {
+            return namingActive().custom;
+        }
+
+        // Pass type of a schedule (or log) name: return | root | hotpass2 | hotpass1 | compensation | wingcap | cap | fill | other
+        function namingPassType(name) {
+            const text = namingNormalize(name).replace(/\.(xml|csv|xlsx?)$/, "");
+            for (const pass of namingActive().passes) {
+                if (pass.patterns.some(pattern => pattern.test(text))) return pass.type;
+            }
+            return "other";
+        }
+
+        // RegExp for layer/bead in a WDR log name: groups 1 layer, 2 bead, 3 part, 4 "-n" suffix.
+        function namingBeadPattern() {
+            return namingActive().bead;
+        }
+
+        // Schema as file content (with the "_help" text for editing).
+        function namingSchemaFileText(schema = namingSchema()) {
+            const { format, version, passes, wdr } = schema;
+            return JSON.stringify({ format, version, _help: NAMING_HELP, passes, wdr }, null, 2);
+        }
         /* STATE */
         let loadedFiles = [];
         let selectedFiles = new Set();
@@ -9187,6 +9400,22 @@
                     trackBadge.textContent = "Ø";
                     trackBadge.title = `Track diameter ${trackDeviation.label} differs from ${trackMismatch.reference}`;
                     div.appendChild(trackBadge);
+                }
+                // Name not compatible (12 fileNamingIssues): red without 4-digit index, yellow if the pass is not recognised.
+                const naming = fileNamingIssues(f);
+                if (naming.missingIndex || naming.unknownPass) {
+                    const nameBadge = document.createElement("button");
+                    nameBadge.type = "button";
+                    nameBadge.className = "file-naming-badge" + (naming.missingIndex ? "" : " is-warn");
+                    nameBadge.textContent = "⚠";
+                    const problems = [];
+                    if (naming.missingIndex) problems.push("No 4-digit index – the machine cannot read this schedule");
+                    if (naming.unknownPass) problems.push("Pass not recognised – check the name or Settings › Naming schema");
+                    nameBadge.title = problems.join("\n");
+                    nameBadge.setAttribute("aria-label", "File name not compatible");
+                    nameBadge.onkeydown = e => e.stopPropagation();
+                    nameBadge.onclick = e => { e.stopPropagation(); openFileNamingHelp(); };
+                    div.appendChild(nameBadge);
                 }
                 div.appendChild(statusSpan); div.appendChild(delBtn);
                 list.appendChild(div);
@@ -14419,7 +14648,24 @@ ${globalKeys.length ? `
         // Der Knopf sitzt im Sidebar-Toggle: Klick und Tasten duerfen die Sektion nicht auf-/zuklappen.
         const FILE_NAMING_PASS_LABELS = { root: "Root", hotpass1: "Hot pass 1", hotpass2: "Hot pass 2", fill: "Fill",
             compensation: "Compensation", cap: "Cap", wingcap: "Wing cap", return: "Return travel" };
+        // Naming problems of a loaded file: missing 4-digit index (machine cannot read it) and pass not recognised.
+        // Shared by the check in the help window and the badge in the file list (renderFileList, 02).
+        function fileNamingIssues(file) {
+            const index = (String(file.name).match(/^\d{4}/) || [null])[0];
+            const passType = suitePassType(file.name);
+            return { index, passType, missingIndex: !index, unknownPass: passType === "other" };
+        }
+        // Words of the active naming schema as a table (Pass | Recognised words), in priority order.
+        function renderFileNamingWords() {
+            const target = document.getElementById("fileNamingWords");
+            if (!target) return;
+            target.innerHTML = '<table class="file-naming-table"><thead><tr><th>Pass</th><th>Recognised words</th></tr></thead><tbody>'
+                + namingSchema().passes.map(pass => `<tr><td>${escapeHtml(FILE_NAMING_PASS_LABELS[pass.type])}</td><td>`
+                    + pass.words.map(word => `<code>${escapeHtml(word)}</code>`).join(", ") + "</td></tr>").join("")
+                + "</tbody></table>";
+        }
         function renderFileNamingCheck() {
+            renderFileNamingWords();
             const target = document.getElementById("fileNamingCheck");
             if (!loadedFiles.length) {
                 target.innerHTML = '<p class="file-naming-empty">No files loaded.</p>';
@@ -14427,8 +14673,8 @@ ${globalKeys.length ? `
             }
             target.innerHTML = '<table class="file-naming-table file-naming-check"><thead><tr><th>File</th><th>Index</th><th>Pass</th></tr></thead><tbody>'
                 + loadedFiles.map(file => {
-                    const index = (String(file.name).match(/^\d{4}/) || [null])[0];
-                    const pass = FILE_NAMING_PASS_LABELS[suitePassType(file.name)];
+                    const { index, passType } = fileNamingIssues(file);
+                    const pass = FILE_NAMING_PASS_LABELS[passType];
                     return `<tr><td>${escapeHtml(file.name)}</td>`
                         + (index ? `<td>${index}</td>` : '<td class="is-fail">missing</td>')
                         + (pass ? `<td>${escapeHtml(pass)}</td>` : '<td class="is-warn">not recognised</td>') + "</tr>";
@@ -14436,10 +14682,13 @@ ${globalKeys.length ? `
         }
         const fileNamingModal = document.getElementById('fileNamingModal');
         const fileNamingHelpBtn = document.getElementById('fileNamingHelpBtn');
-        fileNamingHelpBtn.onclick = event => {
-            event.stopPropagation();
+        function openFileNamingHelp() {
             renderFileNamingCheck();
             openModal(fileNamingModal, document.getElementById('fileNamingCloseBtn'));
+        }
+        fileNamingHelpBtn.onclick = event => {
+            event.stopPropagation();
+            openFileNamingHelp();
         };
         fileNamingHelpBtn.onkeydown = event => event.stopPropagation();
         document.getElementById('fileNamingCloseBtn').onclick = () => closeModal(fileNamingModal);
@@ -14463,7 +14712,8 @@ ${globalKeys.length ? `
             "scheduleEditorParameterOrder",
             "scheduleEditorXdrSchemas",
             "scheduleEditorActiveXdr",
-            "scheduleEditorLayoutTemplates"
+            "scheduleEditorLayoutTemplates",
+            "scheduleNamingSchema"
         ];
         // Keys stored as plain text (not JSON).
         const LOCAL_STORAGE_TEXT_KEYS = ["scheduleSuiteLanguage", "scheduleEditorOverviewSeamName", "scheduleEditorOverviewPreparedBy"];
@@ -14511,7 +14761,8 @@ ${globalKeys.length ? `
                     scheduleEditorOverviewPreparedBy: typeof value === "string",
                     scheduleSuiteLanguage: value === "en" || value === "de",
                     scheduleEditorLayoutTemplates: isObject && Object.values(value).every(item => item && typeof item === "object"
-                        && typeof item.xml === "string" && typeof item.name === "string")
+                        && typeof item.xml === "string" && typeof item.name === "string"),
+                    scheduleNamingSchema: (() => { try { return !!validateNamingSchema(value); } catch (error) { return false; } })()
                 }[key];
                 if (!validValue) throw new Error(`Invalid data for backup entry: ${key}`);
             }
@@ -14521,6 +14772,7 @@ ${globalKeys.length ? `
         function openSettings() {
             localStorageBackupStatus.textContent = "";
             renderXdrManager();
+            renderNamingSchemaState();
             openModal(localStorageBackupModal, document.getElementById("localStorageBackupCloseBtn"));
         }
         document.getElementById("localStorageBackupBtn").onclick = openSettings;
@@ -14564,6 +14816,52 @@ ${globalKeys.length ? `
             }
             (window.top || window).location.reload();
         };
+        // Naming schema (shared/naming.js): export as an editable JSON file, import it back, reset to the default.
+        const namingSchemaFile = document.getElementById("namingSchemaFile");
+        function renderNamingSchemaState() {
+            const custom = namingCustomInfo();
+            const date = custom?.importedAt ? custom.importedAt.slice(0, 10) : "";
+            document.getElementById("namingSchemaState").textContent = custom
+                ? (date ? `Active: custom schema (imported ${date})` : "Active: custom schema") : "Active: default schema";
+        }
+        function namingSchemaChanged() {
+            renderNamingSchemaState();
+            renderFileList();
+            if (fileNamingModal.classList.contains("show")) renderFileNamingCheck();
+        }
+        document.getElementById("namingSchemaExportBtn").onclick = () => {
+            const blob = new Blob([namingSchemaFileText()], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = "naming_schema.json";
+            link.click();
+            window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+            localStorageBackupStatus.textContent = "Naming schema downloaded.";
+        };
+        document.getElementById("namingSchemaImportBtn").onclick = () => namingSchemaFile.click();
+        namingSchemaFile.onchange = async event => {
+            const file = event.target.files[0];
+            if (!file) return;
+            try {
+                let parsed;
+                try { parsed = JSON.parse(await file.text()); } catch (error) { throw new Error(`Not valid JSON (${error.message}).`); }
+                const schema = validateNamingSchema(parsed);
+                localStorage.setItem(NAMING_STORAGE_KEY, JSON.stringify({ ...schema, importedAt: new Date().toISOString() }));
+                namingSchemaChanged();
+                localStorageBackupStatus.textContent = "Naming schema imported.";
+            } catch (error) {
+                localStorageBackupStatus.textContent = `Naming schema not imported: ${error.message}`;
+            } finally {
+                namingSchemaFile.value = "";
+            }
+        };
+        document.getElementById("namingSchemaResetBtn").onclick = () => {
+            try { localStorage.removeItem(NAMING_STORAGE_KEY); } catch (error) { /* nothing stored */ }
+            namingSchemaChanged();
+            localStorageBackupStatus.textContent = "Naming schema reset to default.";
+        };
+
         localStorageBackupFile.onchange = async event => {
             const file = event.target.files[0];
             if (!file) return;
@@ -15261,13 +15559,8 @@ ${globalKeys.length ? `
 
         // Lagentyp eines Schedules aus dem Dateinamen (wie im WDR Converter).
         function scheduleWpsPassType(name) {
-            const value = String(name || "").toLowerCase();
-            if (/root|wurzel/.test(value)) return "Root";
-            if (/(^|[^a-z])hp([^a-z]|$)|(^|[^a-z])hot([^a-z]|$)|hot[ _-]?pass/.test(value)) return "Hot pass";
-            if (/(^|[^a-z])comp|ausgleich/.test(value)) return "Comp";
-            if (/cap|wing|deck/.test(value)) return "Cap";
-            if (/(^|[^a-z])f-?(out|in|mid)([^a-z]|$)|fill/.test(value)) return "Fill";
-            return "Other";
+            return { root: "Root", hotpass1: "Hot pass", hotpass2: "Hot pass", compensation: "Comp", cap: "Cap",
+                wingcap: "Cap", fill: "Fill" }[namingPassType(name)] || "Other";
         }
 
         // Geladene Dateien den WPS-Zeilen gleichen Lagentyps zuordnen (Comp ohne eigene Zeile -> Fill).
@@ -16516,17 +16809,9 @@ ${globalKeys.length ? `
 
         // Pass type from the file name (like the WDR pass detection), e.g. 0402-Hotpass1 or 0402-Hot -> hotpass1,
         // 0403-Hot2 -> hotpass2, 0404-Fill-OUT -> fill, 0009-Ruecklauf -> return. "Hot" counts only as a word (not "Shot").
+        // Pass type from the name, words from the naming schema (shared/naming.js, Settings › Naming schema).
         function suitePassType(name) {
-            const text = String(name).toLowerCase().replace(/\.xml$/, "");
-            if (/r(ue|ü)ck|return/.test(text)) return "return";
-            if (/root|wurzel/.test(text)) return "root";
-            if (/(^|[^a-z])(hot[\s_-]*(pass)?|hp)[\s_-]*2(?!\d)|hot[\s_-]*pass[\s_-]*2(?!\d)/.test(text)) return "hotpass2";
-            if (/(^|[^a-z])hot([^a-z]|$)|hot[\s_-]*pass|(^|[^a-z])hp([^a-z]|$)/.test(text)) return "hotpass1";
-            if (/comp/.test(text)) return "compensation";
-            if (/wing/.test(text)) return "wingcap";
-            if (/cap|deck/.test(text)) return "cap";
-            if (/fill|f(ue|ü)ll/.test(text)) return "fill";
-            return "other";
+            return namingPassType(name);
         }
 
         // Average wire feed and travel speed (in/min) of a schedule: per enabled segment time-weighted over pulse and
@@ -17135,6 +17420,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                             <tr><td><code>0</code></td><td>Counter of the machine</td></tr>
                         </table>
                         <p>Also recognised: <code>L21_B42</code> and <code>Layer 7 Bead 12</code>. The pass (Root, Hot pass, Fill, Cap) comes from the schedule name in the log header (4-digit index, e.g. <code>0402-Hotpass1</code>). Without a recognised bead the summary shows „–“.</p>
+                        <p>The letters for layer and bead (<code>L</code>/<code>Layer</code>, <code>B</code>/<code>Bead</code>), the part separator and the pass words can be changed in the Schedule Editor under Settings › Naming schema.</p>
                     </div>
                     <div data-lang="de">
                         <table>
@@ -17148,6 +17434,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                             <tr><td><code>0</code></td><td>Zähler der Maschine</td></tr>
                         </table>
                         <p>Ebenfalls erkannt: <code>L21_B42</code> und <code>Layer 7 Bead 12</code>. Die Lage (Root, Hot pass, Fill, Cap) kommt aus dem Schedule-Namen im Log-Kopf (4-stelliger Index, z. B. <code>0402-Hotpass1</code>). Ohne erkannte Raupe steht in der Summary „–“.</p>
+                        <p>Die Kennbuchstaben für Lage und Raupe (<code>L</code>/<code>Layer</code>, <code>B</code>/<code>Bead</code>), das Trennzeichen vor dem Teil und die Wörter der Lagen lassen sich im Schedule Editor unter Settings › Naming schema ändern.</p>
                     </div>
                 </dialog>
             </div>
@@ -17235,6 +17522,159 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     </div>
 
     <script>
+        // Naming schema, shared by the Schedule Editor and the WDR Converter (same origin, same localStorage).
+        // Which words in a schedule name mark the pass, and which letters mark layer/bead in a WDR log name.
+        // The user changes it only as a file: Settings › Naming schema › Export, edit, Import.
+        // Rules for pass words (also written into the exported file as "_help"):
+        //   - list order = priority, the first match wins (Hot pass 2 before Hot pass 1, Wing before Cap);
+        //   - case does not matter, umlauts are normalised (ü = ue, ö = oe, ä = ae, ß = ss);
+        //   - a word must start a word in the name (no letter before it), so "hot" does not match "Shot";
+        //   - a word must also end there (no letter after a letter, no digit after a digit), unless it ends
+        //     with "*": "rueck*" matches "Ruecklauf", "hot" matches "Hot1-2" but not "Hotwire";
+        //   - a space in the word and a letter/digit change allow any "-", "_" or space in the name:
+        //     "hot pass 2" matches "Hotpass2", "Hot-Pass_2"; "hot 2" matches "Hot-2" but not "Hot1-2".
+        const NAMING_STORAGE_KEY = "scheduleNamingSchema";
+        const NAMING_FORMAT = "liburdi-naming-schema";
+        const NAMING_PASS_TYPES = ["return", "root", "hotpass2", "hotpass1", "compensation", "wingcap", "cap", "fill"];
+        const NAMING_DEFAULT = {
+            format: NAMING_FORMAT,
+            version: 1,
+            passes: [
+                { type: "return", words: ["rueck*", "return*"] },
+                { type: "root", words: ["root*", "wurzel*"] },
+                { type: "hotpass2", words: ["hot pass 2", "hot 2", "hp 2"] },
+                { type: "hotpass1", words: ["hot pass*", "hot", "hp"] },
+                { type: "compensation", words: ["comp*", "ausgleich*"] },
+                { type: "wingcap", words: ["wing*"] },
+                { type: "cap", words: ["cap*", "deck*"] },
+                { type: "fill", words: ["fill*", "fuell*", "f out", "f in", "f mid"] }
+            ],
+            wdr: { layer: ["Layer", "L"], bead: ["Bead", "B"], partSeparator: "." }
+        };
+        const NAMING_HELP = [
+            "Naming schema of the Liburdi Schedule Editor. Edit the words, then import the file in Settings > Naming schema.",
+            "passes: pass types in priority order, the first match wins. Types: " + NAMING_PASS_TYPES.join(", ") + ".",
+            "Case does not matter, umlauts count as ue/oe/ae.",
+            "A word must start a word in the name and end there; a trailing * allows more letters (rueck* = Ruecklauf).",
+            "A space in a word, or a change between letters and digits, allows -, _ or a space in the name (hot 2 = Hot-2, Hot2).",
+            "wdr: words for layer and bead in the WDR log name (L3 B4.2) and the character before the part number."
+        ];
+
+        function namingNormalize(text) {
+            return String(text ?? "").toLowerCase()
+                .replace(/ü/g, "ue").replace(/ö/g, "oe").replace(/ä/g, "ae").replace(/ß/g, "ss");
+        }
+
+        function namingEscape(text) {
+            return String(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        }
+
+        // One pass word -> RegExp on the normalised name.
+        function namingWordRegExp(word) {
+            const text = namingNormalize(word).trim();
+            const prefix = text.endsWith("*");
+            const core = prefix ? text.slice(0, -1).trim() : text;
+            const tokens = core.match(/[a-z]+|\d+|[^a-z\d\s]+/g) || [];
+            const last = core.slice(-1);
+            const end = prefix ? "" : /[a-z]/.test(last) ? "(?![a-z])" : /\d/.test(last) ? "(?!\\d)" : "";
+            return new RegExp("(?:^|[^a-z])" + tokens.map(namingEscape).join("[\\s_-]*") + end);
+        }
+
+        // Checks a schema object (parsed JSON); returns a clean copy or throws an Error with a clear message.
+        function validateNamingSchema(schema) {
+            if (!schema || typeof schema !== "object" || Array.isArray(schema) || schema.format !== NAMING_FORMAT) {
+                throw new Error(`Not a naming schema file (format must be "${NAMING_FORMAT}").`);
+            }
+            if (schema.version !== 1) throw new Error("Unsupported naming schema version (expected 1).");
+            if (!Array.isArray(schema.passes)) throw new Error('"passes" must be a list.');
+            const seen = new Set();
+            const passes = schema.passes.map((pass, index) => {
+                const where = `passes[${index}]`;
+                if (!pass || typeof pass !== "object") throw new Error(`${where} must be an object with "type" and "words".`);
+                if (!NAMING_PASS_TYPES.includes(pass.type)) {
+                    throw new Error(`${where}: unknown type "${pass.type}" (allowed: ${NAMING_PASS_TYPES.join(", ")}).`);
+                }
+                if (seen.has(pass.type)) throw new Error(`${where}: type "${pass.type}" appears twice.`);
+                seen.add(pass.type);
+                if (!Array.isArray(pass.words) || !pass.words.length) throw new Error(`${where}: "words" must be a non-empty list.`);
+                const words = pass.words.map(word => {
+                    if (typeof word !== "string" || !/[a-z\d]/i.test(namingNormalize(word))) {
+                        throw new Error(`${where}: every word must be text with at least one letter or digit.`);
+                    }
+                    if (word.trim().slice(0, -1).includes("*")) throw new Error(`${where}: "*" is only allowed at the end of a word ("${word}").`);
+                    return word.trim();
+                });
+                return { type: pass.type, words };
+            });
+            const wdr = schema.wdr;
+            if (!wdr || typeof wdr !== "object") throw new Error('"wdr" must be an object with "layer", "bead" and "partSeparator".');
+            const letters = (list, key) => {
+                if (!Array.isArray(list) || !list.length || !list.every(item => typeof item === "string" && /^[A-Za-zÄÖÜäöüß]+$/.test(item.trim()))) {
+                    throw new Error(`wdr.${key} must be a non-empty list of words made of letters only.`);
+                }
+                return list.map(item => item.trim());
+            };
+            const layer = letters(wdr.layer, "layer");
+            const bead = letters(wdr.bead, "bead");
+            if (typeof wdr.partSeparator !== "string" || wdr.partSeparator.length !== 1 || /[A-Za-z\d\s]/.test(wdr.partSeparator)) {
+                throw new Error("wdr.partSeparator must be a single character that is not a letter, digit or space.");
+            }
+            return { format: NAMING_FORMAT, version: 1, passes, wdr: { layer, bead, partSeparator: wdr.partSeparator } };
+        }
+
+        // Active schema: the imported one from localStorage, otherwise the default. Compiled once per stored text.
+        let namingCache = { raw: undefined, schema: null, passes: null, bead: null };
+        function namingActive() {
+            let raw = null;
+            try { raw = localStorage.getItem(NAMING_STORAGE_KEY); } catch (error) { raw = null; }
+            if (raw === namingCache.raw && namingCache.schema) return namingCache;
+            let schema = NAMING_DEFAULT;
+            let custom = null;
+            if (raw) {
+                try {
+                    const stored = JSON.parse(raw);
+                    schema = validateNamingSchema(stored);
+                    custom = { importedAt: typeof stored.importedAt === "string" ? stored.importedAt : "" };
+                } catch (error) {
+                    schema = NAMING_DEFAULT;
+                }
+            }
+            const passes = schema.passes.map(pass => ({ type: pass.type, patterns: pass.words.map(namingWordRegExp) }));
+            const alternation = words => [...words].sort((a, b) => b.length - a.length).map(namingEscape).join("|");
+            const bead = new RegExp(`(?:^|[^A-Za-z])(?:${alternation(schema.wdr.layer)})[\\s_-]*(\\d+)[\\s_-]*`
+                + `(?:${alternation(schema.wdr.bead)})[\\s_-]*(\\d+)(?:${namingEscape(schema.wdr.partSeparator)}(\\d+))?(-\\d+)?`, "i");
+            namingCache = { raw, schema, custom, passes, bead };
+            return namingCache;
+        }
+
+        function namingSchema() {
+            return namingActive().schema;
+        }
+
+        // null = default schema, otherwise { importedAt }.
+        function namingCustomInfo() {
+            return namingActive().custom;
+        }
+
+        // Pass type of a schedule (or log) name: return | root | hotpass2 | hotpass1 | compensation | wingcap | cap | fill | other
+        function namingPassType(name) {
+            const text = namingNormalize(name).replace(/\.(xml|csv|xlsx?)$/, "");
+            for (const pass of namingActive().passes) {
+                if (pass.patterns.some(pattern => pattern.test(text))) return pass.type;
+            }
+            return "other";
+        }
+
+        // RegExp for layer/bead in a WDR log name: groups 1 layer, 2 bead, 3 part, 4 "-n" suffix.
+        function namingBeadPattern() {
+            return namingActive().bead;
+        }
+
+        // Schema as file content (with the "_help" text for editing).
+        function namingSchemaFileText(schema = namingSchema()) {
+            const { format, version, passes, wdr } = schema;
+            return JSON.stringify({ format, version, _help: NAMING_HELP, passes, wdr }, null, 2);
+        }
         /* ================================================================
            HEAT INPUT EVALUATION
            Liburdi-Log (CSV) -> Auswertung wie template_metric_Short.xlsx (Blatt "Data"),
@@ -17589,16 +18029,14 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
         /* ---- Zuordnung: Lage, Raupe, Ziel-Bereiche aus dem Schedule Editor ---- */
         const WDR_PASS_ORDER = ["Root", "Hot pass", "Fill", "Cap", "Other"];
+        // Pass words come from the naming schema (shared/naming.js, Schedule Editor › Settings › Naming schema).
         function wdrPassType(text) {
-            const value = String(text || "").toLowerCase();
-            if (/root/.test(value)) return "Root";
-            if (/(^|[^a-z])hp([^a-z]|$)|(^|[^a-z])hot([^a-z]|$)|hot[ _-]?pass/.test(value)) return "Hot pass";
-            if (/(^|[^a-z])f-?(out|in|mid)([^a-z]|$)|fill|(^|[^a-z])comp/.test(value)) return "Fill";
-            if (/cap|wing/.test(value)) return "Cap";
-            return "Other";
+            return { root: "Root", hotpass1: "Hot pass", hotpass2: "Hot pass", fill: "Fill", compensation: "Fill",
+                cap: "Cap", wingcap: "Cap" }[namingPassType(text)] || "Other";
         }
 
         // "…Test 2 L3 B4.3_…", "…_L21_B42…" oder "Layer 7 Bead 12" -> { label, layer, bead, part, suffix }
+        // Kennwoerter fuer Lage/Raupe und das Teil-Trennzeichen aus dem Benennungs-Schema (namingBeadPattern)
         // ".3" = Teil der Raupe (nach jeder Unterbrechung weitergezaehlt), 0 ohne Teil
         function wdrBeadId(...texts) {
             const result = match => ({
@@ -17607,9 +18045,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             });
             for (const text of texts) {
                 const value = String(text || "");
-                let match = value.match(/(?:^|[^A-Za-z])L(\d+)[\s_-]*B(\d+)(?:\.(\d+))?(-\d+)?/i);
-                if (match) return result(match);
-                match = value.match(/Layer\s*(\d+)\s*Bead\s*(\d+)(?:\.(\d+))?(-\d+)?/i);
+                const match = value.match(namingBeadPattern());
                 if (match) return result(match);
             }
             return { label: "", layer: Infinity, bead: Infinity, part: 0, suffix: "" };

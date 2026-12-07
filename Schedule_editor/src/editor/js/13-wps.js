@@ -583,13 +583,8 @@
 
         // Lagentyp eines Schedules aus dem Dateinamen (wie im WDR Converter).
         function scheduleWpsPassType(name) {
-            const value = String(name || "").toLowerCase();
-            if (/root|wurzel/.test(value)) return "Root";
-            if (/(^|[^a-z])hp([^a-z]|$)|(^|[^a-z])hot([^a-z]|$)|hot[ _-]?pass/.test(value)) return "Hot pass";
-            if (/(^|[^a-z])comp|ausgleich/.test(value)) return "Comp";
-            if (/cap|wing|deck/.test(value)) return "Cap";
-            if (/(^|[^a-z])f-?(out|in|mid)([^a-z]|$)|fill/.test(value)) return "Fill";
-            return "Other";
+            return { root: "Root", hotpass1: "Hot pass", hotpass2: "Hot pass", compensation: "Comp", cap: "Cap",
+                wingcap: "Cap", fill: "Fill" }[namingPassType(name)] || "Other";
         }
 
         // Geladene Dateien den WPS-Zeilen gleichen Lagentyps zuordnen (Comp ohne eigene Zeile -> Fill).

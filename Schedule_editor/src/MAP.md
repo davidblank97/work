@@ -9,6 +9,7 @@ All JS files of one app run as one classic script in the app's iframe: they shar
 | Start page, suite bar, header comment | `suite/shell.html` |
 | Router: iframe per app, `#editor`/`#wdr`/`#pendant`; language switch buttons | `suite/router.js` |
 | Logo (inline SVG snippet: start page, editor header, program overview; favicon is a data URI in the shell head) | `shared/logo.svg`; files in `docs/pics/logo-*.svg` |
+| Naming schema: pass words in schedule names, layer/bead letters in WDR log names (shared by editor and WDR; Settings › Naming schema, file naming help, ⚠ badge in the file list) | `shared/naming.js`; editor `js/12-changes-settings.js`, `js/02-files-helpers.js` |
 | Language switch EN/DE: engine (runtime translation of all app documents) / German dictionary — see `suite/README.md` | `shared/i18n.js`, `shared/i18n-de.js` |
 | **Editor** overview, state, conventions | `editor/README.md` |
 | Editor markup (sidebar, panels, modals) | `editor/index.html` |

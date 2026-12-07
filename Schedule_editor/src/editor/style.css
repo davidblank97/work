@@ -2515,6 +2515,46 @@
             color: var(--warning);
         }
 
+        button.file-naming-badge,
+        button.file-naming-badge:hover:not(:disabled) {
+            flex: 0 0 auto;
+            margin-right: 4px;
+            font-weight: 700;
+            padding: 0 6px;
+            border: 1px solid rgba(240, 120, 120, 0.55);
+            border-radius: 999px;
+            background: transparent;
+            color: var(--danger);
+            font-size: 10.5px;
+            line-height: 16px;
+            min-height: 0;
+        }
+
+        button.file-naming-badge:hover:not(:disabled) {
+            background: rgba(240, 120, 120, 0.12);
+        }
+
+        button.file-naming-badge.is-warn,
+        button.file-naming-badge.is-warn:hover:not(:disabled) {
+            border-color: var(--warning);
+            color: var(--warning);
+        }
+
+        .file-naming-hint {
+            margin: 6px 0 10px;
+            color: var(--text-muted);
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .naming-schema-state {
+            font-weight: 600;
+        }
+
+        .naming-schema-actions .schema-small-btn:first-child {
+            margin-left: 0;
+        }
+
         .file-track-badge {
             border-color: var(--warning);
             color: var(--warning);

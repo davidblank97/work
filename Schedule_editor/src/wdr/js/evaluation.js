@@ -352,16 +352,14 @@
 
         /* ---- Zuordnung: Lage, Raupe, Ziel-Bereiche aus dem Schedule Editor ---- */
         const WDR_PASS_ORDER = ["Root", "Hot pass", "Fill", "Cap", "Other"];
+        // Pass words come from the naming schema (shared/naming.js, Schedule Editor › Settings › Naming schema).
         function wdrPassType(text) {
-            const value = String(text || "").toLowerCase();
-            if (/root/.test(value)) return "Root";
-            if (/(^|[^a-z])hp([^a-z]|$)|(^|[^a-z])hot([^a-z]|$)|hot[ _-]?pass/.test(value)) return "Hot pass";
-            if (/(^|[^a-z])f-?(out|in|mid)([^a-z]|$)|fill|(^|[^a-z])comp/.test(value)) return "Fill";
-            if (/cap|wing/.test(value)) return "Cap";
-            return "Other";
+            return { root: "Root", hotpass1: "Hot pass", hotpass2: "Hot pass", fill: "Fill", compensation: "Fill",
+                cap: "Cap", wingcap: "Cap" }[namingPassType(text)] || "Other";
         }
 
         // "…Test 2 L3 B4.3_…", "…_L21_B42…" oder "Layer 7 Bead 12" -> { label, layer, bead, part, suffix }
+        // Kennwoerter fuer Lage/Raupe und das Teil-Trennzeichen aus dem Benennungs-Schema (namingBeadPattern)
         // ".3" = Teil der Raupe (nach jeder Unterbrechung weitergezaehlt), 0 ohne Teil
         function wdrBeadId(...texts) {
             const result = match => ({
@@ -370,9 +368,7 @@
             });
             for (const text of texts) {
                 const value = String(text || "");
-                let match = value.match(/(?:^|[^A-Za-z])L(\d+)[\s_-]*B(\d+)(?:\.(\d+))?(-\d+)?/i);
-                if (match) return result(match);
-                match = value.match(/Layer\s*(\d+)\s*Bead\s*(\d+)(?:\.(\d+))?(-\d+)?/i);
+                const match = value.match(namingBeadPattern());
                 if (match) return result(match);
             }
             return { label: "", layer: Infinity, bead: Infinity, part: 0, suffix: "" };
