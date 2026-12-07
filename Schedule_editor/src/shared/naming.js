@@ -9,10 +9,12 @@
         //     with "*": "rueck*" matches "Ruecklauf", "hot" matches "Hot1-2" but not "Hotwire";
         //   - a space in the word and a letter/digit change allow any "-", "_" or space in the name:
         //     "hot pass 2" matches "Hotpass2", "Hot-Pass_2"; "hot 2" matches "Hot-2" but not "Hot1-2".
-        const NAMING_STORAGE_KEY = "scheduleNamingSchema";
-        const NAMING_FORMAT = "liburdi-naming-schema";
-        const NAMING_PASS_TYPES = ["return", "root", "hotpass2", "hotpass1", "compensation", "wingcap", "cap", "fill"];
-        const NAMING_DEFAULT = {
+        // "var": this file is included in two app templates (editor, WDR); in the built HTML const/let would look
+        // like a redeclaration to the editor's checker (at runtime each app runs in its own iframe).
+        var NAMING_STORAGE_KEY = "scheduleNamingSchema";
+        var NAMING_FORMAT = "liburdi-naming-schema";
+        var NAMING_PASS_TYPES = ["return", "root", "hotpass2", "hotpass1", "compensation", "wingcap", "cap", "fill"];
+        var NAMING_DEFAULT = {
             format: NAMING_FORMAT,
             version: 1,
             passes: [
@@ -27,7 +29,7 @@
             ],
             wdr: { layer: ["Layer", "L"], bead: ["Bead", "B"], partSeparator: "." }
         };
-        const NAMING_HELP = [
+        var NAMING_HELP = [
             "Naming schema of the Liburdi Schedule Editor. Edit the words, then import the file in Settings > Naming schema.",
             "passes: pass types in priority order, the first match wins. Types: " + NAMING_PASS_TYPES.join(", ") + ".",
             "Case does not matter, umlauts count as ue/oe/ae.",
@@ -99,7 +101,7 @@
         }
 
         // Active schema: the imported one from localStorage, otherwise the default. Compiled once per stored text.
-        let namingCache = { raw: undefined, schema: null, passes: null, bead: null };
+        var namingCache = { raw: undefined, schema: null, passes: null, bead: null };
         function namingActive() {
             let raw = null;
             try { raw = localStorage.getItem(NAMING_STORAGE_KEY); } catch (error) { raw = null; }
