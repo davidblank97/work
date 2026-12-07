@@ -1,0 +1,13 @@
+ziel ist die erstellung einer neuen Funktion, die Abweichungen in der Laufring Paralellität korregirt.
+
+1.Erstellung einer neuer Funktion/Tab im Startbildschirm
+2.Eingebe von 4 Messpunkten 12,3,6,9 uhr. grafische Darstellung.
+    die messung kann entweder ein messwert (fuge zu Laufring) sein, oder ein Positionswert der OSC.
+3. erstellung von 4,8,12 Segmenten, die jeweils eine dementsprechende osc korrektur haben.
+4. Die Sinuskurve und Segmente grafisch darstellen.
+5. auswahl welche Schedules bearbeitet werden.
+6. erstellung von v3.5
+
+Bemerkung:
+1. der startpunkt jeder raupe wird um 10-30° versetzt, wie kann das berücksichtigt werden? 
+2. messung der punkte mit Osc und antouchen ausführen-> genauer als Messen.
