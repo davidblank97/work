@@ -307,7 +307,8 @@ Zeigt die Fuge und den Lagenaufbau im Querschnitt. Die Lagengroessen kommen aus 
   - Tabelle mit Anzahl, Flaeche je Lage, Gesamtflaeche und Hoehe je Lagentyp.
   - Tooltip je Lage.
   - `Download SVG` speichert die Zeichnung.
-  - **In der Programmuebersicht anzeigen:** Ist das Haekchen „Show in program overview“ gesetzt, enthaelt die Programmuebersicht des Schedule Editors nach „Heat input“ den Abschnitt „Weld cross-section“ mit Zeichnung (helle Druckfarben) und Tabelle. Der Nahtquerschnitt muss dafuer nicht geoeffnet sein.
+  - **Schweisszeit der Naht:** Die Tabelle unter der Zeichnung hat die Spalte „Weld time“. Sie zaehlt fuer jede Raupe die Schweisszeit ihres Schedules (eine Umdrehung, wie im Editor) und summiert je Lage. Darunter stehen drei Zahlen: die Schweisszeit aller Raupen (Orbital-Wurzel, Hot passes, Fuellung, Ausgleich, Decklage und Wing cap; die Handwurzel zaehlt nicht), die Rueckfahrzeit (eine Rueckfahrt je Raupe mit dem Schedule „Return travel“) und die Gesamtzeit. Schedules mit `mode = 2` (manual stop) werden mit einer Umdrehung gezaehlt und darunter genannt. Ohne Rueckfahrprogramm steht „no return travel program“.
+  - **In der Programmuebersicht anzeigen:** Ist das Haekchen „Show in program overview“ gesetzt, enthaelt die Programmuebersicht des Schedule Editors nach „Heat input“ den Abschnitt „Weld cross-section“ mit Zeichnung (helle Druckfarben) und Tabelle. Der Nahtquerschnitt muss dafuer nicht geoeffnet sein. Die Tabelle dort zeigt je Lage auch die Schweisszeit und darunter die Zeiten der ganzen Naht.
 
 ## Aufbau der Oberflaeche
 

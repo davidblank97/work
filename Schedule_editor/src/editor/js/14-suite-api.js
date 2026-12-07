@@ -84,6 +84,8 @@
                         parts,
                         arc: chainsetHasArc(file),
                         weldTimeSeconds: estimateWeldTimeSeconds(file),
+                        // mode 2 (manual stop): the weld time counts one turn
+                        manualStop: segmentWeldData(file).hasInfinite,
                         segments: file.sections.segments.length,
                         // return travel: reverse_travel in all segments, or named like it
                         passType: direction === "reverse" ? "return" : suitePassType(file.name),
