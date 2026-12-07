@@ -268,8 +268,9 @@
             try { localStorage.setItem(OVERVIEW_NOTES_KEY, JSON.stringify(notes)); } catch (error) { /* ohne Speicher */ }
         }
 
-        function buildOverviewNotes(notes) {
-            const list = notes.filter(note => note.text.trim());
+        // machineNotes: Head und Track diameter (aus den Dateien) stehen als erste Notes, danach die eigenen.
+        function buildOverviewNotes(notes, machineNotes = []) {
+            const list = [...machineNotes.map(text => ({ text, red: false })), ...notes].filter(note => note.text.trim());
             if (!list.length) return "";
             return `
     <section class="block">
@@ -317,15 +318,14 @@
             const headCounts = new Map();
             files.forEach(file => headCounts.set(headOf(file), (headCounts.get(headOf(file)) || 0) + 1));
             const heads = [...headCounts.entries()].sort((a, b) => b[1] - a[1]).map(entry => entry[0]);
-            const machineLine = [heads.length && !(heads.length === 1 && heads[0] === "–") ? `Head ${heads.join(" / ")}` : "",
-                trackText ? `Track diameter ${trackText.replace(/^(\S+)/, "$1 mm")}` : ""].filter(Boolean).join(" · ");
+            const machineNotes = [heads.length && !(heads.length === 1 && heads[0] === "–") ? `Head ${heads.join(" / ")}` : "",
+                trackText ? `Track diameter ${trackText.replace(/^(\S+)/, "$1 mm")}` : ""].filter(Boolean);
             const warnings = [
                 trackMismatch ? `Track diameter differs: ${trackMismatch.deviating.map(entry => `${entry.label} in ${overviewScheduleName(entry.file)}`).join(", ")} – ${trackMismatch.reference} in most files.` : "",
                 heads.length > 1 ? `Head differs: ${files.filter(file => headOf(file) !== heads[0]).map(file => `${headOf(file)} in ${overviewScheduleName(file)}`).join(", ")} – ${heads[0]} in most files.` : ""
             ].filter(Boolean);
             const metaLines = [author ? `Prepared by ${author}` : "", now.toLocaleString(),
                 [schema ? `Schema v${schema.version}` : "", versions.some(version => version !== "–") ? `files ${versions.map(version => `v${version}`).join(" / ")}` : ""].filter(Boolean).join(" · "),
-                machineLine,
                 wpsStore?.wpsNumber ? `WPS ${wpsStore.wpsNumber}` : ""].filter(Boolean);
             const percent = (key, value) => String(Number(Number(value).toFixed(DISPLAY_DECIMALS)));
 
@@ -410,7 +410,7 @@ ${warnings.map(text => `    <p class="legend is-fail">${escapeHtml(text)}</p>`).
     ${overviewSegmentTable(overviewSegmentRows(segmentKeys), segmentColumnsList, (column, key) => (key === "segment_time" && segmentIsManualStop(column.segment) ? "∞" : directChildValue(column.segment, key)))}
     <p class="legend">P = primary, B = background</p>
     </section>
-${buildOverviewNotes(readOverviewNotes())}
+${buildOverviewNotes(readOverviewNotes(), machineNotes)}
 ${globalKeys.length ? `
     <section class="block">
     <h2>Global – highlighted values</h2>
