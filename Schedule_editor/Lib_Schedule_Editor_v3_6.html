@@ -984,6 +984,13 @@
                 [/Import failed: (.*)/, "Import fehlgeschlagen: $1"],
                 [/Active: custom schema \(imported (.*)\)/, "Aktiv: eigenes Schema (importiert $1)"],
                 [/Naming schema not imported: (.*)/, "Benennungs-Schema nicht importiert: $1"],
+                [/Weld time of the seam: (.*?) \((\d+) beads\) · Return travel: (.*?) · Total: (.*)/, (m, a, b, c, d) => `Schweißzeit der Naht: ${a} (${b} Raupen) · Rückfahrt: ${c.replace("no return travel program", "kein Rückfahrprogramm")} · Gesamt: ${d}`],
+                [/Weld time of the seam: (.*?) \((\d+) beads\)/, "Schweißzeit der Naht: $1 ($2 Raupen)"],
+                [/Return travel: no return travel program/, "Rückfahrt: kein Rückfahrprogramm"],
+                [/Return travel: (.*)/, "Rückfahrt: $1"],
+                [/Total: (.*)/, "Gesamt: $1"],
+                [/Manual stop \(mode 2\), one turn counted: (.*)/, "Handstopp (mode 2), eine Umdrehung gezählt: $1"],
+                [/No weld time for: (.*)/, "Keine Schweißzeit für: $1"],
                 [/Unknown backup entry: (.*)/, "Unbekannter Sicherungseintrag: $1"],
                 [/Invalid data for backup entry: (.*)/, "Ungültige Daten für Sicherungseintrag: $1"],
                 [/… and (\d+) more/, "… und $1 weitere"],
@@ -17004,6 +17011,8 @@ ${globalKeys.length ? `
                         parts,
                         arc: chainsetHasArc(file),
                         weldTimeSeconds: estimateWeldTimeSeconds(file),
+                        // mode 2 (manual stop): the weld time counts one turn
+                        manualStop: segmentWeldData(file).hasInfinite,
                         segments: file.sections.segments.length,
                         // return travel: reverse_travel in all segments, or named like it
                         passType: direction === "reverse" ? "return" : suitePassType(file.name),
@@ -22312,6 +22321,7 @@ input, select, textarea { font: inherit; }
             }
 
             function legend(result) {
+                const time = weldTime(result);
                 const rows = PASS_TYPES.map(type => {
                     const capRow = type.key === "cap" ? result.beads : type.key === "wingcap" ? (result.wingBeads || []) : null;
                     const layers = capRow ? [] : result.passes.filter(pass => pass.type === type.key);
@@ -22323,25 +22333,82 @@ input, select, textarea { font: inherit; }
                     const layerCount = capRow ? 1 : layers.length;
                     const label = type.key === "root" && layers.some(layer => layer.orbital) ? "Root (orbital)" : type.label;
                     return `<tr><td><span class="xs-swatch" style="background:${type.color}"></span>${label}</td><td>${escapeHtml(names)}</td>`
-                        + `<td class="num">${layerCount}</td><td class="num">${beads.length}</td><td class="num">${perPass(beads)}</td><td class="num">${round(total)}</td><td class="num">${round(height)}</td></tr>`;
+                        + `<td class="num">${layerCount}</td><td class="num">${beads.length}</td><td class="num">${perPass(beads)}</td><td class="num">${round(total)}</td><td class="num">${round(height)}</td><td class="num">${typeWeldTime(time, type.key)}</td></tr>`;
                 }).filter(Boolean).join("");
                 const shrink = result.geo.reduction > 0
-                    ? `<tr><td colspan="7">Shrinkage: top width ${round(result.geo.originalTop)} → ${round(result.topWidth)} mm, groove ${round(result.originalArea)} → ${round(result.grooveArea)} mm² (−${round((1 - result.grooveArea / result.originalArea) * 100, 0)} %)</td></tr>`
+                    ? `<tr><td colspan="8">Shrinkage: top width ${round(result.geo.originalTop)} → ${round(result.topWidth)} mm, groove ${round(result.originalArea)} → ${round(result.grooveArea)} mm² (−${round((1 - result.grooveArea / result.originalArea) * 100, 0)} %)</td></tr>`
                     : "";
-                return `<table><thead><tr><th>Pass</th><th>Schedule</th><th class="num">Layers</th><th class="num">Beads</th><th class="num">mm² / bead</th><th class="num">mm² total</th><th class="num">Height (mm)</th></tr></thead>`
-                    + `<tbody>${rows}</tbody><tfoot>${shrink}<tr><td colspan="7">Groove ${round(result.grooveArea)} mm² · top width ${round(result.topWidth)} mm · wire Ø ${round(settings.wireDiameter, 2)} mm</td></tr></tfoot></table>`;
+                return `<table><thead><tr><th>Pass</th><th>Schedule</th><th class="num">Layers</th><th class="num">Beads</th><th class="num">mm² / bead</th><th class="num">mm² total</th><th class="num">Height (mm)</th><th class="num">Weld time</th></tr></thead>`
+                    + `<tbody>${rows}</tbody><tfoot>${shrink}${weldTimeLines(time).map(line => `<tr class="xs-weld-time"><td colspan="8">${escapeHtml(line)}</td></tr>`).join("")}<tr><td colspan="8">Groove ${round(result.grooveArea)} mm² · top width ${round(result.topWidth)} mm · wire Ø ${round(settings.wireDiameter, 2)} mm</td></tr></tfoot></table>`;
             }
-            // Program overview: only the colour assignment (pass with swatch | schedules), no areas, heights or notes
+            // ---- Weld time of the seam -------------------------------------------------------------
+            // All beads of the layout (orbital root, hot passes, fill, compensation, cap, wing cap; the hand root has
+            // no schedule), each with the weld time of its schedule (editor API, one turn). One return travel per bead.
+            function weldTime(result, list = schedules()) {
+                const byName = new Map(list.map(item => [item.name, item]));
+                const rows = [
+                    ...result.passes.filter(pass => pass.type !== "root" || pass.orbital).flatMap(pass => pass.beads.map(bead => ({ type: pass.type, name: bead.schedule }))),
+                    ...result.beads.map(bead => ({ type: "cap", name: bead.schedule })),
+                    ...(result.wingBeads || []).map(bead => ({ type: "wingcap", name: bead.schedule }))
+                ].filter(row => row.name);
+                const byType = {};
+                const missing = new Set();
+                const manualStop = new Set();
+                let weld = 0;
+                rows.forEach(row => {
+                    const item = byName.get(row.name);
+                    const seconds = item?.weldTimeSeconds;
+                    if (item?.manualStop) manualStop.add(row.name);
+                    if (!Number.isFinite(seconds)) { missing.add(row.name); byType[row.type] = { ...(byType[row.type] || { seconds: 0 }), missing: true }; return; }
+                    weld += seconds;
+                    byType[row.type] = { ...(byType[row.type] || {}), seconds: (byType[row.type]?.seconds || 0) + seconds };
+                });
+                const back = list.find(item => item.type === "return");
+                const each = back && Number.isFinite(back.weldTimeSeconds) ? back.weldTimeSeconds : null;
+                const returnTravel = back ? { name: back.name, each, count: rows.length, sum: each === null ? null : each * rows.length } : null;
+                if (back?.manualStop) manualStop.add(back.name);
+                return { byType, weld, beads: rows.length, missing: [...missing], manualStop: [...manualStop], returnTravel,
+                    total: weld + (returnTravel?.sum || 0) };
+            }
+            // Same format as the editor's weld time: "1 h 5 min 12 s", "12 min 30 s", "45 s"
+            function duration(seconds) {
+                if (!Number.isFinite(seconds)) return "n/a";
+                const total = Math.round(seconds);
+                const hours = Math.floor(total / 3600);
+                const minutes = Math.floor(total % 3600 / 60);
+                const rest = total % 60;
+                if (hours) return `${hours} h ${minutes} min ${rest} s`;
+                if (minutes) return `${minutes} min ${rest} s`;
+                return `${rest} s`;
+            }
+            const typeWeldTime = (time, key) => time.byType[key] ? `${time.byType[key].missing ? "≥ " : ""}${duration(time.byType[key].seconds)}` : "–";
+            // Footer lines: weld time, return travel, total; then hints (manual stop, missing times)
+            function weldTimeLines(time) {
+                if (!time.beads) return [];
+                const partial = time.missing.length ? "≥ " : "";
+                const back = time.returnTravel;
+                const backText = !back ? "Return travel: no return travel program"
+                    : back.each === null ? "Return travel: n/a" : `Return travel: ${duration(back.sum)} (${back.count} × ${duration(back.each)})`;
+                const lines = [[`Weld time of the seam: ${partial}${duration(time.weld)} (${time.beads} beads)`, backText,
+                    `Total: ${partial || (back && back.each !== null ? "" : "≥ ")}${duration(time.total)}`].join(" · ")];
+                if (time.manualStop.length) lines.push(`Manual stop (mode 2), one turn counted: ${time.manualStop.join(", ")}`);
+                if (time.missing.length) lines.push(`No weld time for: ${time.missing.join(", ")}`);
+                return lines;
+            }
+            // Program overview: colour assignment (pass with swatch | schedules) and weld time; no areas, heights or notes
             function legendCompact(result) {
+                const time = weldTime(result);
                 const rows = PASS_TYPES.map(type => {
                     const capRow = type.key === "cap" ? result.beads : type.key === "wingcap" ? (result.wingBeads || []) : null;
                     const beads = capRow || result.passes.filter(pass => pass.type === type.key).flatMap(layer => layer.beads);
                     if (!beads.length) return null;
                     const label = type.key === "root" && result.passes.some(layer => layer.type === "root" && layer.orbital) ? "Root (orbital)" : type.label;
                     const names = [...new Set(beads.map(item => String(item.schedule).replace(/\.xml$/i, "")))].join(", ");
-                    return `<tr><td><span class="xs-swatch" style="background:${type.color}"></span>${label}</td><td>${escapeHtml(names)}</td></tr>`;
+                    return `<tr><td><span class="xs-swatch" style="background:${type.color}"></span>${label}</td><td>${escapeHtml(names)}</td><td class="num">${typeWeldTime(time, type.key)}</td></tr>`;
                 }).filter(Boolean).join("");
-                return `<table class="xs-legend"><thead><tr><th>Pass</th><th>Schedule</th></tr></thead><tbody>${rows}</tbody></table>`;
+                const foot = weldTimeLines(time).map(line => line.split(" · ")).flat()
+                    .map(line => `<tr class="xs-weld-time"><td colspan="3"${line.startsWith("Total:") ? ' style="font-weight:700"' : ""}>${escapeHtml(line)}</td></tr>`).join("");
+                return `<table class="xs-legend"><thead><tr><th>Pass</th><th>Schedule</th><th class="num">Weld time</th></tr></thead><tbody>${rows}</tbody>${foot ? `<tfoot>${foot}</tfoot>` : ""}</table>`;
             }
             // Area per pass as planned by the schedule(s); a range if several schedules differ
             function perPass(items) {
@@ -22680,6 +22747,7 @@ input, select, textarea { font: inherit; }
                     title: `${currentBevel().name} · T = ${round(result.T)} mm`,
                     svg: markup,
                     table: legendCompact(result),
+                    weldTime: weldTime(result),
                     notes: [...result.notes]
                 };
             }
@@ -22805,7 +22873,7 @@ input, select, textarea { font: inherit; }
             window.addEventListener("suite-show", () => render());
 
             // For tests and debugging
-            window.CrossSection = { currentBevel, settings, geometry, layout, parseDxf, schedules, render, PASS_TYPES, wireArea, shrinkTarget, chainsetSequence, createChainset, compressTailLoop, overviewExport };
+            window.CrossSection = { currentBevel, settings, geometry, layout, parseDxf, schedules, render, PASS_TYPES, wireArea, shrinkTarget, chainsetSequence, createChainset, compressTailLoop, overviewExport, weldTime };
             render();
         })();
     </script>

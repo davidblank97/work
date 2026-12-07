@@ -143,6 +143,35 @@ module.exports = [
         }
     },
     {
+        name: "weld time of the whole seam with return travel",
+        async run(t) {
+            const ret = "Schedule_editor/data/cainset/0009-Ruecklauf_Rev1.xml";
+            const hasReturn = fs.existsSync(t.file(ret));
+            const { page, frame: editor } = await t.openApp("editor");
+            const files = fs.readdirSync(t.file(DIR)).filter(name => name.endsWith(".xml")).map(name => t.file(DIR + name));
+            await editor.setInputFiles("#fileInput", hasReturn ? [...files, t.file(ret)] : files);
+            await page.waitForTimeout(500);
+            await page.click("#suite-bar [data-route=crosssection]");
+            const xs = await waitForAppFrame(page, "crosssection");
+            if (!hasReturn) await xs.selectOption("select[aria-label='Pass type of 0409-Cap-LOW _W.xml']", "return");
+            const result = await xs.evaluate(() => {
+                const list = CrossSection.schedules();
+                const time = CrossSection.weldTime(CrossSection.layout(list), list);
+                const sequence = CrossSection.chainsetSequence({ scope: "full" });
+                const beadNames = sequence.names.filter((name, index) => index % 2 === 0);
+                const expected = beadNames.reduce((sum, name) => sum + list.find(item => item.name === name).weldTimeSeconds, 0);
+                return { time, expected, beads: sequence.beads };
+            });
+            const { time, expected, beads } = result;
+            t.check("weld time = sum of the bead schedules", Math.abs(time.weld - expected) < 1e-6 && time.beads === beads, JSON.stringify(result));
+            t.check("one return travel per bead", time.returnTravel && time.returnTravel.count === beads
+                && Math.abs(time.returnTravel.sum - time.returnTravel.each * beads) < 1e-6, JSON.stringify(time.returnTravel));
+            t.check("total = weld + return travel", Math.abs(time.total - time.weld - time.returnTravel.sum) < 1e-6);
+            const legend = await xs.textContent("#xsLegend");
+            t.check("legend column and footer", legend.includes("Weld time") && legend.includes("Weld time of the seam") && legend.includes("Total:"), legend);
+        }
+    },
+    {
         name: "create a chainset from the layout with a return travel after every bead",
         async run(t) {
             const ret = "Schedule_editor/data/cainset/0009-Ruecklauf_Rev1.xml";
@@ -260,6 +289,8 @@ module.exports = [
             t.check("checked: section with drawing and table", await section.count() === 1
                 && await section.locator(".xs-svg svg .xs-pass").count() > 10 && await section.locator("table tbody tr").count() >= 5);
             t.check("print colours (no dark plate fill)", !(await section.innerHTML()).includes("#2b2521"));
+            const sectionText = await section.textContent();
+            t.check("weld time in the overview", sectionText.includes("Weld time") && sectionText.includes("Weld time of the seam") && sectionText.includes("Total:"), sectionText);
             const headings = await overview.$$eval("h2", items => items.map(item => item.textContent));
             t.check("after the heat input", headings.indexOf("Weld cross-section") === headings.indexOf("Heat input") + 1, headings.join(" | "));
             await overview.close();
