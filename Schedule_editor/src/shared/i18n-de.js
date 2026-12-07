@@ -982,7 +982,7 @@
                 [/Import failed: (.*)/, "Import fehlgeschlagen: $1"],
                 [/^(\d+) schedule\(s\) assigned automatically – check and Apply$/, "$1 Schedule(s) automatisch zugeordnet – prüfen und mit Apply übernehmen"],
                 [/^(\d+) schedule\(s\) assigned but not loaded: (.*)$/, "$1 Schedule(s) zugeordnet, aber nicht geladen: $2"],
-                [/^by (name|values)( \+ values)?( \((\d+)\/(\d+) ok\))?$/, (m, how, plus, score, fit, total) => `${how === "name" ? "nach Name" : how === "values" ? "nach Werten"}${plus ? " + Werten" : ""}${score ? ` (${fit}/${total} ok)` : ""}`],
+                [/^by (name|values)( \+ values)?( \((\d+)\/(\d+) ok\))?$/, (m, how, plus, score, fit, total) => `${how === "name" ? "nach Name" : "nach Werten"}${plus ? " + Werten" : ""}${score ? ` (${fit}/${total} ok)` : ""}`],
                 [/^no WPS pass of type (.+)$/, "keine WPS-Lage vom Typ $1"],
                 [/Active: custom schema \(imported (.*)\)/, "Aktiv: eigenes Schema (importiert $1)"],
                 [/Naming schema not imported: (.*)/, "Benennungs-Schema nicht importiert: $1"],
