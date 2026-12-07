@@ -173,6 +173,7 @@
             "scheduleEditorHeatMargin",
             "scheduleEditorOverviewSeamName",
             "scheduleEditorOverviewPreparedBy",
+            "scheduleEditorOverviewNotes",
             "scheduleEditorParameterOrder",
             "scheduleEditorXdrSchemas",
             "scheduleEditorActiveXdr",
@@ -223,6 +224,8 @@
                     scheduleEditorHeatMargin: isObject,
                     scheduleEditorOverviewSeamName: typeof value === "string",
                     scheduleEditorOverviewPreparedBy: typeof value === "string",
+                    scheduleEditorOverviewNotes: Array.isArray(value) && value.every(item => item && typeof item === "object" && !Array.isArray(item)
+                        && typeof item.text === "string" && (item.red === undefined || typeof item.red === "boolean")),
                     scheduleSuiteLanguage: value === "en" || value === "de",
                     scheduleEditorLayoutTemplates: isObject && Object.values(value).every(item => item && typeof item === "object"
                         && typeof item.xml === "string" && typeof item.name === "string"),
