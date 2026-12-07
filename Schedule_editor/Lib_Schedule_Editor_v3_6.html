@@ -874,6 +874,8 @@
                 [/^(\d+) not assigned$/, "$1 nicht zugeordnet"],
                 [/^Safety margin (.+)$/, "Sicherheitsabstand $1"],
                 [/^Head (.+) · Track diameter (.+)$/, "Head $1 · Laufring-Durchmesser $2"],
+                [/^Head (.+)$/, "Head $1"],
+                [/^Track diameter (\d.*)$/, "Laufring-Durchmesser $1"],
                 [/^Track diameter differs: (.+) – (.+) in most files\.$/, "Laufring-Durchmesser weicht ab: $1 – $2 in den meisten Dateien."],
                 [/^Head differs: (.+) – (.+) in most files\.$/, "Head weicht ab: $1 – $2 in den meisten Dateien."],
                 [/^Bar: min–max, dot: nominal, red: target range · yellow: safety margin (.+)$/, "Balken: Min–Max, Punkt: Nennwert, rot: Zielbereich · gelb: Sicherheitsabstand $1"],
