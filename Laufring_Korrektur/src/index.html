@@ -63,9 +63,9 @@
             <label>Start of bead 1 (°, 0 = 12 o'clock)<input id="trStartAngle" class="tr-num" inputmode="decimal" value="0"></label>
             <label>Offset per bead (°)<input id="trBeadOffset" class="tr-num" inputmode="decimal" value="20"></label>
             <label>Bead<input id="trBead" class="tr-num" inputmode="numeric" value="1"></label>
-            <label>Correction interval
+            <label>Correction
                 <span class="tr-inline"><input id="trInterval" class="tr-num" inputmode="decimal" value="30">
-                <select id="trIntervalUnit"><option value="deg">°</option><option value="s">s</option></select></span>
+                <select id="trIntervalUnit"><option value="step" selected>at 1 step difference</option><option value="deg">every … °</option><option value="s">every … s</option></select></span>
             </label>
             <label>OSC step per press (mm)<input id="trStep" class="tr-num" inputmode="decimal" value="0.1"></label>
             <label>Announce ahead (s)<input id="trLead" class="tr-num" inputmode="decimal" value="3"></label>

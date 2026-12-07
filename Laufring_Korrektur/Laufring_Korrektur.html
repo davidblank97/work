@@ -90,6 +90,8 @@
         input[type=checkbox] { height: auto; accent-color: var(--accent); }
         .tr-num { text-align: right; font-variant-numeric: tabular-nums; }
         .tr-inline .tr-num { flex: 1; min-width: 0; }
+        .tr-inline select { flex: 1; min-width: 0; }
+        .tr-inline .tr-num[hidden] { display: none; }
         input.is-invalid { border-color: var(--danger); }
         .tr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
         .tr-row-between { justify-content: space-between; }
@@ -213,9 +215,9 @@
             <label>Start of bead 1 (°, 0 = 12 o'clock)<input id="trStartAngle" class="tr-num" inputmode="decimal" value="0"></label>
             <label>Offset per bead (°)<input id="trBeadOffset" class="tr-num" inputmode="decimal" value="20"></label>
             <label>Bead<input id="trBead" class="tr-num" inputmode="numeric" value="1"></label>
-            <label>Correction interval
+            <label>Correction
                 <span class="tr-inline"><input id="trInterval" class="tr-num" inputmode="decimal" value="30">
-                <select id="trIntervalUnit"><option value="deg">°</option><option value="s">s</option></select></span>
+                <select id="trIntervalUnit"><option value="step" selected>at 1 step difference</option><option value="deg">every … °</option><option value="s">every … s</option></select></span>
             </label>
             <label>OSC step per press (mm)<input id="trStep" class="tr-num" inputmode="decimal" value="0.1"></label>
             <label>Announce ahead (s)<input id="trLead" class="tr-num" inputmode="decimal" value="3"></label>
@@ -280,7 +282,10 @@
                 "Start of bead 1 (°, 0 = 12 o'clock)": "Start Raupe 1 (°, 0 = 12 Uhr)",
                 "Offset per bead (°)": "Versatz je Raupe (°)",
                 "Bead": "Raupe",
-                "Correction interval": "Korrektur-Intervall",
+                "Correction": "Korrektur",
+                "at 1 step difference": "bei 1 Schritt Abweichung",
+                "every … °": "alle … °",
+                "every … s": "alle … s",
                 "OSC step per press (mm)": "OSC-Schritt je Tastendruck (mm)",
                 "OSC OUT raises the position value": "OSC OUT erhöht den Positionswert",
                 "Announce ahead (s)": "Vorankündigung (s)",
@@ -427,13 +432,17 @@
                 return norm(start + direction * offset * (Math.max(1, bead) - 1));
             }
 
-            // Correction plan. Every interval (seconds or degrees) the OSC is moved to the target at the middle of the
+            // Correction plan. Fixed interval: every interval (seconds or degrees) the OSC is moved to the target at the middle of the
             // next interval; the moves are whole button presses of `step`, the rest is carried on. outIsPlus: OSC OUT
             // raises the OSC position value (otherwise OUT lowers it).
             // Returns { start, startTarget, steps: [{ index, time, angle, clock, target, commanded, presses, button }] }.
+            // intervalUnit "step": no fixed interval; one press as soon as the target is one `step` away from the
+            // commanded value (the moment is found to 0.1° and then refined).
             function plan({ curve, motion, start = 0, direction = 1, interval = 30, intervalUnit = "deg", step = 0.1, outIsPlus = true }) {
-                if (!curve || !motion || !(interval > 0) || !(step > 0)) return null;
+                if (!curve || !motion || !(step > 0)) return null;
                 const clockAt = t => norm(start + direction * angleAt(motion, t));
+                if (intervalUnit === "step") return stepPlan({ curve, motion, start, step, outIsPlus, clockAt });
+                if (!(interval > 0)) return null;
                 const times = [];
                 if (intervalUnit === "s") {
                     for (let t = 0; t < motion.seconds - 1e-9; t += interval) times.push(t);
@@ -451,6 +460,36 @@
                     return { index, time, end: next, angle: angleAt(motion, time), clock: clockAt(time), target, commanded,
                         presses: Math.abs(presses), button: presses === 0 ? "" : (presses > 0) === outIsPlus ? "out" : "in" };
                 });
+                return { start, startTarget, steps, seconds: motion.seconds };
+            }
+
+            function stepPlan({ curve, motion, start, step, outIsPlus, clockAt }) {
+                const startTarget = curve.at(start);
+                const targetAt = t => curve.at(clockAt(t));
+                const limit = step * (1 - 1e-9);
+                let commanded = startTarget;
+                const hits = [];
+                const count = Math.max(1, Math.ceil(motion.degrees / 0.1));
+                let before = 0;
+                for (let i = 1; i <= count; i++) {
+                    const after = timeAt(motion, motion.degrees * i / count);
+                    while (Math.abs(targetAt(after) - commanded) >= limit) {
+                        // first moment in (before, after] at which the difference reaches one step
+                        let lo = before, hi = after;
+                        for (let k = 0; k < 40; k++) {
+                            const mid = (lo + hi) / 2;
+                            if (Math.abs(targetAt(mid) - commanded) >= limit) hi = mid; else lo = mid;
+                        }
+                        const sign = targetAt(hi) > commanded ? 1 : -1;
+                        commanded += sign * step;
+                        hits.push({ time: hi, sign, commanded });
+                        before = hi;
+                    }
+                    before = after;
+                }
+                const steps = hits.map((hit, index) => ({ index, time: hit.time, end: index + 1 < hits.length ? hits[index + 1].time : motion.seconds,
+                    angle: angleAt(motion, hit.time), clock: clockAt(hit.time), target: hit.commanded, commanded: hit.commanded,
+                    presses: 1, button: (hit.sign > 0) === outIsPlus ? "out" : "in" }));
                 return { start, startTarget, steps, seconds: motion.seconds };
             }
 
@@ -686,6 +725,7 @@
 
             function render() {
                 FIELDS.forEach(id => { const el = $(id); if (el.tagName === "INPUT") el.classList.toggle("is-invalid", Number.isNaN(num(id))); });
+                $("trInterval").hidden = $("trIntervalUnit").value === "step";
                 last = compute();
                 const { curve, motion, plan, start, bead, tolerance } = last;
                 // measurement check
@@ -790,7 +830,9 @@
                     } else {
                         lines.push(`<div class="tr-live-call hold">${t("hold")}</div>`);
                     }
-                    if (snap.current) lines.push(`<div class="tr-live-target">${t("Target OSC")}: ${fmt(snap.current.commanded)} mm · ${clockText(snap.current.clock)}</div>`);
+                    const held = snap.current ? snap.current.commanded : last?.plan?.startTarget;
+                    const clock = snap.current ? snap.current.clock : last?.plan?.start;
+                    if (Number.isFinite(held)) lines.push(`<div class="tr-live-target">${t("Target OSC")}: ${fmt(held)} mm · ${clockText(clock)}</div>`);
                     const sub = [];
                     if (next) sub.push(t(`Next: ${next.presses}× OSC ${next.button.toUpperCase()} (${timeText(next.time)})`));
                     sub.push(snap.remaining === null ? t("End: by hand (manual stop, mode 2)") : t(`Remaining ${timeText(snap.remaining)}`));

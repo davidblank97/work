@@ -60,6 +60,7 @@
 
             function render() {
                 FIELDS.forEach(id => { const el = $(id); if (el.tagName === "INPUT") el.classList.toggle("is-invalid", Number.isNaN(num(id))); });
+                $("trInterval").hidden = $("trIntervalUnit").value === "step";
                 last = compute();
                 const { curve, motion, plan, start, bead, tolerance } = last;
                 // measurement check
@@ -164,7 +165,9 @@
                     } else {
                         lines.push(`<div class="tr-live-call hold">${t("hold")}</div>`);
                     }
-                    if (snap.current) lines.push(`<div class="tr-live-target">${t("Target OSC")}: ${fmt(snap.current.commanded)} mm · ${clockText(snap.current.clock)}</div>`);
+                    const held = snap.current ? snap.current.commanded : last?.plan?.startTarget;
+                    const clock = snap.current ? snap.current.clock : last?.plan?.start;
+                    if (Number.isFinite(held)) lines.push(`<div class="tr-live-target">${t("Target OSC")}: ${fmt(held)} mm · ${clockText(clock)}</div>`);
                     const sub = [];
                     if (next) sub.push(t(`Next: ${next.presses}× OSC ${next.button.toUpperCase()} (${timeText(next.time)})`));
                     sub.push(snap.remaining === null ? t("End: by hand (manual stop, mode 2)") : t(`Remaining ${timeText(snap.remaining)}`));

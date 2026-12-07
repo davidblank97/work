@@ -82,6 +82,8 @@
         input[type=checkbox] { height: auto; accent-color: var(--accent); }
         .tr-num { text-align: right; font-variant-numeric: tabular-nums; }
         .tr-inline .tr-num { flex: 1; min-width: 0; }
+        .tr-inline select { flex: 1; min-width: 0; }
+        .tr-inline .tr-num[hidden] { display: none; }
         input.is-invalid { border-color: var(--danger); }
         .tr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
         .tr-row-between { justify-content: space-between; }

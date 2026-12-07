@@ -18,7 +18,9 @@ into the single offline file `Laufring_Korrektur.html`. `node build.js --check` 
 - Curve: `d(θ) = a + b·cos θ + c·sin θ`, `b = (d12 − d6)/2`, `c = (d3 − d9)/2`, θ clockwise from 12 o'clock.
 - Measurement check: `closure = (d12 + d6) − (d3 + d9)` must stay within the tolerance.
 - Motion: one turn takes `π·D / v` minutes; schedule segments are walked in order (`mode = 2` = one turn, manual stop).
-- Plan: the target of each interval is taken at its middle; presses = round(Δ / step), the rest is carried on.
+- Plan, default `intervalUnit = "step"`: one press as soon as the target is one step away from the commanded value
+  (found on a 0.1° grid, then bisected).
+- Plan with a fixed interval (`deg` / `s`): the target of each interval is taken at its middle; presses = round(Δ / step), the rest is carried on.
   `outIsPlus` decides whether a positive move is OSC OUT or OSC IN.
 
 ## Later

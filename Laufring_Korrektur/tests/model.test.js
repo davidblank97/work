@@ -44,6 +44,26 @@ module.exports = [
         },
     },
     {
+        name: "plan at 1 step difference: one press each time the target is one step away",
+        async run(page) {
+            const result = await page.evaluate(() => {
+                const curve = TrackRingModel.fitCurve({ d12: 2.4, d3: 1.8, d6: 1.2, d9: 1.8 });
+                const motion = TrackRingModel.manualMotion({ diameter: 764, travel: 75 });
+                const plan = TrackRingModel.plan({ curve, motion, start: 0, intervalUnit: "step", step: 0.1, interval: NaN });
+                const clock = t => TrackRingModel.norm(TrackRingModel.angleAt(motion, t));
+                return { steps: plan.steps, gaps: plan.steps.map(s => Math.abs(curve.at(clock(s.time)) - (s.commanded - (s.button === "out" ? 0.1 : -0.1)))) };
+            });
+            assert.strictEqual(result.steps.length, 24);
+            assert.ok(result.steps.every(s => s.presses === 1));
+            assert.strictEqual(result.steps.filter(s => s.button === "in").length, 12);
+            assert.strictEqual(result.steps[0].button, "in");
+            assert.strictEqual(result.steps[23].button, "out");
+            // each press comes exactly when the difference reaches one step
+            assert.ok(result.gaps.every(gap => Math.abs(gap - 0.1) < 1e-6), result.gaps.join(", "));
+            assert.ok(result.steps.every((s, i) => i === 0 || s.time > result.steps[i - 1].time));
+        },
+    },
+    {
         name: "offset per bead and direction",
         async run(page) {
             const values = await page.evaluate(() => [

@@ -58,13 +58,17 @@
                 return norm(start + direction * offset * (Math.max(1, bead) - 1));
             }
 
-            // Correction plan. Every interval (seconds or degrees) the OSC is moved to the target at the middle of the
+            // Correction plan. Fixed interval: every interval (seconds or degrees) the OSC is moved to the target at the middle of the
             // next interval; the moves are whole button presses of `step`, the rest is carried on. outIsPlus: OSC OUT
             // raises the OSC position value (otherwise OUT lowers it).
             // Returns { start, startTarget, steps: [{ index, time, angle, clock, target, commanded, presses, button }] }.
+            // intervalUnit "step": no fixed interval; one press as soon as the target is one `step` away from the
+            // commanded value (the moment is found to 0.1° and then refined).
             function plan({ curve, motion, start = 0, direction = 1, interval = 30, intervalUnit = "deg", step = 0.1, outIsPlus = true }) {
-                if (!curve || !motion || !(interval > 0) || !(step > 0)) return null;
+                if (!curve || !motion || !(step > 0)) return null;
                 const clockAt = t => norm(start + direction * angleAt(motion, t));
+                if (intervalUnit === "step") return stepPlan({ curve, motion, start, step, outIsPlus, clockAt });
+                if (!(interval > 0)) return null;
                 const times = [];
                 if (intervalUnit === "s") {
                     for (let t = 0; t < motion.seconds - 1e-9; t += interval) times.push(t);
@@ -82,6 +86,36 @@
                     return { index, time, end: next, angle: angleAt(motion, time), clock: clockAt(time), target, commanded,
                         presses: Math.abs(presses), button: presses === 0 ? "" : (presses > 0) === outIsPlus ? "out" : "in" };
                 });
+                return { start, startTarget, steps, seconds: motion.seconds };
+            }
+
+            function stepPlan({ curve, motion, start, step, outIsPlus, clockAt }) {
+                const startTarget = curve.at(start);
+                const targetAt = t => curve.at(clockAt(t));
+                const limit = step * (1 - 1e-9);
+                let commanded = startTarget;
+                const hits = [];
+                const count = Math.max(1, Math.ceil(motion.degrees / 0.1));
+                let before = 0;
+                for (let i = 1; i <= count; i++) {
+                    const after = timeAt(motion, motion.degrees * i / count);
+                    while (Math.abs(targetAt(after) - commanded) >= limit) {
+                        // first moment in (before, after] at which the difference reaches one step
+                        let lo = before, hi = after;
+                        for (let k = 0; k < 40; k++) {
+                            const mid = (lo + hi) / 2;
+                            if (Math.abs(targetAt(mid) - commanded) >= limit) hi = mid; else lo = mid;
+                        }
+                        const sign = targetAt(hi) > commanded ? 1 : -1;
+                        commanded += sign * step;
+                        hits.push({ time: hi, sign, commanded });
+                        before = hi;
+                    }
+                    before = after;
+                }
+                const steps = hits.map((hit, index) => ({ index, time: hit.time, end: index + 1 < hits.length ? hits[index + 1].time : motion.seconds,
+                    angle: angleAt(motion, hit.time), clock: clockAt(hit.time), target: hit.commanded, commanded: hit.commanded,
+                    presses: 1, button: (hit.sign > 0) === outIsPlus ? "out" : "in" }));
                 return { start, startTarget, steps, seconds: motion.seconds };
             }
 

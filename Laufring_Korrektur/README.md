@@ -28,11 +28,14 @@ und sagt das während des Schweißens an.
 3. **Start und Korrektur.**
    - Startwinkel der ersten Raupe (0° = 12 Uhr) und Versatz je Raupe.
      Die App rechnet den Start der eingestellten Raupe aus.
-   - Intervall in Grad oder Sekunden: so oft wird korrigiert.
+   - Korrektur: Standard ist **bei 1 Schritt Abweichung**. Gedrückt wird genau dann,
+     wenn die Sollkurve einen Schritt (z. B. 0,1 mm) vom aktuellen OSC-Wert weg ist,
+     jedes Mal einmal. Wahlweise geht es auch in festen Abständen („alle … °“ oder
+     „alle … s“); dann wird pro Abstand auf die Mitte des nächsten Abschnitts korrigiert.
    - Schritt je Tastendruck in mm.
    - Haken bei „OSC OUT raises the position value“, wenn OUT den Feedback-Wert
      größer macht. Sonst Haken weg, dann werden IN und OUT getauscht.
-4. **Kurve und Plan.** Die Kurve zeigt Messpunkte, Start und Intervalle.
+4. **Kurve und Plan.** Die Kurve zeigt Messpunkte, Start und die Korrekturpunkte.
    Der Plan listet Zeit, Winkel, Uhrzeit-Lage, Soll-OSC und die Tastendrücke.
    **Print plan** druckt ihn aus.
 5. **Live.**

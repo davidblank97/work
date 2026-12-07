@@ -16,6 +16,7 @@ module.exports = [
         name: "load schedule XML: diameter, travel speed, manual stop",
         async run(page) {
             await measure(page, 2.4, 1.8, 1.2, 1.8);
+            await page.selectOption("#trIntervalUnit", "deg");
             await page.setInputFiles("#trScheduleFile", SAMPLE);
             await page.waitForFunction(() => document.getElementById("trScheduleInfo").textContent.startsWith("Schedule"));
             assert.match(await page.textContent("#trScheduleInfo"), /^Schedule 0402-Hotpass1: Ø 764 mm, 75 mm\/min, 360° in 32:00$/);
@@ -33,9 +34,12 @@ module.exports = [
         async run(page) {
             await measure(page, 2.4, 1.8, 1.2, 1.8);
             await page.fill("#trBead", "3");
+            await page.selectOption("#trIntervalUnit", "deg");
             await page.reload();
             assert.strictEqual(await page.inputValue("#trD12"), "2.4");
             assert.strictEqual(await page.textContent("#trBeadInfo"), "Bead 3: start at 40°");
+            assert.strictEqual(await page.inputValue("#trIntervalUnit"), "deg");
+            assert.ok(await page.isVisible("#trInterval"));
         },
     },
     {
@@ -52,6 +56,18 @@ module.exports = [
             const log = await page.evaluate(() => TrackRingLive.log);
             assert.strictEqual(log.reduce((sum, entry) => sum + entry.presses, 0), 24);
             assert.ok(!(await page.$eval("#trLogBtn", el => el.disabled)));
+        },
+    },
+    {
+        name: "default: correction at 1 step difference, interval field hidden",
+        async run(page) {
+            await measure(page, 2.4, 1.8, 1.2, 1.8);
+            await page.fill("#trDiameter", "764");
+            await page.fill("#trTravelSpeed", "75");
+            assert.strictEqual(await page.inputValue("#trIntervalUnit"), "step");
+            assert.ok(!(await page.isVisible("#trInterval")));
+            assert.strictEqual((await page.$$("table.tr-plan tbody tr")).length, 24);
+            assert.match(await page.textContent("#trSummary"), /24 corrections, 24 presses in total/);
         },
     },
     {
