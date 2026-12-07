@@ -20,8 +20,8 @@ module.exports = [
             t.check("prepared by in the header", (await overview.textContent(".meta")).includes("Prepared by M. Muster"), await overview.textContent(".meta"));
             const headings = await overview.$$eval("h2", items => items.map(item => item.textContent));
             // ohne WPS und ohne hervorgehobene Global-Werte: kein WPS- und kein Global-Abschnitt
-            t.check("section order", JSON.stringify(headings) === JSON.stringify(["Segments – main values", "Overrides (%)", "Heat input"]), headings.join(" | "));
-            // Keine Files-Tabelle: Head und Track diameter (outer_diameter als mm mit Laufring) im Kopf
+            t.check("section order", JSON.stringify(headings) === JSON.stringify(["Segments – main values", "Notes", "Overrides (%)", "Heat input"]), headings.join(" | "));
+            // Keine Files-Tabelle: Head und Track diameter (outer_diameter als mm mit Laufring) als erste Notes, nicht im Kopf
             const expectedTrack = await frame.evaluate(() => {
                 const inch = Number([...loadedFiles[0].sections.description.children].find(child => child.tagName === "outer_diameter").textContent);
                 const ring = matchOuterDiameter(inch);
@@ -29,7 +29,9 @@ module.exports = [
             });
             const meta = await overview.textContent(".meta");
             const head = await frame.evaluate(() => loadedFiles[0].xml.documentElement.getAttribute("head"));
-            t.check("head and track diameter in the header", meta.includes(`Head ${head} · Track diameter ${expectedTrack}`), meta);
+            const machineNotes = await overview.$$eval("table.notes tr", items => items.map(row => row.innerText.replace(/\s+/g, " ").trim()));
+            t.check("head and track diameter as first notes", machineNotes[0] === `1 Head ${head}` && machineNotes[1] === `2 Track diameter ${expectedTrack}`, JSON.stringify(machineNotes));
+            t.check("head and track diameter not in the header", !meta.includes("Head") && !meta.includes("Track diameter"), meta);
             t.check("no files table, no warning", await overview.locator("table.files, p.legend.is-fail").count() === 0 && !headings.includes("Files"));
             t.check("no safety margin in the header", !/safety margin/i.test(meta), meta);
             // Segmente: je Schedule eine Zeile, Werte als Spalten unter Gruppenkoepfen
@@ -128,6 +130,38 @@ module.exports = [
             await frame.click("#overviewCancelBtn");
             await page.waitForTimeout(200);
             t.check("cancel opens nothing", opened === 0 && await frame.locator("#overviewModal.show").count() === 0);
+        }
+    },
+    {
+        name: "notes below the segment table",
+        async run(t) {
+            const { context, page, frame } = await t.openApp("editor");
+            await frame.setInputFiles("#fileInput", [t.file("Schedule_editor/data/samples/04_HIC_PK_764_CS_NGRT_Rev1/0402-Hotpass1.xml")]);
+            await page.waitForTimeout(300);
+            await frame.click("#programOverviewBtn");
+            t.check("no notes at first", await frame.locator("#overviewNotesList .overview-note-row").count() === 0);
+            for (const text of ["Weld sequence diagrams shall be used as guidance.", "", "Segment 1105 is the intermediate run."]) {
+                await frame.click("#overviewAddNoteBtn");
+                await frame.locator("#overviewNotesList textarea").last().fill(text);
+            }
+            await frame.locator("#overviewNotesList input[type=checkbox]").nth(2).check();
+            await frame.click("#overviewAddNoteBtn");
+            await frame.locator("#overviewNotesList .overview-note-remove").last().click();
+            t.check("numbered rows", (await frame.$$eval("#overviewNotesList .overview-note-number", items => items.map(item => item.textContent))).join() === "1,2,3");
+            const [overview] = await Promise.all([context.waitForEvent("page"), frame.click("#overviewConfirmBtn")]);
+            await overview.waitForLoadState();
+            const headings = await overview.$$eval("h2", items => items.map(item => item.textContent));
+            t.check("notes after the segments", headings[0].startsWith("Segments") && headings[1] === "Notes", headings.join(" | "));
+            const rows = await overview.$$eval("table.notes tr", items => items.map(row => ({ text: row.innerText.replace(/\s+/g, " ").trim(), red: Boolean(row.querySelector(".note-red")) })));
+            // Zeilen 1 und 2: Head und Track diameter aus den Dateien, danach die eigenen Notes
+            t.check("empty notes skipped, renumbered", rows.length === 4 && rows[0].text.startsWith("1 Head ") && rows[1].text.startsWith("2 Track diameter ")
+                && rows[2].text === "3 Weld sequence diagrams shall be used as guidance." && rows[3].text.startsWith("4 Segment 1105"), JSON.stringify(rows));
+            t.check("red note", !rows[2].red && rows[3].red);
+            await overview.close();
+            await frame.click("#programOverviewBtn");
+            t.check("notes suggested next time", await frame.locator("#overviewNotesList textarea").count() === 2
+                && await frame.locator("#overviewNotesList input[type=checkbox]").nth(1).isChecked());
+            await frame.click("#overviewCancelBtn");
         }
     }
 ];
