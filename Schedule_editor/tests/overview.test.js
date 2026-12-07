@@ -157,6 +157,14 @@ module.exports = [
             t.check("empty notes skipped, renumbered", rows.length === 4 && rows[0].text.startsWith("1 Head ") && rows[1].text.startsWith("2 Track diameter ")
                 && rows[2].text === "3 Weld sequence diagrams shall be used as guidance." && rows[3].text.startsWith("4 Segment 1105"), JSON.stringify(rows));
             t.check("red note", !rows[2].red && rows[3].red);
+            // Notes gehoeren ins JSON-Backup (Settings) und werden beim Import geprueft
+            t.check("notes in the backup", await frame.evaluate(() => {
+                const notes = JSON.parse(localStorage.getItem("scheduleEditorOverviewNotes"));
+                let rejected = false;
+                try { validateLocalStorageBackup({ format: "liburdi-schedule-editor-local-storage", version: 1, data: { scheduleEditorOverviewNotes: [{ text: 5 }] } }); } catch (error) { rejected = true; }
+                return LOCAL_STORAGE_BACKUP_KEYS.includes("scheduleEditorOverviewNotes") && notes.length === 2
+                    && validateLocalStorageBackup({ format: "liburdi-schedule-editor-local-storage", version: 1, data: { scheduleEditorOverviewNotes: notes } }) && rejected;
+            }));
             await overview.close();
             await frame.click("#programOverviewBtn");
             t.check("notes suggested next time", await frame.locator("#overviewNotesList textarea").count() === 2
