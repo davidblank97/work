@@ -888,11 +888,25 @@
             return file.sections.segments.filter(segment => wpsReadValue(segment, "enable") !== 0);
         }
 
-        // Overrides so gross wie moeglich (hoechstens WPS_OVERRIDE_TARGET %), ohne dass der Schweisser mit irgendeiner
+        // Overrides so gross wie moeglich (hoechstens readOverrideMax() %, Feld neben Fit Overrides), ohne dass der Schweisser mit irgendeiner
         // Override-Stellung die WPS verletzen kann: je Wert (Nominal ± Override) und beim Heat Input (alle Overrides
         // gleichzeitig im unguenstigsten Fall). Werte werden nie geaendert; dwell_max, excursion_max und travel_max -> 0. wire_max ebenso bis 10 %
         // (nur gegen den WPS-Drahtbereich, kein Einfluss auf den Heat Input).
-        const WPS_OVERRIDE_TARGET = 10;
+        // Hoechstwert fuer Fit Overrides (Strom, Spannung, Draht), einstellbar neben dem Knopf; Standard 10 %.
+        const WPS_OVERRIDE_DEFAULT = 10;
+        const OVERRIDE_MAX_KEY = "scheduleEditorOverrideMax";
+        function parseOverrideMax(text) {
+            const value = Number(String(text ?? "").trim().replace(",", "."));
+            return String(text ?? "").trim() !== "" && Number.isFinite(value) && value >= 0 && value <= 100 ? Math.round(value * 10) / 10 : null;
+        }
+        function readOverrideMax() {
+            let stored = null;
+            try { stored = localStorage.getItem(OVERRIDE_MAX_KEY); } catch (error) { stored = null; }
+            return parseOverrideMax(stored) ?? WPS_OVERRIDE_DEFAULT;
+        }
+        function saveOverrideMax(value) {
+            try { localStorage.setItem(OVERRIDE_MAX_KEY, String(value)); } catch (error) { /* ohne Speicher */ }
+        }
         function fitWpsOverrides(file, rows, changes, issues) {
             const overrides = file.sections.overrides;
             if (!overrides) return;
@@ -904,7 +918,7 @@
                 // Null-Overrides ueberspringen; beim Vorschub (fixed) die Werte trotzdem pruefen und melden.
                 if (current === null || (WPS_ZERO_OVERRIDES.includes(override) && !fixed)) return;
                 const maximize = WPS_HEAT_OVERRIDES.includes(override) || override === "wire_max";
-                let allowed = maximize ? WPS_OVERRIDE_TARGET : current;
+                let allowed = maximize ? readOverrideMax() : current;
                 if (wpsCombinedRange(rows, field)) {
                     wpsSegmentsOf(file).forEach(segment => keys.forEach(key => {
                         // Puls-/Grundwert gegen seinen Teilbereich, falls die WPS ihn getrennt angibt
@@ -1723,7 +1737,7 @@
                 fitOverrides.className = "btn-secondary";
                 fitOverrides.id = "wpsFitOverridesBtn";
                 fitOverrides.textContent = "Fit Overrides";
-                fitOverrides.title = "Set the current and voltage overrides of the selected files to the largest range up to 10 % so that no override setting can leave the WPS (each value and the heat input); dwell_max, excursion_max and travel_max are set to 0 %. wire_max likewise up to 10 % within the WPS wire range. Values are not changed.";
+                fitOverrides.title = "Set the current and voltage overrides of the selected files to the largest range up to the maximum override (field next to the button) so that no override setting can leave the WPS (each value and the heat input); dwell_max, excursion_max and travel_max are set to 0 %. wire_max likewise up to the maximum within the WPS wire range. Values are not changed.";
                 fitOverrides.onclick = () => applyWpsFit("overrides");
                 const fitValues = document.createElement("button");
                 fitValues.type = "button";
@@ -1735,7 +1749,29 @@
                 const scope = " Applies to the selected files with a WPS row; undo with Ctrl+Z; listed in the change log.";
                 fitOverrides.title += scope;
                 fitValues.title += scope;
-                fitActions.append(fitOverrides, fitValues);
+                const maxLabel = document.createElement("label");
+                maxLabel.className = "wps-override-max";
+                maxLabel.title = "Largest override range Fit Overrides may set (current, voltage, wire feed); default 10 %.";
+                const maxInput = document.createElement("input");
+                maxInput.type = "text";
+                maxInput.inputMode = "decimal";
+                maxInput.id = "wpsOverrideMax";
+                maxInput.value = String(readOverrideMax());
+                maxInput.setAttribute("aria-label", "Maximum override (%)");
+                maxInput.onchange = () => {
+                    const value = parseOverrideMax(maxInput.value);
+                    if (value === null) {
+                        maxInput.value = String(readOverrideMax());
+                        document.getElementById("status").textContent = "Maximum override: enter a number from 0 to 100 %.";
+                        return;
+                    }
+                    saveOverrideMax(value);
+                    maxInput.value = String(value);
+                    document.getElementById("status").textContent = `Maximum override for Fit Overrides: ${value} %.`;
+                };
+                maxInput.onkeydown = event => { if (event.key === "Enter") maxInput.blur(); };
+                maxLabel.append(document.createTextNode("Max. override"), maxInput, document.createTextNode("%"));
+                fitActions.append(maxLabel, fitOverrides, fitValues);
                 checkPanel.appendChild(fitActions);
                 const fitResult = document.createElement("div");
                 fitResult.className = "wps-fit-result";

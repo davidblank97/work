@@ -58,7 +58,7 @@ Die Suite fasst den **Schedule Editor**, den **WDR Converter** (Welddata Convert
   - WPS als digitale PDF einlesen, auch Formulare mit den Lagen als Spalten. Uebernommen werden nur mechanisierte Prozesse (m-141); mehrere WPS in einer PDF sind waehlbar.
   - Die Heat-Input-Bereiche der WPS werden zu Target Ranges.
   - Pruefung aller Schedules gegen die WPS, mit Tabelle je Lage: Puls und Grund getrennt, Status OK / Override / Outside.
-  - **Fit Overrides:** groesstmoeglicher Override-Bereich bis 10 %, ohne dass die WPS verletzt werden kann, auch beim Heat Input.
+  - **Fit Overrides:** groesstmoeglicher Override-Bereich bis zum Hoechstwert (Feld „Max. override“ neben dem Knopf, Standard 10 %), ohne dass die WPS verletzt werden kann, auch beim Heat Input.
   - **Fit Values** (mit Sicherheitsabfrage): Werte auf die WPS-Grenze setzen. Die Schweissgeschwindigkeit wird nie veraendert.
 - **Anzeige:**
   - Alle Zahlen mit hoechstens 2 Nachkommastellen; die Datei behaelt ihre Genauigkeit.
@@ -161,11 +161,11 @@ Liest die Parametertabelle einer **WPS als digitale PDF** ein (Text markierbar; 
    - Ein Klick oeffnet das Segment; beim Ueberfahren eines Werts stehen die Details im Tooltip.
 5. **An die WPS anpassen** (fuer die markierten Dateien mit WPS-Zeile; Rueckgaengig mit Strg+Z, jede Aenderung steht im Change Log und darunter in einer Liste):
    - **Fit Overrides** (Ziel: dem Schweisser einen moeglichst grossen Bereich lassen, ohne dass er die WPS verletzen kann):
-     - Die Overrides fuer Strom und Spannung (`pri_amp_max`, `bkg_amp_max`, `avc_override_max`) werden auf den **groesstmoeglichen Bereich bis 10 %** gesetzt, also auch vergroessert.
+     - Die Overrides fuer Strom und Spannung (`pri_amp_max`, `bkg_amp_max`, `avc_override_max`) werden auf den **groesstmoeglichen Bereich bis zum Hoechstwert** gesetzt, also auch vergroessert. Den Hoechstwert stellt das Feld „Max. override“ links neben `Fit Overrides` ein (Standard 10 %, 0–100 %, Komma erlaubt). Er gilt fuer alle Dateien, bleibt im Browser gespeichert und ist im JSON-Backup enthalten.
      - `dwell_max` und `excursion_max` werden **immer auf 0 %** gesetzt (Pendelzeiten ohne Spielraum fuer den Schweisser).
      - Jeder Wert ± Override muss in der WPS liegen. Nahe der Grenze wird der Override kleiner (z. B. 10,9 V bei max. 11,77 V → 7,9 %). Abgerundet wird auf 0,1 %.
      - Der Heat Input muss auch im ungunstigsten Fall (alle Overrides gleichzeitig) in der WPS bleiben. Sonst werden diese Overrides gemeinsam so wenig wie noetig reduziert (z. B. Decklage mit 0,47–0,70 kJ/mm → alle 3,9 %).
-     - `wire_max` nach derselben Logik: groesstmoeglich bis 10 %, sodass Draht ± Override in der WPS bleibt (kein Einfluss auf den Heat Input). `travel_max` wird – wie `dwell_max` und `excursion_max` – auf 0 % gesetzt, falls es groesser als 0 ist.
+     - `wire_max` nach derselben Logik: groesstmoeglich bis zum Hoechstwert, sodass Draht ± Override in der WPS bleibt (kein Einfluss auf den Heat Input). `travel_max` wird – wie `dwell_max` und `excursion_max` – auf 0 % gesetzt, falls es groesser als 0 ist.
      - **Die Werte selbst werden nie geaendert.** Liegt ein Wert schon ausserhalb, wird er als „Not solved“ gemeldet (dann Fit Values).
    - **Fit Values:**
      - Da hier die Programmwerte selbst geaendert werden, erscheint vorher eine **Sicherheitsabfrage** mit den betroffenen Programmen („Cancel“ ist vorausgewaehlt).

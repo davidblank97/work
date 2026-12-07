@@ -171,6 +171,7 @@
             "scheduleEditorHeatInputTargets",
             "scheduleEditorWpsRanges",
             "scheduleEditorHeatMargin",
+            "scheduleEditorOverrideMax",
             "scheduleEditorOverviewSeamName",
             "scheduleEditorOverviewPreparedBy",
             "scheduleEditorOverviewNotes",
@@ -181,7 +182,7 @@
             "scheduleNamingSchema"
         ];
         // Keys stored as plain text (not JSON).
-        const LOCAL_STORAGE_TEXT_KEYS = ["scheduleSuiteLanguage", "scheduleEditorOverviewSeamName", "scheduleEditorOverviewPreparedBy"];
+        const LOCAL_STORAGE_TEXT_KEYS = ["scheduleSuiteLanguage", "scheduleEditorOverrideMax", "scheduleEditorOverviewSeamName", "scheduleEditorOverviewPreparedBy"];
         const localStorageBackupModal = document.getElementById("localStorageBackupModal");
         const localStorageBackupStatus = document.getElementById("localStorageBackupStatus");
         const localStorageBackupFile = document.getElementById("localStorageBackupFile");
@@ -222,6 +223,7 @@
                     scheduleEditorActiveXdr: isObject && typeof value.id === "string",
                     scheduleEditorWpsRanges: isObject && Array.isArray(value.rows),
                     scheduleEditorHeatMargin: isObject,
+                    scheduleEditorOverrideMax: typeof value === "string" && parseOverrideMax(value) !== null,
                     scheduleEditorOverviewSeamName: typeof value === "string",
                     scheduleEditorOverviewPreparedBy: typeof value === "string",
                     scheduleEditorOverviewNotes: Array.isArray(value) && value.every(item => item && typeof item === "object" && !Array.isArray(item)

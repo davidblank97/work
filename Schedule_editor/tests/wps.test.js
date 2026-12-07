@@ -616,5 +616,34 @@ module.exports = [
             t.check("two fill rows: values decide, assigned once", JSON.stringify(draft) === '["","0404"]', JSON.stringify(draft));
             t.check("reason with values", (await frame.textContent(".wps-assign-line[data-key='0404'] .wps-assign-reason")).startsWith("by name + values"));
         }
+    },
+    {
+        // Hoechstwert neben Fit Overrides statt fest 10 %; gespeichert, im Backup, ungueltige Eingabe abgelehnt
+        name: "maximum override for Fit Overrides",
+        async run(t) {
+            const { page, frame } = await t.openApp("editor");
+            await frame.evaluate(() => localStorage.setItem("scheduleEditorWpsRanges", JSON.stringify({
+                document: "test.pdf", wpsNumber: "T-1", checkMode: "separate",
+                rows: [{ label: "Hotpass", passType: "Hot pass", files: ["0402"], current: { min: 50, max: 400 }, voltage: { min: 5, max: 20 },
+                    travel: { min: null, max: null }, wire: { min: null, max: null }, heat: { min: null, max: null } }]
+            })));
+            await frame.setInputFiles("#fileInput", [t.file(REF)]);
+            await page.waitForTimeout(300);
+            await openWps(frame);
+            t.check("default 10 %", await frame.inputValue("#wpsOverrideMax") === "10");
+            await frame.fill("#wpsOverrideMax", "3,5");
+            await frame.press("#wpsOverrideMax", "Enter");
+            t.check("stored", await frame.evaluate(() => localStorage.getItem("scheduleEditorOverrideMax")) === "3.5");
+            await frame.click("#wpsFitOverridesBtn");
+            const values = await frame.evaluate(() => ["pri_amp_max", "bkg_amp_max", "avc_override_max"].map(name =>
+                Number([...loadedFiles[0].sections.overrides.children].find(child => child.tagName === name).textContent)));
+            t.check("wide WPS: overrides set to the maximum", values.every(value => value === 3.5), JSON.stringify(values));
+            await frame.fill("#wpsOverrideMax", "150");
+            await frame.press("#wpsOverrideMax", "Enter");
+            t.check("invalid value rejected", await frame.inputValue("#wpsOverrideMax") === "3.5"
+                && (await frame.textContent("#status")).includes("0 to 100"));
+            t.check("in the backup", await frame.evaluate(() => LOCAL_STORAGE_BACKUP_KEYS.includes("scheduleEditorOverrideMax")
+                && Boolean(validateLocalStorageBackup({ format: "liburdi-schedule-editor-local-storage", version: 1, data: { scheduleEditorOverrideMax: "3.5" } }))));
+        }
     }
 ];
