@@ -1,0 +1,9 @@
+{
+  "name": "track-ring-correction-tests",
+  "private": true,
+  "description": "Browser tests for Laufring_Korrektur.html (uses Playwright from ../../Schedule_editor/tests/node_modules)",
+  "scripts": {
+    "pretest": "node ../build.js --check",
+    "test": "node run.js"
+  }
+}

@@ -1,0 +1,20 @@
+Laufring Korrekur Tool
+
+Ziel ist eine Anwendung die im Hintergrund der Fireview läuft und deren Zweck die Überwachung und die Korrektur der OSC ist.
+
+Funktion und Ablauf:
+    1. Start der Anwendung vor Schweißbeginn
+    2. Messung an der Fuge mittels OSC Position Feedback an 4 Punkten (einfacher zu messen als 3 und kontrolle)
+    3. Eingabe der Messpunkte in UI. 12, 3, 6, 9 uhr.(evtl. mit OCR "set point")
+    4. Eingabe RingØ, LaufringØ, travel_speed
+    5. Definition eines Startpunktes (Versatz nach jeder Raupe)
+    7. Grafik die die Sinuskurve der Abweichung des Laufringes zum Rohr darstellt.
+    8. Korrektur Interval festlegen
+    9. Sequenz Start Erkennung 
+    10. Eine OCR überprüft live das OSC Position Feedback. (Machbarkeit überprüfen)
+    12. Makro presst den OSC in/out button um auf Wert gemäß Sinuskurve zu korregieren. (Step Eingabe in der Anwendung)
+    13. nach Segmet_time wird automatisch beendet.
+
+Bemerkungen:
+    1.Die Anwendung am besten im Schdule_Editor zu implementieren, da schon einige der benötigten Werte in den Schedules enthalten ist.
+    2.Makro muss warscheinlich eine externe app sein, da der Browser kein Freigabe für Aktionen ausserhalb hat.

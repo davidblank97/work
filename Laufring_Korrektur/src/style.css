@@ -1,0 +1,151 @@
+        /* Colours and type like the Schedule Editor (dark scheme, orange accent); no shared code. */
+        :root {
+            --bg-main: #141210;
+            --bg-panel: #211d1a;
+            --bg-input: #161412;
+            --border-color: #342c27;
+            --border-strong: #806b5c;
+            --text-main: #f1ebe5;
+            --text-muted: #9c8f85;
+            --accent: #f28a3d;
+            --accent-hover: #ff9d4f;
+            --accent-soft: rgba(242, 138, 61, 0.14);
+            --warning: #e4b363;
+            --danger: #f07878;
+            --success: #67c6a7;
+            --in: #64b8b0;
+            --out: #f28a3d;
+            --radius: 8px;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            background: var(--bg-main);
+            color: var(--text-main);
+            font-family: "Segoe UI", Roboto, Arial, sans-serif;
+            font-size: 13.5px;
+        }
+        .tr-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 22px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .tr-header h1 { margin: 0; font-size: 19px; }
+        .tr-dev { margin: 3px 0 0; color: var(--warning); font-size: 12px; }
+        .tr-lang button {
+            padding: 5px 10px;
+            border: 1px solid var(--border-strong);
+            background: transparent;
+            color: var(--text-muted);
+            cursor: pointer;
+        }
+        .tr-lang button:first-child { border-radius: 6px 0 0 6px; }
+        .tr-lang button:last-child { border-radius: 0 6px 6px 0; border-left: none; }
+        .tr-lang button.is-active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+        .tr-main {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 14px;
+            padding: 16px 22px 30px;
+        }
+        .tr-span { grid-column: 1 / -1; }
+        .tr-panel {
+            padding: 14px 16px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            background: var(--bg-panel);
+        }
+        .tr-panel h2 {
+            margin: 0 0 8px;
+            color: var(--accent);
+            font-size: 12px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+        .tr-hint { margin: 0 0 10px; color: var(--text-muted); font-size: 12.5px; line-height: 1.45; }
+        .tr-clock-grid, .tr-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+        .tr-wide { grid-column: 1 / -1; }
+        label { display: flex; flex-direction: column; gap: 4px; color: var(--text-muted); font-size: 12px; }
+        .tr-check-label { flex-direction: row; align-items: center; gap: 6px; color: var(--text-main); }
+        .tr-inline { display: flex; gap: 6px; }
+        input, select {
+            height: 30px;
+            padding: 4px 8px;
+            border: 1px solid var(--border-strong);
+            border-radius: 6px;
+            background: var(--bg-input);
+            color: var(--text-main);
+            font: inherit;
+        }
+        input[type=checkbox] { height: auto; accent-color: var(--accent); }
+        .tr-num { text-align: right; font-variant-numeric: tabular-nums; }
+        .tr-inline .tr-num { flex: 1; min-width: 0; }
+        input.is-invalid { border-color: var(--danger); }
+        .tr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+        .tr-row-between { justify-content: space-between; }
+        .tr-row-between h2 { margin: 0; }
+        .tr-btn {
+            height: 30px;
+            padding: 0 14px;
+            border: 1px solid var(--accent);
+            border-radius: 6px;
+            background: transparent;
+            color: var(--accent);
+            font: inherit;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .tr-btn:hover:not(:disabled) { background: var(--accent-soft); }
+        .tr-btn-primary { background: var(--accent); color: #000; }
+        .tr-btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+        .tr-btn-quiet { border-color: var(--border-strong); color: var(--text-main); }
+        .tr-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+        .tr-check { min-height: 18px; margin: 10px 0 0; font-size: 12.5px; }
+        .tr-check.is-warn { color: var(--warning); }
+        .tr-check.is-ok { color: var(--success); }
+        .tr-summary { margin: 0 0 8px; font-size: 13px; }
+        .tr-curve svg { width: 100%; height: auto; display: block; }
+        .tr-curve .axis { stroke: var(--border-strong); stroke-width: 1; }
+        .tr-curve .grid { stroke: var(--border-color); stroke-width: 1; }
+        .tr-curve .curve { fill: none; stroke: var(--accent); stroke-width: 2; }
+        .tr-curve .interval { stroke: #5d5149; stroke-width: 1; stroke-dasharray: 3 3; }
+        .tr-curve .point { fill: var(--text-main); stroke: var(--bg-panel); stroke-width: 2; }
+        .tr-curve .start { stroke: var(--success); stroke-width: 2; }
+        .tr-curve .now { stroke: var(--warning); stroke-width: 2; }
+        .tr-curve text { fill: var(--text-muted); font-size: 11px; font-family: inherit; }
+        .tr-curve .legend-start { fill: var(--success); }
+        table.tr-plan { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+        table.tr-plan th, table.tr-plan td { padding: 5px 10px; border-bottom: 1px solid var(--border-color); text-align: right; }
+        table.tr-plan th { color: var(--text-muted); font-weight: 600; }
+        table.tr-plan td.press-out { color: var(--out); font-weight: 700; }
+        table.tr-plan td.press-in { color: var(--in); font-weight: 700; }
+        table.tr-plan tr.is-current td { background: var(--accent-soft); }
+        /* live view, also used inside the picture-in-picture window */
+        .tr-live, .tr-pip-body > div {
+            display: grid;
+            gap: 6px;
+            padding: 14px 16px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            background: var(--bg-main);
+        }
+        .tr-pip-body { margin: 0; padding: 8px; background: var(--bg-main); color: var(--text-main); font-family: "Segoe UI", Roboto, Arial, sans-serif; }
+        .tr-live-call { font-size: 34px; font-weight: 800; line-height: 1.1; }
+        .tr-live-call.out { color: var(--out); }
+        .tr-live-call.in { color: var(--in); }
+        .tr-live-call.hold { color: var(--text-muted); }
+        .tr-live-sub { color: var(--text-muted); font-size: 13px; }
+        .tr-live-target { font-size: 18px; font-variant-numeric: tabular-nums; }
+        @media (max-width: 1000px) { .tr-main { grid-template-columns: 1fr; } }
+        @media print {
+            body { background: #fff; color: #000; }
+            .tr-header, #trMeasure, #trTravel, #trStart, #trLivePanel, .tr-btn { display: none !important; }
+            .tr-main { display: block; padding: 0; }
+            .tr-panel { border: none; background: #fff; padding: 0 0 12px; }
+            .tr-panel h2 { color: #000; }
+            .tr-curve .curve { stroke: #c45f12; }
+            .tr-curve text { fill: #333; }
+            table.tr-plan th, table.tr-plan td { border-bottom: 1px solid #ccc; color: #000; }
+        }
