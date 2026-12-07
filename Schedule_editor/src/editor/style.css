@@ -3676,7 +3676,7 @@
 
         .wps-assign-line {
             display: grid;
-            grid-template-columns: 48px minmax(0, 1fr) 150px;
+            grid-template-columns: 48px minmax(0, 1fr) 150px minmax(0, auto);
             align-items: center;
             gap: 8px;
             padding: 5px 8px;
@@ -4326,4 +4326,47 @@
             background: rgba(240, 120, 120, 0.12);
             border-color: var(--danger-hover);
             color: var(--danger-hover);
+        }
+
+        /* WPS assignment: reason of the automatic assignment, schedules assigned but not loaded */
+        .wps-assign-reason {
+            color: var(--text-muted);
+            font-size: 11px;
+            line-height: 1.2;
+            max-width: 130px;
+        }
+
+        .wps-assign-stale {
+            grid-column: 1 / -1;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-top: 6px;
+            padding: 6px 10px;
+            border: 1px dashed var(--border-color);
+            border-radius: 6px;
+            color: var(--text-muted);
+            font-size: 12px;
+        }
+
+        .wps-assign-auto {
+            grid-column: 1 / -1;
+            margin: 0;
+            color: var(--warning);
+        }
+
+        /* Maximum override for Fit Overrides (next to the button) */
+        .wps-override-max {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--text-muted);
+            font-size: 12.5px;
+        }
+
+        .wps-override-max input {
+            width: 52px;
+            padding: 4px 6px;
+            text-align: right;
         }

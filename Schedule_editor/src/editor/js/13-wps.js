@@ -587,19 +587,83 @@
                 wingcap: "Cap", fill: "Fill" }[namingPassType(name)] || "Other";
         }
 
-        // Geladene Dateien den WPS-Zeilen gleichen Lagentyps zuordnen (Comp ohne eigene Zeile -> Fill).
-        function assignWpsFiles(rows) {
-            const types = new Set(rows.map(row => row.passType));
-            rows.forEach(row => {
-                if (row.files.length) return;
-                const keys = loadedFiles.filter(file => {
-                    let type = scheduleWpsPassType(file.name);
-                    if (type === "Comp" && !types.has("Comp")) type = "Fill";
-                    return type === row.passType && row.passType !== "Other";
-                }).map(fileTargetKey);
-                row.files = [...new Set(keys)];
+        // ---- Zuordnung Schedules -> WPS-Zeilen ---------------------------------------------------
+        // Lagentypen einer WPS-Zeile: die gewaehlte Lage (Auswahlfeld) und alle Lagen, die im Label stehen
+        // (z. B. "Wurzel-/Stuetzlage" -> Root + Hot pass), auch ueber die Woerter des Benennungs-Schemas.
+        const WPS_LABEL_TYPES = { Root: /wurzel|root/, "Hot pass": /hot ?pass|hotpass|st(ü|ue)tz|zwischen/, Comp: /ausgleich|comp/,
+            Cap: /deck|cap|wing/, Fill: /f(ü|ue)ll|fill/ };
+        function wpsRowTypes(row) {
+            const types = new Set();
+            if (row.passType && row.passType !== "Other") types.add(row.passType);
+            const text = String(row.label || "").toLowerCase();
+            Object.entries(WPS_LABEL_TYPES).forEach(([type, pattern]) => { if (pattern.test(text)) types.add(type); });
+            const named = scheduleWpsPassType(row.label);
+            if (named !== "Other") types.add(named);
+            return types;
+        }
+        // Wie gut passen die Werte einer Datei in eine WPS-Zeile: Anzahl Pruefwerte ok/warn (fit) von allen (total).
+        function wpsFitScore(file, row) {
+            const key = fileTargetKey(file);
+            const result = wpsCheckFile(file, { checkMode: readWpsStore()?.checkMode || "separate", rows: [{ ...row, files: [key] }] });
+            let fit = 0;
+            let total = 0;
+            result.entries.forEach(entry => Object.values(entry.values || {}).forEach(value => value.checks.forEach(check => {
+                total++;
+                if (check.status !== "fail") fit++;
+            })));
+            return { fit, total, ratio: total ? fit / total : 0 };
+        }
+        // Grund der automatischen Zuordnung je Schedule-Schluessel (Anzeige in der Liste), nur fuer diese Sitzung
+        let wpsAssignReasons = {};
+        // Schluessel, die die automatische Zuordnung beim Laden schon gesehen hat (nicht erneut zuordnen)
+        const wpsAutoSeen = new Set();
+
+        // Ordnet geladene Schedules einzeln zu: 1. Lagentyp aus dem Namen (Comp ohne eigene Zeile -> Fill), 2. bei mehreren Kandidaten (oder Schedule ohne erkannten Typ: alle Zeilen)
+        // entscheiden die Werte (wpsFitScore). Jedes Schedule landet in hoechstens einer Zeile.
+        // replace: alle Zuordnungen (auch nicht geladene Schedules) neu; only: nur diese Schluessel.
+        function autoAssignWps(rows, { replace = false, only = null } = {}) {
+            if (replace) { rows.forEach(row => { row.files = []; }); wpsAssignReasons = {}; }
+            const assigned = new Set(rows.flatMap(row => row.files));
+            const files = new Map();
+            loadedFiles.forEach(file => {
+                const key = fileTargetKey(file);
+                if (!files.has(key) && !isReturnTravelFile(file)) files.set(key, file);
             });
-            return rows;
+            const hasComp = rows.some(row => wpsRowTypes(row).has("Comp"));
+            let count = 0;
+            files.forEach((file, key) => {
+                if (assigned.has(key) || (only && !only.includes(key))) return;
+                let type = scheduleWpsPassType(file.name);
+                if (type === "Comp" && !hasComp) type = "Fill";
+                let reason = "name";
+                let candidates = type !== "Other" ? rows.filter(row => wpsRowTypes(row).has(type)) : [];
+                if (!candidates.length && type === "Other") { candidates = rows; reason = "values"; }
+                if (!candidates.length) { wpsAssignReasons[key] = { none: `no WPS pass of type ${type}` }; return; }
+                let chosen = candidates[0];
+                let score = null;
+                if (candidates.length > 1 || reason === "values") {
+                    const scored = candidates.map(row => ({ row, score: wpsFitScore(file, row) }))
+                        .sort((a, b) => b.score.ratio - a.score.ratio || b.score.total - a.score.total);
+                    if (scored[0].score.total === 0 && reason !== "values") {
+                        // keine Bereiche zum Vergleichen: erste Zeile des Typs
+                    } else if (!scored[0].score.fit) {
+                        wpsAssignReasons[key] = { none: "no pass fits the values" };
+                        return;
+                    } else {
+                        chosen = scored[0].row;
+                        score = scored[0].score;
+                        if (reason !== "values") reason += " + values";
+                    }
+                }
+                chosen.files.push(key);
+                wpsAssignReasons[key] = { reason, score };
+                count++;
+            });
+            return { rows, count };
+        }
+        // Frueherer Name (Import, leere Tabelle): ordnet alle noch freien Schedules zu.
+        function assignWpsFiles(rows) {
+            return autoAssignWps(rows).rows;
         }
 
         // Uebernehmen: Bereiche speichern, Heat-Input-Ziel-Bereiche (source "wps") ersetzen.
@@ -628,6 +692,8 @@
             });
             saveHeatInputTargets(targets);
             wpsDraft = null;
+            // nach Apply: die aktuelle Zuordnung gilt, beim naechsten Rendern nicht wieder automatisch zuordnen
+            loadedFiles.forEach(file => wpsAutoSeen.add(fileTargetKey(file)));
             return store;
         }
 
@@ -822,11 +888,25 @@
             return file.sections.segments.filter(segment => wpsReadValue(segment, "enable") !== 0);
         }
 
-        // Overrides so gross wie moeglich (hoechstens WPS_OVERRIDE_TARGET %), ohne dass der Schweisser mit irgendeiner
+        // Overrides so gross wie moeglich (hoechstens readOverrideMax() %, Feld neben Fit Overrides), ohne dass der Schweisser mit irgendeiner
         // Override-Stellung die WPS verletzen kann: je Wert (Nominal ± Override) und beim Heat Input (alle Overrides
         // gleichzeitig im unguenstigsten Fall). Werte werden nie geaendert; dwell_max, excursion_max und travel_max -> 0. wire_max ebenso bis 10 %
         // (nur gegen den WPS-Drahtbereich, kein Einfluss auf den Heat Input).
-        const WPS_OVERRIDE_TARGET = 10;
+        // Hoechstwert fuer Fit Overrides (Strom, Spannung, Draht), einstellbar neben dem Knopf; Standard 10 %.
+        const WPS_OVERRIDE_DEFAULT = 10;
+        const OVERRIDE_MAX_KEY = "scheduleEditorOverrideMax";
+        function parseOverrideMax(text) {
+            const value = Number(String(text ?? "").trim().replace(",", "."));
+            return String(text ?? "").trim() !== "" && Number.isFinite(value) && value >= 0 && value <= 100 ? Math.round(value * 10) / 10 : null;
+        }
+        function readOverrideMax() {
+            let stored = null;
+            try { stored = localStorage.getItem(OVERRIDE_MAX_KEY); } catch (error) { stored = null; }
+            return parseOverrideMax(stored) ?? WPS_OVERRIDE_DEFAULT;
+        }
+        function saveOverrideMax(value) {
+            try { localStorage.setItem(OVERRIDE_MAX_KEY, String(value)); } catch (error) { /* ohne Speicher */ }
+        }
         function fitWpsOverrides(file, rows, changes, issues) {
             const overrides = file.sections.overrides;
             if (!overrides) return;
@@ -838,7 +918,7 @@
                 // Null-Overrides ueberspringen; beim Vorschub (fixed) die Werte trotzdem pruefen und melden.
                 if (current === null || (WPS_ZERO_OVERRIDES.includes(override) && !fixed)) return;
                 const maximize = WPS_HEAT_OVERRIDES.includes(override) || override === "wire_max";
-                let allowed = maximize ? WPS_OVERRIDE_TARGET : current;
+                let allowed = maximize ? readOverrideMax() : current;
                 if (wpsCombinedRange(rows, field)) {
                     wpsSegmentsOf(file).forEach(segment => keys.forEach(key => {
                         // Puls-/Grundwert gegen seinen Teilbereich, falls die WPS ihn getrennt angibt
@@ -1143,7 +1223,7 @@
 
         // Assignment per schedule: one row per loaded schedule (4-digit key) with a choice of the WPS pass.
         // A schedule belongs to one pass at most; the choice changes row.files of the draft (applied with „Apply“).
-        // Keys assigned in the WPS but not loaded stay listed (grey) so they are not lost.
+        // Keys assigned in the WPS but not loaded are summed up in one line with „Remove“ (they no longer block anything).
         function renderWpsAssignment(working, markDirty, onChange) {
             const panel = document.createElement("div");
             panel.className = "wps-assign";
@@ -1155,11 +1235,12 @@
             auto.type = "button";
             auto.className = "btn-secondary";
             auto.id = "wpsAutoAssignBtn";
-            auto.textContent = "Assign automatically by name";
-            auto.title = "Assign every loaded schedule to the WPS pass of the same pass type (from the file name: Root, Hot pass, Fill, Comp, Cap); replaces the current assignment.";
+            auto.textContent = "Assign automatically";
+            auto.title = "Assign every loaded schedule to one WPS pass: by the pass type from the file name (Root, Hot pass, Fill, Comp, Cap; also combined passes like \u201eWurzel-/St\u00fctzlage\u201c). With several matching passes, or no pass type in the name, the values decide (current, voltage, wire, heat input inside the WPS range). Replaces the current assignment and removes schedules that are not loaded.";
             auto.onclick = () => {
-                working.rows.forEach(row => { row.files = []; });
-                assignWpsFiles(working.rows);
+                autoAssignWps(working.rows, { replace: true });
+                working.autoNote = "";
+                loadedFiles.forEach(file => wpsAutoSeen.add(fileTargetKey(file)));
                 markDirty();
                 renderWps();
             };
@@ -1174,9 +1255,9 @@
                 entry.names.push(file.name);
                 entry.isReturn = entry.isReturn && isReturnTravelFile(file);
             });
-            const missing = [...new Set(working.rows.flatMap(row => row.files))].filter(key => !loaded.has(key))
-                .map(key => ({ key, names: [], isReturn: false, missing: true }));
-            const entries = [...loaded.values(), ...missing];
+            // Zugeordnet, aber nicht geladen (alte Schedules): eine Sammelzeile mit "Remove" statt einer Zeile je Schluessel
+            const missing = [...new Set(working.rows.flatMap(row => row.files))].filter(key => !loaded.has(key));
+            const entries = [...loaded.values()];
             const rowOf = key => working.rows.findIndex(row => row.files.includes(key));
 
             const list = document.createElement("div");
@@ -1185,7 +1266,7 @@
             const update = () => {
                 let open = 0;
                 entries.forEach((entry, index) => {
-                    const unassigned = rowOf(entry.key) < 0 && !entry.isReturn && !entry.missing;
+                    const unassigned = rowOf(entry.key) < 0 && !entry.isReturn;
                     if (unassigned) open++;
                     selects[index].line.classList.toggle("is-unassigned", unassigned);
                 });
@@ -1196,14 +1277,22 @@
                 const line = document.createElement("label");
                 line.className = "wps-assign-line";
                 line.dataset.key = entry.key;
-                if (entry.missing) line.classList.add("is-missing");
                 const key = document.createElement("span");
                 key.className = "wps-assign-key";
                 key.textContent = entry.key;
                 const name = document.createElement("span");
                 name.className = "wps-assign-name";
-                name.textContent = entry.missing ? "not loaded" : entry.isReturn ? `${entry.names.join(", ")} · return travel` : entry.names.join(", ");
+                name.textContent = entry.isReturn ? `${entry.names.join(", ")} · return travel` : entry.names.join(", ");
                 name.title = name.textContent;
+                const reason = document.createElement("span");
+                reason.className = "wps-assign-reason";
+                const showReason = () => {
+                    const info = wpsAssignReasons[entry.key];
+                    const assignedNow = rowOf(entry.key) >= 0;
+                    reason.textContent = !info || entry.isReturn ? "" : info.manual ? "" : info.none && !assignedNow ? info.none
+                        : info.reason && assignedNow ? `by ${info.reason}${info.score ? ` (${info.score.fit}/${info.score.total} ok)` : ""}` : "";
+                    reason.title = reason.textContent ? "How the schedule was assigned automatically" : "";
+                };
                 const select = document.createElement("select");
                 select.className = "wps-assign-select";
                 select.setAttribute("aria-label", `WPS pass of ${entry.key}`);
@@ -1216,14 +1305,44 @@
                 select.onchange = () => {
                     working.rows.forEach(row => { row.files = row.files.filter(item => item !== entry.key); });
                     if (select.value !== "") working.rows[Number(select.value)].files.push(entry.key);
+                    wpsAssignReasons[entry.key] = { manual: true };
+                    wpsAutoSeen.add(entry.key);
+                    showReason();
                     markDirty();
                     update();
                     onChange();
                 };
-                line.append(key, name, select);
+                showReason();
+                line.append(key, name, select, reason);
                 list.appendChild(line);
                 selects.push({ line, fill });
             });
+            if (missing.length) {
+                const stale = document.createElement("div");
+                stale.className = "wps-assign-stale";
+                stale.id = "wpsAssignStale";
+                const text = document.createElement("span");
+                text.textContent = `${missing.length} schedule(s) assigned but not loaded: ${missing.join(", ")}`;
+                const remove = document.createElement("button");
+                remove.type = "button";
+                remove.className = "btn-secondary";
+                remove.id = "wpsRemoveStaleBtn";
+                remove.textContent = "Remove";
+                remove.title = "Remove the schedules that are not loaded from the WPS assignment (apply to keep the change).";
+                remove.onclick = () => {
+                    working.rows.forEach(row => { row.files = row.files.filter(item => loaded.has(item)); });
+                    markDirty();
+                    renderWps();
+                };
+                stale.append(text, remove);
+                list.appendChild(stale);
+            }
+            if (working.autoNote) {
+                const note = document.createElement("p");
+                note.className = "wps-note wps-assign-auto";
+                note.textContent = working.autoNote;
+                list.prepend(note);
+            }
             if (!entries.length) {
                 const empty = document.createElement("p");
                 empty.className = "wps-empty";
@@ -1244,6 +1363,16 @@
         function renderWpsSections(content) {
             const store = readWpsStore();
             const working = wpsDraft || (store ? { document: store.document, wpsNumber: store.wpsNumber, page: store.page ?? null, rows: store.rows.map(normalizeWpsRow), notes: [], lines: null } : null);
+            // Neu geladene Schedules ohne Zeile einer gespeicherten WPS automatisch zuordnen (als Entwurf, mit Apply)
+            if (store && !wpsDraft && working) {
+                const fresh = wpsUnassignedKeys(working.rows).filter(key => !wpsAutoSeen.has(key));
+                fresh.forEach(key => wpsAutoSeen.add(key));
+                if (fresh.length && autoAssignWps(working.rows, { only: fresh }).count) {
+                    const count = fresh.filter(key => working.rows.some(row => row.files.includes(key))).length;
+                    working.autoNote = `${count} schedule(s) assigned automatically – check and Apply`;
+                    wpsDraft = working;
+                }
+            }
             // Step bar: load → check ranges → assign → apply → check / fit
             const stepState = { loaded: Boolean(working), emptyRows: 0, unassigned: 0, dirty: false, applied: Boolean(store), check: null };
             const steps = document.createElement("ol");
@@ -1608,7 +1737,7 @@
                 fitOverrides.className = "btn-secondary";
                 fitOverrides.id = "wpsFitOverridesBtn";
                 fitOverrides.textContent = "Fit Overrides";
-                fitOverrides.title = "Set the current and voltage overrides of the selected files to the largest range up to 10 % so that no override setting can leave the WPS (each value and the heat input); dwell_max, excursion_max and travel_max are set to 0 %. wire_max likewise up to 10 % within the WPS wire range. Values are not changed.";
+                fitOverrides.title = "Set the current and voltage overrides of the selected files to the largest range up to the maximum override (field next to the button) so that no override setting can leave the WPS (each value and the heat input); dwell_max, excursion_max and travel_max are set to 0 %. wire_max likewise up to the maximum within the WPS wire range. Values are not changed.";
                 fitOverrides.onclick = () => applyWpsFit("overrides");
                 const fitValues = document.createElement("button");
                 fitValues.type = "button";
@@ -1620,7 +1749,29 @@
                 const scope = " Applies to the selected files with a WPS row; undo with Ctrl+Z; listed in the change log.";
                 fitOverrides.title += scope;
                 fitValues.title += scope;
-                fitActions.append(fitOverrides, fitValues);
+                const maxLabel = document.createElement("label");
+                maxLabel.className = "wps-override-max";
+                maxLabel.title = "Largest override range Fit Overrides may set (current, voltage, wire feed); default 10 %.";
+                const maxInput = document.createElement("input");
+                maxInput.type = "text";
+                maxInput.inputMode = "decimal";
+                maxInput.id = "wpsOverrideMax";
+                maxInput.value = String(readOverrideMax());
+                maxInput.setAttribute("aria-label", "Maximum override (%)");
+                maxInput.onchange = () => {
+                    const value = parseOverrideMax(maxInput.value);
+                    if (value === null) {
+                        maxInput.value = String(readOverrideMax());
+                        document.getElementById("status").textContent = "Maximum override: enter a number from 0 to 100 %.";
+                        return;
+                    }
+                    saveOverrideMax(value);
+                    maxInput.value = String(value);
+                    document.getElementById("status").textContent = `Maximum override for Fit Overrides: ${value} %.`;
+                };
+                maxInput.onkeydown = event => { if (event.key === "Enter") maxInput.blur(); };
+                maxLabel.append(document.createTextNode("Max. override"), maxInput, document.createTextNode("%"));
+                fitActions.append(maxLabel, fitOverrides, fitValues);
                 checkPanel.appendChild(fitActions);
                 const fitResult = document.createElement("div");
                 fitResult.className = "wps-fit-result";

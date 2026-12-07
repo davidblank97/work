@@ -577,5 +577,73 @@ module.exports = [
             t.check("status names the WPS", (await frame.textContent("#status")).includes("WPS removed: WPS T-9 · test.pdf"));
             t.check("overview without WPS section", !(await frame.evaluate(() => buildProgramOverviewHtml("x", ""))).includes("WPS – ranges and check"));
         }
+    },
+    {
+        // Zuordnung je Schedule: alte (nicht geladene) Schedules blockieren nichts, kombinierte Zeilen, Runs, Werte
+        name: "WPS assignment: old schedules, combined passes, no run numbers, values",
+        async run(t) {
+            const dir = "Schedule_editor/data/samples/04_HIC_PK_764_CS_NGRT_Rev1/";
+            const range = (min, max) => ({ min, max });
+            const row = (label, passType, files, current = range(null, null)) => ({ label, passType, files, current, voltage: range(null, null),
+                travel: range(null, null), wire: range(null, null), heat: range(null, null) });
+            const open = async (rows, names) => {
+                const { page, frame } = await t.openApp("editor");
+                await frame.evaluate(list => localStorage.setItem("scheduleEditorWpsRanges", JSON.stringify({ document: "t.pdf", wpsNumber: "T", checkMode: "separate", rows: list })), rows);
+                await frame.setInputFiles("#fileInput", names.map(name => t.file(dir + name)));
+                await page.waitForTimeout(300);
+                await openWps(frame);
+                const draft = await frame.evaluate(() => wpsDraft && wpsDraft.rows.map(item => item.files.join("/")));
+                return { frame, draft };
+            };
+
+            let { frame, draft } = await open([row("Fülllage", "Fill", ["0904"]), row("Wurzel-/Stützlage", "Root", [])], ["0402-Hotpass1.xml", "0404-Fill-OUT.xml"]);
+            t.check("old schedule does not block, combined pass gets the hot pass", JSON.stringify(draft) === '["0904/0404","0402"]', JSON.stringify(draft));
+            t.check("draft to apply with a note", (await frame.getAttribute("#wpsApplyBar", "class")).includes("is-dirty")
+                && (await frame.textContent(".wps-assign-auto")).includes("2 schedule(s) assigned automatically"));
+            t.check("reason shown", (await frame.textContent(".wps-assign-line[data-key='0404'] .wps-assign-reason")) === "by name");
+            t.check("old schedule summed up", (await frame.textContent("#wpsAssignStale")).includes("1 schedule(s) assigned but not loaded: 0904"));
+            await frame.click("#wpsRemoveStaleBtn");
+            t.check("Remove drops the old schedule", await frame.locator("#wpsAssignStale").count() === 0
+                && JSON.stringify(await frame.evaluate(() => wpsDraft.rows.map(item => item.files.join("/")))) === '["0404","0402"]');
+            await frame.click("#wpsApplyBtn");
+            t.check("no new draft after apply", await frame.evaluate(() => wpsDraft === null));
+
+            // Run-Nummern der WPS sind keine Schedule-Nummern: "Run 3+" wird nicht ueber 0403 zugeordnet
+            ({ draft } = await open([row("Run 3+ (141-m)", "Fill", []), row("Run 4+ (141-m)", "Cap", [])], ["0404-Fill-OUT.xml", "0403-Hotpass2.xml"]));
+            t.check("no assignment by run number", JSON.stringify(draft) === '["0404",""]', JSON.stringify(draft));
+
+            ({ frame, draft } = await open([row("Fill A", "Fill", [], range(10, 20)), row("Fill B", "Fill", [], range(100, 400))], ["0404-Fill-OUT.xml"]));
+            t.check("two fill rows: values decide, assigned once", JSON.stringify(draft) === '["","0404"]', JSON.stringify(draft));
+            t.check("reason with values", (await frame.textContent(".wps-assign-line[data-key='0404'] .wps-assign-reason")).startsWith("by name + values"));
+        }
+    },
+    {
+        // Hoechstwert neben Fit Overrides statt fest 10 %; gespeichert, im Backup, ungueltige Eingabe abgelehnt
+        name: "maximum override for Fit Overrides",
+        async run(t) {
+            const { page, frame } = await t.openApp("editor");
+            await frame.evaluate(() => localStorage.setItem("scheduleEditorWpsRanges", JSON.stringify({
+                document: "test.pdf", wpsNumber: "T-1", checkMode: "separate",
+                rows: [{ label: "Hotpass", passType: "Hot pass", files: ["0402"], current: { min: 50, max: 400 }, voltage: { min: 5, max: 20 },
+                    travel: { min: null, max: null }, wire: { min: null, max: null }, heat: { min: null, max: null } }]
+            })));
+            await frame.setInputFiles("#fileInput", [t.file(REF)]);
+            await page.waitForTimeout(300);
+            await openWps(frame);
+            t.check("default 10 %", await frame.inputValue("#wpsOverrideMax") === "10");
+            await frame.fill("#wpsOverrideMax", "3,5");
+            await frame.press("#wpsOverrideMax", "Enter");
+            t.check("stored", await frame.evaluate(() => localStorage.getItem("scheduleEditorOverrideMax")) === "3.5");
+            await frame.click("#wpsFitOverridesBtn");
+            const values = await frame.evaluate(() => ["pri_amp_max", "bkg_amp_max", "avc_override_max"].map(name =>
+                Number([...loadedFiles[0].sections.overrides.children].find(child => child.tagName === name).textContent)));
+            t.check("wide WPS: overrides set to the maximum", values.every(value => value === 3.5), JSON.stringify(values));
+            await frame.fill("#wpsOverrideMax", "150");
+            await frame.press("#wpsOverrideMax", "Enter");
+            t.check("invalid value rejected", await frame.inputValue("#wpsOverrideMax") === "3.5"
+                && (await frame.textContent("#status")).includes("0 to 100"));
+            t.check("in the backup", await frame.evaluate(() => LOCAL_STORAGE_BACKUP_KEYS.includes("scheduleEditorOverrideMax")
+                && Boolean(validateLocalStorageBackup({ format: "liburdi-schedule-editor-local-storage", version: 1, data: { scheduleEditorOverrideMax: "3.5" } }))));
+        }
     }
 ];
