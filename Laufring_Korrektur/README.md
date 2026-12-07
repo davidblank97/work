@@ -41,9 +41,12 @@ und sagt das während des Schweißens an.
 5. **Live.**
    - OSC vor dem Start auf den angezeigten Wert stellen.
    - Mit dem Zünden **Start** drücken (oder Leertaste).
-   - Die App zeigt groß „in 3 s: 2× OSC OUT“ und piept: hoher Ton für OUT,
-     tiefer Ton für IN.
-   - **Show on top (PiP)** öffnet ein kleines Fenster, das über FireView liegen bleibt.
+   - Ein Timer zählt bis zur nächsten Korrektur herunter, daneben steht die Taste
+     (z. B. „1× OSC IN“). Der Balken darunter läuft dabei leer. In den letzten
+     Sekunden (Vorankündigung) wird die Zahl farbig, beim Druck steht „jetzt: 1× OSC IN“.
+   - Ton: hoher Ton für OUT, tiefer Ton für IN.
+   - Darunter: Soll-OSC, aktuelle Brennerlage (Uhrzeit) und Restzeit.
+   - **Show on top (PiP)** öffnet ein kleines Fenster mit derselben Anzeige samt Timer, das über FireView liegen bleibt.
    - **Stop** oder **Esc** hält an.
    - **Download log (CSV)** speichert, was angesagt wurde.
 

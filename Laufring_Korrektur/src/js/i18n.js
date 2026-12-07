@@ -26,6 +26,8 @@
                 "Offset per bead (°)": "Versatz je Raupe (°)",
                 "Bead": "Raupe",
                 "Correction": "Korrektur",
+                "Next correction in": "Nächste Korrektur in",
+                "No further corrections": "Keine weiteren Korrekturen",
                 "at 1 step difference": "bei 1 Schritt Abweichung",
                 "every … °": "alle … °",
                 "every … s": "alle … s",

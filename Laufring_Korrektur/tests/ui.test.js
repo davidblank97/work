@@ -71,6 +71,25 @@ module.exports = [
         },
     },
     {
+        name: "live view counts down to the next correction",
+        async run(page) {
+            await measure(page, 2.4, 1.8, 1.2, 1.8);
+            await page.fill("#trDiameter", "764");
+            await page.fill("#trTravelSpeed", "75");
+            await page.uncheck("#trSound");
+            await page.click("#trStartBtn");
+            await page.waitForFunction(() => TrackRingLive.running);
+            const first = await page.evaluate(() => TrackRingLive.snapshot().next.time);
+            const count = await page.textContent("#trLive .tr-live-count");
+            const [m, s] = count.split(":").map(Number);
+            assert.ok(Math.abs(m * 60 + s - first) <= 2, `${count} vs ${first}`);
+            assert.match(await page.textContent("#trLive .tr-live-press"), /^1× OSC IN$/);
+            assert.ok(await page.$("#trLive .tr-live-bar.in span"));
+            assert.match(await page.textContent("#trLive"), /Next correction in/);
+            await page.keyboard.press("Escape");
+        },
+    },
+    {
         name: "Esc stops the live mode",
         async run(page) {
             await measure(page, 2.4, 1.8, 1.2, 1.8);

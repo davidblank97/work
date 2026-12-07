@@ -86,7 +86,7 @@
             // Always-on-top window (Document Picture-in-Picture, Chrome/Edge 116+). Returns the window or null.
             async function openPip(render) {
                 if (!("documentPictureInPicture" in window)) return null;
-                const pip = await window.documentPictureInPicture.requestWindow({ width: 380, height: 230 });
+                const pip = await window.documentPictureInPicture.requestWindow({ width: 400, height: 260 });
                 [...document.querySelectorAll("style")].forEach(style => pip.document.head.appendChild(style.cloneNode(true)));
                 pip.document.body.className = "tr-pip-body";
                 const box = pip.document.createElement("div");

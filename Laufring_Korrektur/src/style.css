@@ -139,6 +139,16 @@
         .tr-live-call.in { color: var(--in); }
         .tr-live-call.hold { color: var(--text-muted); }
         .tr-live-sub { color: var(--text-muted); font-size: 13px; }
+        .tr-live-label { color: var(--text-muted); font-size: 13px; }
+        .tr-live-countdown { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; }
+        .tr-live-count { font-size: 52px; font-variant-numeric: tabular-nums; line-height: 1; }
+        .tr-live-press { font-size: 26px; }
+        .tr-live-press.out { color: var(--out); }
+        .tr-live-press.in { color: var(--in); }
+        .tr-live-bar { height: 8px; border-radius: 4px; background: var(--border-color); overflow: hidden; }
+        .tr-live-bar span { display: block; height: 100%; border-radius: 4px; background: var(--text-muted); transition: width 0.1s linear; }
+        .tr-live-bar.out span { background: var(--out); }
+        .tr-live-bar.in span { background: var(--in); }
         .tr-live-target { font-size: 18px; font-variant-numeric: tabular-nums; }
         @media (max-width: 1000px) { .tr-main { grid-template-columns: 1fr; } }
         @media print {

@@ -158,18 +158,25 @@
                 } else {
                     const next = snap.next;
                     const dueNow = snap.current && snap.current.presses && snap.elapsed - snap.current.time < 2 ? snap.current : null;
-                    const call = dueNow || (next && next.time - snap.elapsed <= snap.lead ? next : null);
-                    if (call) {
-                        const when = call === dueNow ? t("now") : t(`in ${Math.max(0, Math.ceil(call.time - snap.elapsed))} s`);
-                        lines.push(`<div class="tr-live-call ${call.button}">${when}: ${call.presses}× OSC ${call.button.toUpperCase()}</div>`);
+                    if (dueNow) {
+                        lines.push(`<div class="tr-live-call ${dueNow.button}">${t("now")}: ${dueNow.presses}× OSC ${dueNow.button.toUpperCase()}</div>`);
+                    } else if (next) {
+                        // countdown to the next correction, with a bar that runs empty from the last correction (or the start)
+                        const left = Math.max(0, next.time - snap.elapsed);
+                        const from = snap.current && snap.current.time < next.time ? snap.current.time : 0;
+                        const share = next.time > from ? Math.min(1, left / (next.time - from)) : 0;
+                        const soon = left <= snap.lead;
+                        lines.push(`<div class="tr-live-label">${t("Next correction in")}</div>`);
+                        lines.push(`<div class="tr-live-call tr-live-countdown ${soon ? next.button : "hold"}"><span class="tr-live-count">${timeText(Math.ceil(left))}</span>`
+                            + `<span class="tr-live-press ${next.button}">${next.presses}× OSC ${next.button.toUpperCase()}</span></div>`);
+                        lines.push(`<div class="tr-live-bar ${next.button}"><span style="width:${(share * 100).toFixed(1)}%"></span></div>`);
                     } else {
-                        lines.push(`<div class="tr-live-call hold">${t("hold")}</div>`);
+                        lines.push(`<div class="tr-live-call hold">${t("No further corrections")}</div>`);
                     }
                     const held = snap.current ? snap.current.commanded : last?.plan?.startTarget;
-                    const clock = snap.current ? snap.current.clock : last?.plan?.start;
+                    const clock = last?.motion ? TrackRingModel.norm(last.plan.start + last.direction * TrackRingModel.angleAt(last.motion, snap.elapsed)) : last?.plan?.start;
                     if (Number.isFinite(held)) lines.push(`<div class="tr-live-target">${t("Target OSC")}: ${fmt(held)} mm · ${clockText(clock)}</div>`);
                     const sub = [];
-                    if (next) sub.push(t(`Next: ${next.presses}× OSC ${next.button.toUpperCase()} (${timeText(next.time)})`));
                     sub.push(snap.remaining === null ? t("End: by hand (manual stop, mode 2)") : t(`Remaining ${timeText(snap.remaining)}`));
                     lines.push(`<div class="tr-live-sub">${sub.join(" · ")}</div>`);
                 }
