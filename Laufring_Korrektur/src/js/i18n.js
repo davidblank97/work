@@ -33,6 +33,7 @@
                 "every … s": "alle … s",
                 "OSC step per press (mm)": "OSC-Schritt je Tastendruck (mm)",
                 "OSC OUT raises the position value": "OSC OUT erhöht den Positionswert",
+                "Invert arrows (OUT ← / IN →)": "Pfeile umkehren (OUT ← / IN →)",
                 "Announce ahead (s)": "Vorankündigung (s)",
                 "Curve": "Kurve",
                 "Correction plan": "Korrekturplan",

@@ -6,7 +6,7 @@
             const $ = id => document.getElementById(id);
             const FIELDS = ["trD12", "trD3", "trD6", "trD9", "trTolerance", "trDiameter", "trRingDiameter", "trTravelSpeed", "trTurns",
                 "trDirection", "trStartAngle", "trBeadOffset", "trBead", "trInterval", "trIntervalUnit", "trStep", "trLead"];
-            const CHECKS = ["trOutPlus", "trSound"];
+            const CHECKS = ["trOutPlus", "trSound", "trArrowInvert"];
             const t = text => TrackRingI18n.t(text);
             let schedule = null;   // parsed schedule (TrackRingSchedule.parse) or null = manual values
             let last = null;       // last computation { curve, motion, plan, start, ... }
@@ -148,6 +148,13 @@
                 box.innerHTML = `<table class="tr-plan"><thead><tr><th>${t("Time")}</th><th>${t("Angle")}</th><th>${t("Clock")}</th><th>${t("Target OSC")} (mm)</th><th>${t("Press")}</th></tr></thead><tbody>${rows}</tbody></table>`;
             }
 
+            // Big green arrow for a due correction: OUT points right, IN left; "Invert arrows" swaps them.
+            function arrowSvg(button) {
+                const right = (button === "out") !== $("trArrowInvert").checked;
+                return `<svg class="tr-live-arrow ${right ? "is-right" : "is-left"}" viewBox="0 0 120 80" aria-label="${right ? "→" : "←"}">`
+                    + `<path d="M4 28 H68 V6 L116 40 L68 74 V52 H4 Z"/></svg>`;
+            }
+
             // Live view (also rendered into the picture-in-picture window)
             function renderLive(box, snap) {
                 const lines = [];
@@ -159,7 +166,7 @@
                     const next = snap.next;
                     const dueNow = snap.current && snap.current.presses && snap.elapsed - snap.current.time < 2 ? snap.current : null;
                     if (dueNow) {
-                        lines.push(`<div class="tr-live-call ${dueNow.button}">${t("now")}: ${dueNow.presses}× OSC ${dueNow.button.toUpperCase()}</div>`);
+                        lines.push(`<div class="tr-live-now">${arrowSvg(dueNow.button)}<div class="tr-live-call ${dueNow.button}">${t("now")}: ${dueNow.presses}× OSC ${dueNow.button.toUpperCase()}</div></div>`);
                     } else if (next) {
                         // countdown to the next correction, with a bar that runs empty from the last correction (or the start)
                         const left = Math.max(0, next.time - snap.elapsed);

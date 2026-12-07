@@ -15,6 +15,7 @@
             --success: #67c6a7;
             --in: #64b8b0;
             --out: #f28a3d;
+            --arrow: #4fd36b;
             --radius: 8px;
         }
         * { box-sizing: border-box; }
@@ -140,6 +141,10 @@
         .tr-live-call.hold { color: var(--text-muted); }
         .tr-live-sub { color: var(--text-muted); font-size: 13px; }
         .tr-live-label { color: var(--text-muted); font-size: 13px; }
+        .tr-live-now { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+        .tr-live-arrow { width: 150px; height: 100px; flex: none; fill: var(--arrow); filter: drop-shadow(0 0 10px rgba(79, 211, 107, 0.45)); }
+        .tr-live-arrow.is-left { transform: scaleX(-1); }
+        .tr-pip-body .tr-live-arrow { width: 120px; height: 80px; }
         .tr-live-countdown { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; }
         .tr-live-count { font-size: 52px; font-variant-numeric: tabular-nums; line-height: 1; }
         .tr-live-press { font-size: 26px; }

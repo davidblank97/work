@@ -90,6 +90,25 @@ module.exports = [
         },
     },
     {
+        name: "big green arrow at each correction, invertible",
+        async run(page) {
+            await measure(page, 2.4, 1.8, 1.2, 1.8);
+            await page.fill("#trDiameter", "100");
+            await page.fill("#trTravelSpeed", "600");
+            await page.uncheck("#trSound");
+            assert.strictEqual(await page.$("#trLive .tr-live-arrow"), null);
+            for (const [invert, side] of [[false, "is-left"], [true, "is-right"]]) {
+                if (invert) await page.check("#trArrowInvert");
+                await page.click("#trStartBtn");
+                await page.waitForSelector("#trLive .tr-live-arrow", { timeout: 10000 });
+                // first correction is OSC IN: left by default, right when inverted
+                assert.match(await page.textContent("#trLive .tr-live-call"), /1× OSC IN/);
+                assert.ok(await page.$eval("#trLive .tr-live-arrow", (el, cls) => el.classList.contains(cls), side));
+                await page.click("#trStopBtn");
+            }
+        },
+    },
+    {
         name: "Esc stops the live mode",
         async run(page) {
             await measure(page, 2.4, 1.8, 1.2, 1.8);

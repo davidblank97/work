@@ -44,6 +44,8 @@ und sagt das während des Schweißens an.
    - Ein Timer zählt bis zur nächsten Korrektur herunter, daneben steht die Taste
      (z. B. „1× OSC IN“). Der Balken darunter läuft dabei leer. In den letzten
      Sekunden (Vorankündigung) wird die Zahl farbig, beim Druck steht „jetzt: 1× OSC IN“.
+   - Beim Druck erscheint zusätzlich ein großer grüner Pfeil: OUT nach rechts,
+     IN nach links. Mit „Invert arrows“ (Abschnitt 3) zeigen die Pfeile andersherum.
    - Ton: hoher Ton für OUT, tiefer Ton für IN.
    - Darunter: Soll-OSC, aktuelle Brennerlage (Uhrzeit) und Restzeit.
    - **Show on top (PiP)** öffnet ein kleines Fenster mit derselben Anzeige samt Timer, das über FireView liegen bleibt.
