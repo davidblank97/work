@@ -191,12 +191,12 @@
 <main class="tr-main">
     <section class="tr-panel" id="trMeasure">
         <h2>1. Measurement</h2>
-        <p class="tr-hint">OSC position with the torch centred over the joint (OSC Position Feedback), at the four clock positions.</p>
+        <p class="tr-hint">OSC position with the torch centred over the joint (OSC Position Feedback), at 0°, 90°, 180° and 270°.</p>
         <div class="tr-clock-grid">
-            <label>12 o'clock<input id="trD12" class="tr-num" inputmode="decimal"></label>
-            <label>3 o'clock<input id="trD3" class="tr-num" inputmode="decimal"></label>
-            <label>6 o'clock<input id="trD6" class="tr-num" inputmode="decimal"></label>
-            <label>9 o'clock<input id="trD9" class="tr-num" inputmode="decimal"></label>
+            <label>0°<input id="trD12" class="tr-num" inputmode="decimal"></label>
+            <label>90°<input id="trD3" class="tr-num" inputmode="decimal"></label>
+            <label>180°<input id="trD6" class="tr-num" inputmode="decimal"></label>
+            <label>270°<input id="trD9" class="tr-num" inputmode="decimal"></label>
             <label>Tolerance<input id="trTolerance" class="tr-num" inputmode="decimal" value="0.3"></label>
         </div>
         <p class="tr-check" id="trCheck" role="status"></p>
@@ -217,8 +217,8 @@
             <label>Turns<input id="trTurns" class="tr-num" inputmode="decimal" value="1"></label>
             <label class="tr-wide">Travel direction
                 <select id="trDirection">
-                    <option value="1">12 → 3 → 6 → 9 (clockwise)</option>
-                    <option value="-1">12 → 9 → 6 → 3 (counter-clockwise)</option>
+                    <option value="1">0° → 90° → 180° → 270° (rising angle)</option>
+                    <option value="-1">0° → 270° → 180° → 90° (falling angle)</option>
                 </select>
             </label>
         </div>
@@ -227,7 +227,7 @@
     <section class="tr-panel" id="trStart">
         <h2>3. Start and correction</h2>
         <div class="tr-fields">
-            <label>Start of bead 1 (°, 0 = 12 o'clock)<input id="trStartAngle" class="tr-num" inputmode="decimal" value="0"></label>
+            <label>Start of bead 1 (°)<input id="trStartAngle" class="tr-num" inputmode="decimal" value="0"></label>
             <label>Offset per bead (°)<input id="trBeadOffset" class="tr-num" inputmode="decimal" value="20"></label>
             <label>Bead<input id="trBead" class="tr-num" inputmode="numeric" value="1"></label>
             <label>Correction
@@ -281,8 +281,7 @@
                 "Track Ring Correction": "Laufring-Korrektur",
                 "In development – check the results before using them at the machine.": "In Entwicklung – Ergebnisse vor dem Einsatz an der Maschine prüfen.",
                 "1. Measurement": "1. Messung",
-                "OSC position with the torch centred over the joint (OSC Position Feedback), at the four clock positions.": "OSC-Position mit dem Brenner mittig über der Fuge (OSC Position Feedback), an den vier Uhr-Positionen.",
-                "12 o'clock": "12 Uhr", "3 o'clock": "3 Uhr", "6 o'clock": "6 Uhr", "9 o'clock": "9 Uhr",
+                "OSC position with the torch centred over the joint (OSC Position Feedback), at 0°, 90°, 180° and 270°.": "OSC-Position mit dem Brenner mittig über der Fuge (OSC Position Feedback), bei 0°, 90°, 180° und 270°.",
                 "Tolerance": "Toleranz",
                 "2. Pipe and travel": "2. Rohr und Fahrt",
                 "Load schedule (XML)…": "Schedule laden (XML)…",
@@ -292,10 +291,10 @@
                 "Travel speed (mm/min)": "Schweißgeschwindigkeit (mm/min)",
                 "Turns": "Umdrehungen",
                 "Travel direction": "Fahrtrichtung",
-                "12 → 3 → 6 → 9 (clockwise)": "12 → 3 → 6 → 9 (im Uhrzeigersinn)",
-                "12 → 9 → 6 → 3 (counter-clockwise)": "12 → 9 → 6 → 3 (gegen den Uhrzeigersinn)",
+                "0° → 90° → 180° → 270° (rising angle)": "0° → 90° → 180° → 270° (steigender Winkel)",
+                "0° → 270° → 180° → 90° (falling angle)": "0° → 270° → 180° → 90° (fallender Winkel)",
                 "3. Start and correction": "3. Start und Korrektur",
-                "Start of bead 1 (°, 0 = 12 o'clock)": "Start Raupe 1 (°, 0 = 12 Uhr)",
+                "Start of bead 1 (°)": "Start Raupe 1 (°)",
                 "Offset per bead (°)": "Versatz je Raupe (°)",
                 "Bead": "Raupe",
                 "Correction": "Korrektur",
@@ -310,7 +309,7 @@
                 "Announce ahead (s)": "Vorankündigung (s)",
                 "Curve": "Kurve",
                 "Correction plan": "Korrekturplan",
-                "Time": "Zeit", "Angle": "Winkel", "Clock": "Uhr", "Target OSC": "Soll-OSC", "Press": "Drücken",
+                "Time": "Zeit", "Travelled": "Gefahren", "Position": "Position", "Target OSC": "Soll-OSC", "Press": "Drücken",
                 "Print plan": "Plan drucken",
                 "4. Live": "4. Live",
                 "Start": "Start", "Stop": "Stopp",
@@ -331,7 +330,7 @@
                 "Language": "Sprache"
             };
             const DE_PATTERNS = [
-                [/^Measurement check: the four points deviate from a sine by (.+) mm \(12 \+ 6 vs\. 3 \+ 9\) – check the measurement\.$/, "Messung prüfen: Die vier Punkte weichen um $1 mm von einer Sinuskurve ab (12 + 6 gegen 3 + 9)."],
+                [/^Measurement check: the four points deviate from a sine by (.+) mm \(0° \+ 180° vs\. 90° \+ 270°\) – check the measurement\.$/, "Messung prüfen: Die vier Punkte weichen um $1 mm von einer Sinuskurve ab (0° + 180° gegen 90° + 270°)."],
                 [/^Eccentricity (.+) mm · maximum at (.+)° · minimum at (.+)°$/, "Exzentrizität $1 mm · Maximum bei $2° · Minimum bei $3°"],
                 [/^Schedule (.+): Ø (.+) mm, (.+) mm\/min, (.+)° in (.+)$/, "Schedule $1: Ø $2 mm, $3 mm/min, $4° in $5"],
                 [/^Set the OSC to (.+) mm before the start\.$/, "OSC vor dem Start auf $1 mm stellen."],
@@ -392,9 +391,9 @@
             };
         })();
         // ---- Model (no DOM) -------------------------------------------------------------------------
-        // Angles in clock degrees: 0 = 12 o'clock, 90 = 3 o'clock, 180 = 6, 270 = 9 (seen from the operator side).
-        // The measurements are OSC positions with the torch centred over the joint at 12/3/6/9 o'clock (OSC Position
-        // Feedback, e.g. by touching the joint). The target OSC position at the clock angle φ is therefore the curve
+        // Angles in degrees around the pipe (0–360). The measurements are OSC positions with the torch centred over
+        // the joint at 0°, 90°, 180° and 270° (OSC Position Feedback); the code keeps the names d12/d3/d6/d9 for them.
+        // The target OSC position at the angle φ (the "clock" value of a plan step) is therefore the curve
         //   d(φ) = a + b·cos φ + c·sin φ   with a = mean, b = (d12 − d6)/2, c = (d3 − d9)/2.
         // Four points over-determine the curve (three would do): for an exact sine d12 + d6 = d3 + d9.
         const TrackRingModel = (() => {
@@ -594,18 +593,32 @@
             const listeners = new Set();
             const api = { timeScale: 1, running: false, log: [] };
 
-            function beep(button) {
+            // Sounds: the announcement is one short, quiet, soft tick; the press itself is a loud double beep.
+            // Pitch: high for OSC OUT, low for OSC IN.
+            function tone(frequency, at, length, volume, type) {
+                const oscillator = audio.createOscillator();
+                const gain = audio.createGain();
+                oscillator.type = type;
+                oscillator.frequency.value = frequency;
+                gain.gain.setValueAtTime(0.0001, at);
+                gain.gain.exponentialRampToValueAtTime(volume, at + 0.01);
+                gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
+                oscillator.connect(gain).connect(audio.destination);
+                oscillator.start(at);
+                oscillator.stop(at + length + 0.02);
+            }
+            function beep(button, kind = "press") {
                 if (!state?.sound) return;
                 try {
                     audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-                    const oscillator = audio.createOscillator();
-                    const gain = audio.createGain();
-                    oscillator.frequency.value = button === "out" ? 880 : button === "in" ? 523 : 660;
-                    gain.gain.setValueAtTime(0.25, audio.currentTime);
-                    gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.35);
-                    oscillator.connect(gain).connect(audio.destination);
-                    oscillator.start();
-                    oscillator.stop(audio.currentTime + 0.35);
+                    const frequency = button === "out" ? 880 : button === "in" ? 523 : 660;
+                    const now = audio.currentTime;
+                    if (kind === "announce") {
+                        tone(frequency, now, 0.12, 0.06, "sine");
+                    } else {
+                        tone(frequency, now, 0.22, 0.35, "square");
+                        tone(frequency, now + 0.28, 0.22, 0.35, "square");
+                    }
                 } catch (error) { /* no audio */ }
             }
 
@@ -629,7 +642,7 @@
                     if (!step.presses) return;
                     if (!state.announced.has(step.index) && state.elapsed >= step.time - state.lead) {
                         state.announced.add(step.index);
-                        beep(step.button);
+                        beep(step.button, "announce");
                     }
                     if (!state.due.has(step.index) && state.elapsed >= step.time) {
                         state.due.add(step.index);
@@ -660,7 +673,7 @@
             }
 
             function csv() {
-                const rows = [["time_s", "elapsed_s", "clock_deg", "target_mm", "presses", "button"]]
+                const rows = [["time_s", "elapsed_s", "position_deg", "target_mm", "presses", "button"]]
                     .concat(api.log.map(entry => [entry.time.toFixed(1), entry.elapsed.toFixed(1), entry.clock.toFixed(0), entry.target.toFixed(3), entry.presses, entry.button]));
                 return rows.map(row => row.join(";")).join("\r\n") + "\r\n";
             }
@@ -702,12 +715,7 @@
                 return Number.isFinite(value) ? value : NaN;
             };
             const fmt = (value, digits = 2) => (Number.isFinite(value) ? Number(value.toFixed(digits)).toString() : "–");
-            const clockText = deg => {
-                const hours = TrackRingModel.norm(deg) / 30;
-                const h = Math.floor(hours) || 12;
-                const m = Math.round((hours - Math.floor(hours)) * 60);
-                return m === 60 ? `${(h % 12) + 1}:00` : `${h}:${String(m).padStart(2, "0")}`;
-            };
+            const degText = deg => `${fmt(TrackRingModel.norm(deg), 0)}°`;
             const timeText = seconds => {
                 if (!Number.isFinite(seconds)) return "–";
                 const s = Math.max(0, Math.round(seconds));
@@ -754,7 +762,7 @@
                     check.textContent = "Enter the four measurements.";
                 } else if (Math.abs(curve.closure) > tolerance) {
                     check.className = "tr-check is-warn";
-                    check.textContent = `Measurement check: the four points deviate from a sine by ${fmt(Math.abs(curve.closure))} mm (12 + 6 vs. 3 + 9) – check the measurement.`;
+                    check.textContent = `Measurement check: the four points deviate from a sine by ${fmt(Math.abs(curve.closure))} mm (0° + 180° vs. 90° + 270°) – check the measurement.`;
                 } else {
                     check.className = "tr-check is-ok";
                     check.textContent = `Eccentricity ${fmt(curve.amplitude)} mm · maximum at ${fmt(curve.maxAngle, 0)}° · minimum at ${fmt(curve.minAngle, 0)}°`;
@@ -801,7 +809,7 @@
                 const parts = [];
                 for (let deg = 0; deg <= 360; deg += 90) {
                     parts.push(`<line class="grid" x1="${x(deg)}" x2="${x(deg)}" y1="${T}" y2="${H - B}"/>`);
-                    parts.push(`<text x="${x(deg)}" y="${H - B + 16}" text-anchor="middle">${deg}° (${["12", "3", "6", "9", "12"][deg / 90]})</text>`);
+                    parts.push(`<text x="${x(deg)}" y="${H - B + 16}" text-anchor="middle">${deg}°</text>`);
                 }
                 const ticks = 4;
                 for (let i = 0; i <= ticks; i++) {
@@ -827,9 +835,9 @@
                 $("trPlanInfo").textContent = t(`Set the OSC to ${fmt(plan.startTarget)} mm before the start.`);
                 const current = TrackRingLive.snapshot().current;
                 const rows = plan.steps.map(step => `<tr data-index="${step.index}"${current && current.index === step.index ? ' class="is-current"' : ""}>`
-                    + `<td>${timeText(step.time)}</td><td>${fmt(step.angle, 0)}°</td><td>${clockText(step.clock)}</td><td>${fmt(step.target)}</td>`
+                    + `<td>${timeText(step.time)}</td><td>${fmt(step.angle, 0)}°</td><td>${degText(step.clock)}</td><td>${fmt(step.target)}</td>`
                     + `<td class="${step.button ? `press-${step.button}` : ""}">${step.presses ? `${step.presses}× OSC ${step.button.toUpperCase()}` : "–"}</td></tr>`).join("");
-                box.innerHTML = `<table class="tr-plan"><thead><tr><th>${t("Time")}</th><th>${t("Angle")}</th><th>${t("Clock")}</th><th>${t("Target OSC")} (mm)</th><th>${t("Press")}</th></tr></thead><tbody>${rows}</tbody></table>`;
+                box.innerHTML = `<table class="tr-plan"><thead><tr><th>${t("Time")}</th><th>${t("Travelled")}</th><th>${t("Position")}</th><th>${t("Target OSC")} (mm)</th><th>${t("Press")}</th></tr></thead><tbody>${rows}</tbody></table>`;
             }
 
             // Big green arrow for a due correction: OUT points right, IN left; "Invert arrows" swaps them.
@@ -866,7 +874,7 @@
                     }
                     const held = snap.current ? snap.current.commanded : last?.plan?.startTarget;
                     const clock = last?.motion ? TrackRingModel.norm(last.plan.start + last.direction * TrackRingModel.angleAt(last.motion, snap.elapsed)) : last?.plan?.start;
-                    if (Number.isFinite(held)) lines.push(`<div class="tr-live-target">${t("Target OSC")}: ${fmt(held)} mm · ${clockText(clock)}</div>`);
+                    if (Number.isFinite(held)) lines.push(`<div class="tr-live-target">${t("Target OSC")}: ${fmt(held)} mm · ${degText(clock)}</div>`);
                     const sub = [];
                     sub.push(snap.remaining === null ? t("End: by hand (manual stop, mode 2)") : t(`Remaining ${timeText(snap.remaining)}`));
                     lines.push(`<div class="tr-live-sub">${sub.join(" · ")}</div>`);

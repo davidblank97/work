@@ -15,7 +15,7 @@ into the single offline file `Laufring_Korrektur.html`. `node build.js --check` 
 
 ## Model
 
-- Curve: `d(θ) = a + b·cos θ + c·sin θ`, `b = (d12 − d6)/2`, `c = (d3 − d9)/2`, θ clockwise from 12 o'clock.
+- Curve: `d(θ) = a + b·cos θ + c·sin θ`, `b = (d12 − d6)/2`, `c = (d3 − d9)/2`, θ in degrees (measuring points 0°/90°/180°/270° = d12/d3/d6/d9).
 - Measurement check: `closure = (d12 + d6) − (d3 + d9)` must stay within the tolerance.
 - Motion: one turn takes `π·D / v` minutes; schedule segments are walked in order (`mode = 2` = one turn, manual stop).
 - Plan, default `intervalUnit = "step"`: one press as soon as the target is one step away from the commanded value

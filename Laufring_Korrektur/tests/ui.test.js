@@ -109,6 +109,45 @@ module.exports = [
         },
     },
     {
+        name: "all positions in degrees, no clock times",
+        async run(page) {
+            await measure(page, 2.4, 1.8, 1.2, 1.8);
+            await page.fill("#trDiameter", "764");
+            await page.fill("#trTravelSpeed", "75");
+            const labels = await page.$$eval(".tr-clock-grid label", els => els.map(el => el.textContent.trim()));
+            assert.deepStrictEqual(labels, ["0°", "90°", "180°", "270°"]);
+            const head = await page.$$eval("table.tr-plan th", els => els.map(el => el.textContent));
+            assert.deepStrictEqual(head.slice(0, 3), ["Time", "Travelled", "Position"]);
+            const first = await page.$$eval("table.tr-plan tbody tr:first-child td", els => els.map(el => el.textContent));
+            assert.strictEqual(first[2], "34°");
+            assert.ok(!(await page.textContent("body")).includes("o'clock"));
+            assert.strictEqual(await page.$$eval("#trCurve text", els => els.filter(el => /\(\d+\)/.test(el.textContent)).length), 0);
+        },
+    },
+    {
+        name: "announcement sound is quieter and shorter than the press sound",
+        async run(page) {
+            await measure(page, 2.4, 1.8, 1.2, 1.8);
+            await page.fill("#trDiameter", "100");
+            await page.fill("#trTravelSpeed", "600");
+            await page.fill("#trLead", "1");
+            await page.evaluate(() => {
+                window.toneLog = [];
+                const Real = window.AudioContext;
+                window.AudioContext = class extends Real {
+                    createGain() { const g = super.createGain(); const ramp = g.gain.exponentialRampToValueAtTime.bind(g.gain); g.gain.exponentialRampToValueAtTime = (v, t) => { if (v > 0.001) window.toneLog.push(v); return ramp(v, t); }; return g; }
+                };
+            });
+            await page.click("#trStartBtn");
+            await page.waitForFunction(() => TrackRingLive.log.length > 0, null, { timeout: 10000 });
+            await page.click("#trStopBtn");
+            const peaks = await page.evaluate(() => window.toneLog);
+            // first the announcement (one quiet tone), then the press (two loud tones)
+            assert.ok(peaks.length >= 3, peaks.join(", "));
+            assert.ok(peaks[0] < 0.1 && peaks[1] > 0.3 && peaks[2] > 0.3, peaks.join(", "));
+        },
+    },
+    {
         name: "Esc stops the live mode",
         async run(page) {
             await measure(page, 2.4, 1.8, 1.2, 1.8);

@@ -1,7 +1,7 @@
         // ---- Model (no DOM) -------------------------------------------------------------------------
-        // Angles in clock degrees: 0 = 12 o'clock, 90 = 3 o'clock, 180 = 6, 270 = 9 (seen from the operator side).
-        // The measurements are OSC positions with the torch centred over the joint at 12/3/6/9 o'clock (OSC Position
-        // Feedback, e.g. by touching the joint). The target OSC position at the clock angle φ is therefore the curve
+        // Angles in degrees around the pipe (0–360). The measurements are OSC positions with the torch centred over
+        // the joint at 0°, 90°, 180° and 270° (OSC Position Feedback); the code keeps the names d12/d3/d6/d9 for them.
+        // The target OSC position at the angle φ (the "clock" value of a plan step) is therefore the curve
         //   d(φ) = a + b·cos φ + c·sin φ   with a = mean, b = (d12 − d6)/2, c = (d3 − d9)/2.
         // Four points over-determine the curve (three would do): for an exact sine d12 + d6 = d3 + d9.
         const TrackRingModel = (() => {

@@ -12,18 +12,32 @@
             const listeners = new Set();
             const api = { timeScale: 1, running: false, log: [] };
 
-            function beep(button) {
+            // Sounds: the announcement is one short, quiet, soft tick; the press itself is a loud double beep.
+            // Pitch: high for OSC OUT, low for OSC IN.
+            function tone(frequency, at, length, volume, type) {
+                const oscillator = audio.createOscillator();
+                const gain = audio.createGain();
+                oscillator.type = type;
+                oscillator.frequency.value = frequency;
+                gain.gain.setValueAtTime(0.0001, at);
+                gain.gain.exponentialRampToValueAtTime(volume, at + 0.01);
+                gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
+                oscillator.connect(gain).connect(audio.destination);
+                oscillator.start(at);
+                oscillator.stop(at + length + 0.02);
+            }
+            function beep(button, kind = "press") {
                 if (!state?.sound) return;
                 try {
                     audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-                    const oscillator = audio.createOscillator();
-                    const gain = audio.createGain();
-                    oscillator.frequency.value = button === "out" ? 880 : button === "in" ? 523 : 660;
-                    gain.gain.setValueAtTime(0.25, audio.currentTime);
-                    gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.35);
-                    oscillator.connect(gain).connect(audio.destination);
-                    oscillator.start();
-                    oscillator.stop(audio.currentTime + 0.35);
+                    const frequency = button === "out" ? 880 : button === "in" ? 523 : 660;
+                    const now = audio.currentTime;
+                    if (kind === "announce") {
+                        tone(frequency, now, 0.12, 0.06, "sine");
+                    } else {
+                        tone(frequency, now, 0.22, 0.35, "square");
+                        tone(frequency, now + 0.28, 0.22, 0.35, "square");
+                    }
                 } catch (error) { /* no audio */ }
             }
 
@@ -47,7 +61,7 @@
                     if (!step.presses) return;
                     if (!state.announced.has(step.index) && state.elapsed >= step.time - state.lead) {
                         state.announced.add(step.index);
-                        beep(step.button);
+                        beep(step.button, "announce");
                     }
                     if (!state.due.has(step.index) && state.elapsed >= step.time) {
                         state.due.add(step.index);
@@ -78,7 +92,7 @@
             }
 
             function csv() {
-                const rows = [["time_s", "elapsed_s", "clock_deg", "target_mm", "presses", "button"]]
+                const rows = [["time_s", "elapsed_s", "position_deg", "target_mm", "presses", "button"]]
                     .concat(api.log.map(entry => [entry.time.toFixed(1), entry.elapsed.toFixed(1), entry.clock.toFixed(0), entry.target.toFixed(3), entry.presses, entry.button]));
                 return rows.map(row => row.join(";")).join("\r\n") + "\r\n";
             }
