@@ -46,8 +46,9 @@ und sagt das während des Schweißens an.
      Sekunden (Vorankündigung) wird die Zahl farbig, beim Druck steht „jetzt: 1× OSC IN“.
    - Beim Druck erscheint zusätzlich ein großer grüner Pfeil: OUT nach rechts,
      IN nach links. Mit „Invert arrows“ (Abschnitt 3) zeigen die Pfeile andersherum.
-   - Ton: Die Vorankündigung ist ein kurzer, leiser Ton. Beim Drücken kommt ein
-     lauter Doppelton. Hoch für OUT, tief für IN.
+   - Ton wie beim Rennstart: In den letzten Sekunden vor der Korrektur piept es
+     einmal pro Sekunde kurz und tief (bei Vorankündigung 3: drei – zwei – eins),
+     beim Drücken kommt ein langer, hoher Ton. Die Richtung zeigen Anzeige und Pfeil.
    - Darunter: Soll-OSC, aktuelle Brennerposition (°) und Restzeit.
    - **Show on top (PiP)** öffnet ein kleines Fenster mit derselben Anzeige samt Timer, das über FireView liegen bleibt.
    - **Stop** oder **Esc** hält an.

@@ -125,26 +125,28 @@ module.exports = [
         },
     },
     {
-        name: "announcement sound is quieter and shorter than the press sound",
+        name: "race-start sound: short low countdown beeps, then a long high beep",
         async run(page) {
             await measure(page, 2.4, 1.8, 1.2, 1.8);
             await page.fill("#trDiameter", "100");
             await page.fill("#trTravelSpeed", "600");
-            await page.fill("#trLead", "1");
+            await page.fill("#trLead", "2");
             await page.evaluate(() => {
                 window.toneLog = [];
+                window.freqLog = [];
                 const Real = window.AudioContext;
                 window.AudioContext = class extends Real {
+                    createOscillator() { const o = super.createOscillator(); const start = o.start.bind(o); o.start = at => { window.freqLog.push(o.frequency.value); start(at); }; return o; }
                     createGain() { const g = super.createGain(); const ramp = g.gain.exponentialRampToValueAtTime.bind(g.gain); g.gain.exponentialRampToValueAtTime = (v, t) => { if (v > 0.001) window.toneLog.push(v); return ramp(v, t); }; return g; }
                 };
             });
             await page.click("#trStartBtn");
             await page.waitForFunction(() => TrackRingLive.log.length > 0, null, { timeout: 10000 });
             await page.click("#trStopBtn");
-            const peaks = await page.evaluate(() => window.toneLog);
-            // first the announcement (one quiet tone), then the press (two loud tones)
-            assert.ok(peaks.length >= 3, peaks.join(", "));
-            assert.ok(peaks[0] < 0.1 && peaks[1] > 0.3 && peaks[2] > 0.3, peaks.join(", "));
+            const { peaks, freqs } = await page.evaluate(() => ({ peaks: window.toneLog, freqs: window.freqLog }));
+            // 2 – 1 – go: two quieter low beeps, then one loud high beep
+            assert.deepStrictEqual(freqs, [440, 440, 880]);
+            assert.ok(peaks[0] < 0.2 && peaks[1] < 0.2 && peaks[2] > 0.3, peaks.join(", "));
         },
     },
     {

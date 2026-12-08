@@ -593,8 +593,8 @@
             const listeners = new Set();
             const api = { timeScale: 1, running: false, log: [] };
 
-            // Sounds: the announcement is one short, quiet, soft tick; the press itself is a loud double beep.
-            // Pitch: high for OSC OUT, low for OSC IN.
+            // Sounds like a race start: in the last seconds before a correction one short, quieter low beep per
+            // second (3 – 2 – 1 with "Announce ahead" = 3), then one long, loud high beep when it is time to press.
             function tone(frequency, at, length, volume, type) {
                 const oscillator = audio.createOscillator();
                 const gain = audio.createGain();
@@ -607,18 +607,13 @@
                 oscillator.start(at);
                 oscillator.stop(at + length + 0.02);
             }
-            function beep(button, kind = "press") {
+            function beep(kind = "go") {
                 if (!state?.sound) return;
                 try {
                     audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-                    const frequency = button === "out" ? 880 : button === "in" ? 523 : 660;
                     const now = audio.currentTime;
-                    if (kind === "announce") {
-                        tone(frequency, now, 0.12, 0.06, "sine");
-                    } else {
-                        tone(frequency, now, 0.22, 0.35, "square");
-                        tone(frequency, now + 0.28, 0.22, 0.35, "square");
-                    }
+                    if (kind === "count") tone(440, now, 0.15, 0.15, "square");
+                    else tone(880, now, 0.7, 0.35, "square");
                 } catch (error) { /* no audio */ }
             }
 
@@ -637,16 +632,19 @@
                 if (!state) return;
                 state.elapsed = seconds * api.timeScale;
                 const { plan } = state;
-                // announce each correction `lead` seconds ahead, and once more when it is due
+                // countdown beep in each of the last `lead` whole seconds before a correction, a long beep when it is due
+                // (only for the next correction, so close corrections do not mix their countdowns)
+                const upcoming = plan.steps.find(step => step.presses && step.time > state.elapsed);
                 plan.steps.forEach(step => {
                     if (!step.presses) return;
-                    if (!state.announced.has(step.index) && state.elapsed >= step.time - state.lead) {
-                        state.announced.add(step.index);
-                        beep(step.button, "announce");
+                    const left = Math.ceil(step.time - state.elapsed - 1e-9);
+                    if (step === upcoming && left >= 1 && left <= Math.floor(state.lead) && state.counted.get(step.index) !== left) {
+                        state.counted.set(step.index, left);
+                        beep("count");
                     }
                     if (!state.due.has(step.index) && state.elapsed >= step.time) {
                         state.due.add(step.index);
-                        beep(step.button);
+                        beep("go");
                         api.log.push({ time: step.time, elapsed: state.elapsed, clock: step.clock, target: step.target, presses: step.presses, button: step.button });
                     }
                 });
@@ -657,7 +655,7 @@
             function start(plan, { lead = 3, sound = true, manualEnd = false } = {}) {
                 stop(true);
                 api.log = [];
-                state = { plan, lead, sound, manualEnd, elapsed: 0, announced: new Set(), due: new Set(), done: false };
+                state = { plan, lead, sound, manualEnd, elapsed: 0, counted: new Map(), due: new Set(), done: false };
                 if (!worker) {
                     worker = new Worker(URL.createObjectURL(new Blob([workerSource], { type: "text/javascript" })));
                     worker.onmessage = event => onTick(event.data);
