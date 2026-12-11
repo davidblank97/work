@@ -358,20 +358,20 @@
                 cap: "Cap", wingcap: "Cap" }[namingPassType(text)] || "Other";
         }
 
-        // "…Test 2 L3 B4.3_…", "…_L21_B42…" oder "Layer 7 Bead 12" -> { label, layer, bead, part, suffix }
+        // "…Test 2 L3 B4.3_…", "…_L21_B42…" oder "Layer 7 Bead 12" -> { label, layer, bead, part }
         // Kennwoerter fuer Lage/Raupe und das Teil-Trennzeichen aus dem Benennungs-Schema (namingBeadPattern)
         // ".3" = Teil der Raupe (nach jeder Unterbrechung weitergezaehlt), 0 ohne Teil
         function wdrBeadId(...texts) {
             const result = match => ({
-                label: `L${match[1]}_B${match[2]}${match[3] ? "." + match[3] : ""}${match[4] || ""}`,
-                layer: +match[1], bead: +match[2], part: match[3] ? +match[3] : 0, suffix: match[4] || ""
+                label: `L${match[1]}_B${match[2]}${match[3] ? "." + match[3] : ""}`,
+                layer: +match[1], bead: +match[2], part: match[3] ? +match[3] : 0
             });
             for (const text of texts) {
                 const value = String(text || "");
                 const match = value.match(namingBeadPattern());
                 if (match) return result(match);
             }
-            return { label: "", layer: Infinity, bead: Infinity, part: 0, suffix: "" };
+            return { label: "", layer: Infinity, bead: Infinity, part: 0 };
         }
 
         // "…_764.000_694.000_0.csv": vorletzte Zahl = gewaehlter Layer diameter (mm), sonst null

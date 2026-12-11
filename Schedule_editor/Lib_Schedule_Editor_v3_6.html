@@ -7931,16 +7931,12 @@
                 (<code>rueck*</code> = <code>Ruecklauf</code>). Die erste passende Zeile gewinnt.</span></p>
             <div data-lang="en">
                 <ul>
-                    <li><strong>Interrupted bead:</strong> append the part with a dash, e.g. <code>0404-Fill-OUT-2</code>.
-                        For a hot pass put it after the pass number: <code>Hot1-2</code> (<code>Hot-2</code> reads as hot pass 2).</li>
                     <li>A revision tag at the end (<code>_Rev11</code>) does not matter.</li>
                     <li>Not recognised? The pass can still be set by hand (WPS, Cross-Section, Chainset).</li>
                 </ul>
             </div>
             <div data-lang="de">
                 <ul>
-                    <li><strong>Unterbrochene Raupe:</strong> Teilnummer mit Bindestrich anhängen, z. B. <code>0404-Fill-OUT-2</code>.
-                        Beim Hot pass nach der Lagennummer: <code>Hot1-2</code> (<code>Hot-2</code> gilt als Hot pass 2).</li>
                     <li>Ein Revisions-Tag am Ende (<code>_Rev11</code>) stört nicht.</li>
                     <li>Nicht erkannt? Die Lage lässt sich trotzdem von Hand setzen (WPS, Cross-Section, Chainset).</li>
                 </ul>
@@ -8230,9 +8226,9 @@
         //   - case does not matter, umlauts are normalised (ü = ue, ö = oe, ä = ae, ß = ss);
         //   - a word must start a word in the name (no letter before it), so "hot" does not match "Shot";
         //   - a word must also end there (no letter after a letter, no digit after a digit), unless it ends
-        //     with "*": "rueck*" matches "Ruecklauf", "hot" matches "Hot1-2" but not "Hotwire";
+        //     with "*": "rueck*" matches "Ruecklauf", "hot" matches "Hot1" but not "Hotwire";
         //   - a space in the word and a letter/digit change allow any "-", "_" or space in the name:
-        //     "hot pass 2" matches "Hotpass2", "Hot-Pass_2"; "hot 2" matches "Hot-2" but not "Hot1-2".
+        //     "hot pass 2" matches "Hotpass2", "Hot-Pass_2"; "hot 2" matches "Hot-2" and "Hot2".
         // "var": this file is included in two app templates (editor, WDR); in the built HTML const/let would look
         // like a redeclaration to the editor's checker (at runtime each app runs in its own iframe).
         var NAMING_STORAGE_KEY = "scheduleNamingSchema";
@@ -8344,7 +8340,7 @@
             const passes = schema.passes.map(pass => ({ type: pass.type, patterns: pass.words.map(namingWordRegExp) }));
             const alternation = words => [...words].sort((a, b) => b.length - a.length).map(namingEscape).join("|");
             const bead = new RegExp(`(?:^|[^A-Za-z])(?:${alternation(schema.wdr.layer)})[\\s_-]*(\\d+)[\\s_-]*`
-                + `(?:${alternation(schema.wdr.bead)})[\\s_-]*(\\d+)(?:${namingEscape(schema.wdr.partSeparator)}(\\d+))?(-\\d+)?`, "i");
+                + `(?:${alternation(schema.wdr.bead)})[\\s_-]*(\\d+)(?:${namingEscape(schema.wdr.partSeparator)}(\\d+))?`, "i");
             namingCache = { raw, schema, custom, passes, bead };
             return namingCache;
         }
@@ -8367,7 +8363,8 @@
             return "other";
         }
 
-        // RegExp for layer/bead in a WDR log name: groups 1 layer, 2 bead, 3 part, 4 "-n" suffix.
+        // RegExp for layer/bead in a WDR log name: groups 1 layer, 2 bead, 3 part (".2" after an interruption).
+        // Only the machine data logs get a part; schedules are never split.
         function namingBeadPattern() {
             return namingActive().bead;
         }
@@ -17896,9 +17893,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         //   - case does not matter, umlauts are normalised (ü = ue, ö = oe, ä = ae, ß = ss);
         //   - a word must start a word in the name (no letter before it), so "hot" does not match "Shot";
         //   - a word must also end there (no letter after a letter, no digit after a digit), unless it ends
-        //     with "*": "rueck*" matches "Ruecklauf", "hot" matches "Hot1-2" but not "Hotwire";
+        //     with "*": "rueck*" matches "Ruecklauf", "hot" matches "Hot1" but not "Hotwire";
         //   - a space in the word and a letter/digit change allow any "-", "_" or space in the name:
-        //     "hot pass 2" matches "Hotpass2", "Hot-Pass_2"; "hot 2" matches "Hot-2" but not "Hot1-2".
+        //     "hot pass 2" matches "Hotpass2", "Hot-Pass_2"; "hot 2" matches "Hot-2" and "Hot2".
         // "var": this file is included in two app templates (editor, WDR); in the built HTML const/let would look
         // like a redeclaration to the editor's checker (at runtime each app runs in its own iframe).
         var NAMING_STORAGE_KEY = "scheduleNamingSchema";
@@ -18010,7 +18007,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             const passes = schema.passes.map(pass => ({ type: pass.type, patterns: pass.words.map(namingWordRegExp) }));
             const alternation = words => [...words].sort((a, b) => b.length - a.length).map(namingEscape).join("|");
             const bead = new RegExp(`(?:^|[^A-Za-z])(?:${alternation(schema.wdr.layer)})[\\s_-]*(\\d+)[\\s_-]*`
-                + `(?:${alternation(schema.wdr.bead)})[\\s_-]*(\\d+)(?:${namingEscape(schema.wdr.partSeparator)}(\\d+))?(-\\d+)?`, "i");
+                + `(?:${alternation(schema.wdr.bead)})[\\s_-]*(\\d+)(?:${namingEscape(schema.wdr.partSeparator)}(\\d+))?`, "i");
             namingCache = { raw, schema, custom, passes, bead };
             return namingCache;
         }
@@ -18033,7 +18030,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             return "other";
         }
 
-        // RegExp for layer/bead in a WDR log name: groups 1 layer, 2 bead, 3 part, 4 "-n" suffix.
+        // RegExp for layer/bead in a WDR log name: groups 1 layer, 2 bead, 3 part (".2" after an interruption).
+        // Only the machine data logs get a part; schedules are never split.
         function namingBeadPattern() {
             return namingActive().bead;
         }
@@ -18403,20 +18401,20 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                 cap: "Cap", wingcap: "Cap" }[namingPassType(text)] || "Other";
         }
 
-        // "…Test 2 L3 B4.3_…", "…_L21_B42…" oder "Layer 7 Bead 12" -> { label, layer, bead, part, suffix }
+        // "…Test 2 L3 B4.3_…", "…_L21_B42…" oder "Layer 7 Bead 12" -> { label, layer, bead, part }
         // Kennwoerter fuer Lage/Raupe und das Teil-Trennzeichen aus dem Benennungs-Schema (namingBeadPattern)
         // ".3" = Teil der Raupe (nach jeder Unterbrechung weitergezaehlt), 0 ohne Teil
         function wdrBeadId(...texts) {
             const result = match => ({
-                label: `L${match[1]}_B${match[2]}${match[3] ? "." + match[3] : ""}${match[4] || ""}`,
-                layer: +match[1], bead: +match[2], part: match[3] ? +match[3] : 0, suffix: match[4] || ""
+                label: `L${match[1]}_B${match[2]}${match[3] ? "." + match[3] : ""}`,
+                layer: +match[1], bead: +match[2], part: match[3] ? +match[3] : 0
             });
             for (const text of texts) {
                 const value = String(text || "");
                 const match = value.match(namingBeadPattern());
                 if (match) return result(match);
             }
-            return { label: "", layer: Infinity, bead: Infinity, part: 0, suffix: "" };
+            return { label: "", layer: Infinity, bead: Infinity, part: 0 };
         }
 
         // "…_764.000_694.000_0.csv": vorletzte Zahl = gewaehlter Layer diameter (mm), sonst null
@@ -18839,7 +18837,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             sheet.row(1, ["Pass", "Bead", "Layer\ndiameter", "Preheat", ...statHeaders, "Energy / distance\nk·ΣU·I·Δt / Σv·Δt", "Machine segment\naverage", "Weld time", "Wire length", "Wire\nconsumption", `Shielding gas\n${settings.gasType}`, "Target range", "Status (per period min/max)", "Schedule", "File", "Date"].map(text => ({ v: text, s: XL_STYLE.header })), 75);
             sheet.row(2, ["", "", "mm", "°C", ...statHeaders.map(() => "kJ/mm"), "kJ/mm", "kJ/mm", "h:mm:ss", "m", "kg", "l", "kJ/mm", "", "", "", ""].map(text => ({ v: text, s: XL_STYLE.header })));
             const sorted = [...entries].sort((x, y) => WDR_PASS_ORDER.indexOf(x.pass) - WDR_PASS_ORDER.indexOf(y.pass)
-                || x.bead.layer - y.bead.layer || x.bead.bead - y.bead.bead || x.bead.part - y.bead.part || x.bead.suffix.localeCompare(y.bead.suffix) || x.fileName.localeCompare(y.fileName));
+                || x.bead.layer - y.bead.layer || x.bead.bead - y.bead.bead || x.bead.part - y.bead.part || x.fileName.localeCompare(y.fileName));
             const groups = new Map();
             sorted.forEach((entry, index) => {
                 const rowNumber = index + 3;

@@ -27,7 +27,7 @@ module.exports = [
         name: "pass detection: Hot as a word",
         async run(t) {
             const { frame } = await t.openApp("editor");
-            const result = await frame.evaluate(() => ["0402-Hot", "0403-Hot2", "0402-Hot1-2", "0402-Hotpass1", "0403-Hotpass2", "Shot", "Hotwire"]
+            const result = await frame.evaluate(() => ["0402-Hot", "0403-Hot2", "0402-Hot1", "0402-Hotpass1", "0403-Hotpass2", "Shot", "Hotwire"]
                 .map(name => [suitePassType(name), scheduleWpsPassType(name)].join("/")));
             t.check("suite and WPS detection", JSON.stringify(result) === JSON.stringify(["hotpass1/Hot pass", "hotpass2/Hot pass", "hotpass1/Hot pass",
                 "hotpass1/Hot pass", "hotpass2/Hot pass", "other/Other", "other/Other"]), JSON.stringify(result));

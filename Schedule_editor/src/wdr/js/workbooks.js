@@ -222,7 +222,7 @@
             sheet.row(1, ["Pass", "Bead", "Layer\ndiameter", "Preheat", ...statHeaders, "Energy / distance\nk·ΣU·I·Δt / Σv·Δt", "Machine segment\naverage", "Weld time", "Wire length", "Wire\nconsumption", `Shielding gas\n${settings.gasType}`, "Target range", "Status (per period min/max)", "Schedule", "File", "Date"].map(text => ({ v: text, s: XL_STYLE.header })), 75);
             sheet.row(2, ["", "", "mm", "°C", ...statHeaders.map(() => "kJ/mm"), "kJ/mm", "kJ/mm", "h:mm:ss", "m", "kg", "l", "kJ/mm", "", "", "", ""].map(text => ({ v: text, s: XL_STYLE.header })));
             const sorted = [...entries].sort((x, y) => WDR_PASS_ORDER.indexOf(x.pass) - WDR_PASS_ORDER.indexOf(y.pass)
-                || x.bead.layer - y.bead.layer || x.bead.bead - y.bead.bead || x.bead.part - y.bead.part || x.bead.suffix.localeCompare(y.bead.suffix) || x.fileName.localeCompare(y.fileName));
+                || x.bead.layer - y.bead.layer || x.bead.bead - y.bead.bead || x.bead.part - y.bead.part || x.fileName.localeCompare(y.fileName));
             const groups = new Map();
             sorted.forEach((entry, index) => {
                 const rowNumber = index + 3;
