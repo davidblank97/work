@@ -8255,7 +8255,7 @@
             "Case does not matter, umlauts count as ue/oe/ae.",
             "A word must start a word in the name and end there; a trailing * allows more letters (rueck* = Ruecklauf).",
             "A space in a word, or a change between letters and digits, allows -, _ or a space in the name (hot 2 = Hot-2, Hot2).",
-            "wdr: words for layer and bead in the WDR log name (L3 B4.2) and the character before the part number."
+            "wdr: words for layer and bead in the WDR log name (Test-L3-B4.2) and the character before the part number."
         ];
 
         function namingNormalize(text) {
@@ -17770,7 +17770,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                 <dialog class="wdr-name-info" id="wdrNameInfo" aria-labelledby="wdrNameInfoTitle">
                     <div class="wdr-name-info-head"><strong id="wdrNameInfoTitle"><span data-lang="en">How the log file names must look</span><span data-lang="de">Wie die Log-Dateinamen aussehen müssen</span></strong>
                         <button type="button" class="btn-secondary" id="wdrNameInfoClose" aria-label="Close">✕</button></div>
-                    <p class="wdr-name-example" data-no-i18n><code>DL_2026-11-25_16-34-52_Test 2 L3 B4.3_764.000_694.000_0.csv</code></p>
+                    <p class="wdr-name-example" data-no-i18n><code>DL_2026-11-25_16-34-52_Test 2-L3-B4.3_764.000_694.000_0.csv</code></p>
                     <div data-lang="en">
                         <table>
                             <tr><td><code>DL_2026-11-25_16-34-52</code></td><td>Date and time of the log (written by the machine)</td></tr>
@@ -17782,7 +17782,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                             <tr><td><code>694.000</code></td><td>Selected layer diameter (mm), shown in the summary column „Layer diameter“</td></tr>
                             <tr><td><code>0</code></td><td>Counter of the machine</td></tr>
                         </table>
-                        <p>Also recognised: <code>L21_B42</code> and <code>Layer 7 Bead 12</code>. The pass (Root, Hot pass, Fill, Cap) comes from the schedule name in the log header (4-digit index, e.g. <code>0402-Hotpass1</code>). Without a recognised bead the summary shows „–“.</p>
+                        <p>Name, layer and bead are separated by a dash: <code>Test 2-L3-B4.3</code>. Also recognised: <code>L3 B4</code>, <code>L21_B42</code> and <code>Layer 7 Bead 12</code>. The pass (Root, Hot pass, Fill, Cap) comes from the schedule name in the log header (4-digit index, e.g. <code>0402-Hotpass1</code>). Without a recognised bead the summary shows „–“.</p>
                         <p>The letters for layer and bead (<code>L</code>/<code>Layer</code>, <code>B</code>/<code>Bead</code>), the part separator and the pass words can be changed in the Schedule Editor under Settings › Naming schema.</p>
                     </div>
                     <div data-lang="de">
@@ -17796,7 +17796,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                             <tr><td><code>694.000</code></td><td>Gewählter Layer diameter (mm), steht in der Summary-Spalte „Layer diameter“</td></tr>
                             <tr><td><code>0</code></td><td>Zähler der Maschine</td></tr>
                         </table>
-                        <p>Ebenfalls erkannt: <code>L21_B42</code> und <code>Layer 7 Bead 12</code>. Die Lage (Root, Hot pass, Fill, Cap) kommt aus dem Schedule-Namen im Log-Kopf (4-stelliger Index, z. B. <code>0402-Hotpass1</code>). Ohne erkannte Raupe steht in der Summary „–“.</p>
+                        <p>Name, Lage und Raupe werden mit Bindestrich getrennt: <code>Test 2-L3-B4.3</code>. Ebenfalls erkannt: <code>L3 B4</code>, <code>L21_B42</code> und <code>Layer 7 Bead 12</code>. Die Lage (Root, Hot pass, Fill, Cap) kommt aus dem Schedule-Namen im Log-Kopf (4-stelliger Index, z. B. <code>0402-Hotpass1</code>). Ohne erkannte Raupe steht in der Summary „–“.</p>
                         <p>Die Kennbuchstaben für Lage und Raupe (<code>L</code>/<code>Layer</code>, <code>B</code>/<code>Bead</code>), das Trennzeichen vor dem Teil und die Wörter der Lagen lassen sich im Schedule Editor unter Settings › Naming schema ändern.</p>
                     </div>
                 </dialog>
@@ -17922,7 +17922,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             "Case does not matter, umlauts count as ue/oe/ae.",
             "A word must start a word in the name and end there; a trailing * allows more letters (rueck* = Ruecklauf).",
             "A space in a word, or a change between letters and digits, allows -, _ or a space in the name (hot 2 = Hot-2, Hot2).",
-            "wdr: words for layer and bead in the WDR log name (L3 B4.2) and the character before the part number."
+            "wdr: words for layer and bead in the WDR log name (Test-L3-B4.2) and the character before the part number."
         ];
 
         function namingNormalize(text) {
@@ -18401,7 +18401,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                 cap: "Cap", wingcap: "Cap" }[namingPassType(text)] || "Other";
         }
 
-        // "…Test 2 L3 B4.3_…", "…_L21_B42…" oder "Layer 7 Bead 12" -> { label, layer, bead, part }
+        // "…Test 2-L3-B4.3_…", "…L3 B4.3…", "…_L21_B42…" oder "Layer 7 Bead 12" -> { label, layer, bead, part }
         // Kennwoerter fuer Lage/Raupe und das Teil-Trennzeichen aus dem Benennungs-Schema (namingBeadPattern)
         // ".3" = Teil der Raupe (nach jeder Unterbrechung weitergezaehlt), 0 ohne Teil
         function wdrBeadId(...texts) {
@@ -18892,7 +18892,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
                     { f: `SUM(U${range.first}:U${range.last})`, v: sumOf("wireMass", range.first, range.last), s: XL_STYLE.number3 },
                     { f: `SUM(V${range.first}:V${range.last})`, v: sumOf("gasVolume", range.first, range.last), s: XL_STYLE.number }]);
             });
-            sheet.row(groupRow + 1, [{ v: `Process factor k = ${settings.processFactor}. Columns E–P correspond to row 4 (Q–AB) of each evaluation workbook; headers corrected (W–Y: instantaneous Method A, Z–AB: Method C). Bead from the file name (L3 B4.3 = layer 3, bead 4, part 3 after an interruption; also L…_B… or "Layer … Bead …"), layer diameter = second-to-last number of the file name (…_764.000_694.000_0), pass from the schedule name. Weld time = duration of the log; wire = wire feed integrated over the whole weld, Ø ${settings.wireDiameter} mm, density ${settings.wireDensity} g/cm³; shielding gas = ${settings.gasFlow} l/min (${settings.gasType}) × weld time, without pre- and post-flow.`, s: XL_STYLE.note }]);
+            sheet.row(groupRow + 1, [{ v: `Process factor k = ${settings.processFactor}. Columns E–P correspond to row 4 (Q–AB) of each evaluation workbook; headers corrected (W–Y: instantaneous Method A, Z–AB: Method C). Bead from the file name (L3-B4.3 = layer 3, bead 4, part 3 after an interruption; also L…_B… or "Layer … Bead …"), layer diameter = second-to-last number of the file name (…_764.000_694.000_0), pass from the schedule name. Weld time = duration of the log; wire = wire feed integrated over the whole weld, Ø ${settings.wireDiameter} mm, density ${settings.wireDensity} g/cm³; shielding gas = ${settings.gasFlow} l/min (${settings.gasType}) × weld time, without pre- and post-flow.`, s: XL_STYLE.note }]);
             return xlBuildWorkbook([{ sheet }]);
         }
     </script>

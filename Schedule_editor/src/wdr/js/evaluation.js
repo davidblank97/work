@@ -358,7 +358,7 @@
                 cap: "Cap", wingcap: "Cap" }[namingPassType(text)] || "Other";
         }
 
-        // "…Test 2 L3 B4.3_…", "…_L21_B42…" oder "Layer 7 Bead 12" -> { label, layer, bead, part }
+        // "…Test 2-L3-B4.3_…", "…L3 B4.3…", "…_L21_B42…" oder "Layer 7 Bead 12" -> { label, layer, bead, part }
         // Kennwoerter fuer Lage/Raupe und das Teil-Trennzeichen aus dem Benennungs-Schema (namingBeadPattern)
         // ".3" = Teil der Raupe (nach jeder Unterbrechung weitergezaehlt), 0 ohne Teil
         function wdrBeadId(...texts) {

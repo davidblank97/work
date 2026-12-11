@@ -35,7 +35,7 @@
             "Case does not matter, umlauts count as ue/oe/ae.",
             "A word must start a word in the name and end there; a trailing * allows more letters (rueck* = Ruecklauf).",
             "A space in a word, or a change between letters and digits, allows -, _ or a space in the name (hot 2 = Hot-2, Hot2).",
-            "wdr: words for layer and bead in the WDR log name (L3 B4.2) and the character before the part number."
+            "wdr: words for layer and bead in the WDR log name (Test-L3-B4.2) and the character before the part number."
         ];
 
         function namingNormalize(text) {
