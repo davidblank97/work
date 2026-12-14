@@ -4,6 +4,7 @@ Die Suite fasst den **Schedule Editor**, den **WDR Converter** (Welddata Convert
 
 ## Neu in Version 3.6
 
+- **Weld Cross-Section** ist nicht mehr in Entwicklung: eigene grosse Karte bei den Hauptwerkzeugen, kein Hinweis mehr beim Oeffnen.
 - **Comparison:** Filter `Section` (ein Abschnitt oder ein Segment) und Schalter `Show hidden parameters`.
 - **WPS-Daten (141-m):** Beim Einlesen der WPS werden auch Grundwerkstoff, Rohr-Ø, Wand-/Nahtdicke, Schweisszusatz mit Ø, Schutzgas, Wurzelschutz, Vorwaerm- und Zwischenlagentemperatur, Schweissposition und Revision gelesen, nur fuer den mechanisierten Prozess. Die Felder sind editierbar und stehen in der Programmuebersicht (siehe „WPS-Import und -Pruefung“).
 - **Hinweise aus der WPS als Notes:** Die „General Mechanised Welding Notes“ (bzw. im Formular die „Bemerkungen / Remarks“) werden gelesen und erscheinen in der Programmuebersicht unter „Notes“. Jeder Hinweis laesst sich abwaehlen oder aendern.
@@ -80,7 +81,7 @@ Die Suite fasst den **Schedule Editor**, den **WDR Converter** (Welddata Convert
 
 ## Start
 
-`Lib_Schedule_Editor_v3_6.html` in einem aktuellen Browser oeffnen. Es erscheint eine **Startseite** mit den Hauptwerkzeugen (Schedule Editor, WDR Converter, Pendant Layout) und darunter, kompakt und gekennzeichnet, den Werkzeugen in Entwicklung (Chainset Editor, Weld Cross-Section):
+`Lib_Schedule_Editor_v3_6.html` in einem aktuellen Browser oeffnen. Es erscheint eine **Startseite** mit den Hauptwerkzeugen (Schedule Editor, Weld Cross-Section, WDR Converter, Pendant Layout) und darunter, kompakt und gekennzeichnet, dem Werkzeug in Entwicklung (Chainset Editor):
 
 - **Schedule Editor:** Liburdi-Schedule-XML-Dateien bearbeiten, vergleichen und speichern (Beschreibung ab „Aufbau der Oberflaeche“).
 - **WDR Converter:** Schweissdaten-Aufzeichnungen (Liburdi Data Logs, CSV) auswerten: je CSV eine Heat-Input-Auswertung als Excel-Datei plus eine Sammeltabelle aller Raupen (siehe „WDR Converter: Heat-Input-Auswertung“), oder wie bisher nur die Rohdaten als .xlsx. Chrome/Edge fragen beim Start nach einem Zielordner und schreiben die Dateien direkt dorthin; andere Browser laden ein ZIP herunter. XML-Dateien werden unveraendert kopiert.
@@ -236,7 +237,7 @@ Bearbeitet die Tastenbelegung des Pendants (Datei `key_layout_*.xml`). Ursprueng
 
 ## Chainset Editor
 
-**Hinweis:** Chainset Editor und Weld Cross-Section sind noch in der Entwicklungsphase. Beim Oeffnen erscheint ein entsprechender Hinweis; die Ergebnisse vor dem Einsatz an der Maschine pruefen.
+**Hinweis:** Der Chainset Editor ist noch in der Entwicklungsphase. Beim Oeffnen erscheint ein entsprechender Hinweis; die Ergebnisse vor dem Einsatz an der Maschine pruefen.
 
 Reiht die im Schedule Editor geladenen Schedules zu einem **Chainset** aneinander (Datei `Chainsets/NNNN-Name.xml` der Maschine, Schema `CHAINSET.XDR` 1.5.0.0).
 

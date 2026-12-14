@@ -34,7 +34,7 @@
             }
 
             // Apps in Entwicklung: beim Wechsel dorthin ein Hinweis (Tests schalten ihn mit window.__suiteSkipDevNotice ab)
-            const DEV_APPS = ["chainset", "crosssection"];
+            const DEV_APPS = ["chainset"];
             const notice = document.getElementById("dev-notice");
             const noticeOk = document.getElementById("devNoticeOk");
             let lastRoute = null;

@@ -160,9 +160,10 @@
             text-transform: uppercase;
         }
 
+        /* Vier Hauptwerkzeuge: 2 x 2 (schmal: untereinander) */
         .app-cards {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
             gap: 16px;
         }
 
@@ -406,6 +407,19 @@
                     <p>Edit, compare and save Liburdi schedule XML files: segments, heat input, batch save.</p>
                     <span class="app-open">Open Schedule Editor →</span>
                 </a>
+                <a class="app-card" href="#crosssection" data-app="crosssection">
+                    <span class="app-running" data-running="crosssection" hidden>Open</span>
+                    <span class="app-icon" aria-hidden="true">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M2 5h6.5l2 13h3l2-13H22" />
+                            <path d="M11 15.5h2M10.5 12.5h3M10 9.5h4" />
+                            <path d="M2 19.5h20" />
+                        </svg>
+                    </span>
+                    <h2>Weld Cross-Section</h2>
+                    <p>Show the bevel and the pass layout: root, hot passes, fill, compensation and cap from the loaded schedules.</p>
+                    <span class="app-open">Open Weld Cross-Section →</span>
+                </a>
                 <a class="app-card" href="#wdr" data-app="wdr">
                     <span class="app-running" data-running="wdr" hidden>Open</span>
                     <span class="app-icon" aria-hidden="true">
@@ -449,20 +463,6 @@
                     <p>Chain the schedules loaded in the Schedule Editor into a chainset; forward and return travel shown in colour.</p>
                     <span class="app-dev-badge">In development</span>
                     <span class="app-open">Open Chainset Editor →</span>
-                </a>
-                <a class="app-card" href="#crosssection" data-app="crosssection">
-                    <span class="app-running" data-running="crosssection" hidden>Open</span>
-                    <span class="app-icon" aria-hidden="true">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M2 5h6.5l2 13h3l2-13H22" />
-                            <path d="M11 15.5h2M10.5 12.5h3M10 9.5h4" />
-                            <path d="M2 19.5h20" />
-                        </svg>
-                    </span>
-                    <h2>Weld Cross-Section</h2>
-                    <p>Show the bevel and the pass layout: root, hot passes, fill, compensation and cap from the loaded schedules.</p>
-                    <span class="app-dev-badge">In development</span>
-                    <span class="app-open">Open Weld Cross-Section →</span>
                 </a>
             </nav>
         </div>
