@@ -3622,6 +3622,84 @@
             font-size: 12.5px;
         }
 
+        .wps-info {
+            margin: 2px 0 12px;
+        }
+
+        .wps-info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 6px 16px;
+        }
+
+        .wps-info-field {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+            color: var(--text-muted);
+            font-size: 12.5px;
+        }
+
+        .wps-info-field span {
+            flex: 0 0 128px;
+        }
+
+        .wps-info-field input {
+            flex: 1 1 auto;
+            min-width: 0;
+            padding: 3px 6px;
+            font-size: 12px;
+        }
+
+        .wps-notes-title {
+            margin-top: 12px;
+        }
+
+        .wps-weld-notes {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            max-height: 320px;
+            overflow-y: auto;
+        }
+
+        .wps-weld-note {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            align-items: start;
+            gap: 8px;
+        }
+
+        .wps-weld-note input[type="checkbox"] {
+            margin-top: 7px;
+        }
+
+        .wps-weld-note textarea {
+            width: 100%;
+            min-height: 28px;
+            field-sizing: content;
+            resize: vertical;
+            padding: 4px 6px;
+            font: inherit;
+            font-size: 12px;
+        }
+
+        .wps-weld-note textarea.is-unused {
+            opacity: 0.5;
+            text-decoration: line-through;
+        }
+
+        .overview-wps-notes-hint {
+            margin: 0 0 6px;
+            color: var(--text-muted);
+            font-size: 12px;
+        }
+
+        .overview-wps-notes-hint:empty {
+            display: none;
+        }
+
         .wps-note {
             margin: 0 0 6px;
             color: var(--warning);

@@ -4,6 +4,8 @@ Die Suite fasst den **Schedule Editor**, den **WDR Converter** (Welddata Convert
 
 ## Neu in Version 3.6
 
+- **WPS-Daten (141-m):** Beim Einlesen der WPS werden auch Grundwerkstoff, Rohr-Ø, Wand-/Nahtdicke, Schweisszusatz mit Ø, Schutzgas, Wurzelschutz, Vorwaerm- und Zwischenlagentemperatur, Schweissposition und Revision gelesen, nur fuer den mechanisierten Prozess. Die Felder sind editierbar und stehen in der Programmuebersicht (siehe „WPS-Import und -Pruefung“).
+- **Hinweise aus der WPS als Notes:** Die „General Mechanised Welding Notes“ (bzw. im Formular die „Bemerkungen / Remarks“) werden gelesen und erscheinen in der Programmuebersicht unter „Notes“. Jeder Hinweis laesst sich abwaehlen oder aendern.
 - **WDR Converter:** Raupen wie `L3-B4.3` (Lage 3, Raupe 4, Teil 3 nach Unterbrechung) werden erkannt und nach Teil sortiert; neue Summary-Spalte **Layer diameter** (vorletzte Zahl im Dateinamen); Knopf „?“ in Panel 1 erklaert das Dateinamen-Schema.
 
 ## Neu in Version 3.5
@@ -118,7 +120,7 @@ Heat Input und WPS stehen auf **einer Seite**, von oben nach unten im Ablauf: Sc
 
 **Zuklappen:** Sobald eine WPS uebernommen ist (`Apply`), sind „WPS document“ und „WPS ranges in use“ zugeklappt; rechts im Titel steht eine Kurzinfo (z. B. „WPS HIC-O01-1P · 4 passes“). Ein Klick auf den Titel oder auf einen Schritt der Leiste klappt sie wieder auf. Waehrend ein Entwurf offen ist, bleiben sie offen. Beim Bearbeiten bleibt die Seite an ihrer Scroll-Position.
 
-**WPS entfernen:** Ist eine WPS uebernommen, steht in „WPS document“ rechts der Knopf `Remove WPS`. Nach einer Rueckfrage werden die gespeicherte WPS (Bereiche, Zuordnung der Schedules, Pruefmodus) und die Zielbereiche aus der WPS geloescht; WPS-Pruefung und WPS-Abschnitt der Programmuebersicht entfallen. Eigene Zielbereiche (Own target ranges) und die Schedules selbst bleiben unveraendert. Danach kann eine andere WPS geladen werden.
+**WPS entfernen:** Ist eine WPS uebernommen, steht in „WPS document“ rechts der Knopf `Remove WPS`. Nach einer Rueckfrage werden die gespeicherte WPS (Bereiche, Zuordnung der Schedules, Pruefmodus) und die Zielbereiche aus der WPS geloescht; WPS-Pruefung und die WPS-Bloecke der Programmuebersicht entfallen. Eigene Zielbereiche (Own target ranges) und die Schedules selbst bleiben unveraendert. Danach kann eine andere WPS geladen werden.
 
 **Schritt-Leiste:** Oben zeigt eine Leiste die fuenf Schritte `Load WPS` → `Check ranges` → `Assign schedules` → `Apply` → `Check and fit`. Gruen = erledigt, orange = offen, gelb = Hinweis (z. B. „2 not assigned“, „3 outside“). Ein Klick auf einen Schritt springt zum passenden Bereich. Eine leere Lage ohne zugeordnete Schedules (z. B. die Hand-Wurzel) zaehlt nicht als offener Punkt.
 
@@ -133,6 +135,14 @@ Liest die Parametertabelle einer **WPS als digitale PDF** ein (Text markierbar; 
    - Lauf-Tabellen wie „Mechanised Orbital Parameters“ (RCC-M-WPS, z. B. BPT-0000131115): eine Zeile je Lauf („Run 3+“, „Run 4+“), auch wenn ein Lauf ueber mehrere Textzeilen geht oder die Zahlen in der PDF Zeichen fuer Zeichen stehen. Tabellen mit Handschweissen (141, z. B. „Manual Parameters“) werden uebersprungen.
    - **Getrennte Bereiche fuer Puls (P) und Grund (B)** (z. B. Strom B 140–250 / P 180–290 A, Drahtvorschub B=110–250 / P=150–270 cm/min) werden uebernommen: geprueft wird `pri_…` gegen P und `bkg_…` gegen B; in der Tabelle sind beide Bereiche einzeln editierbar, Fit Overrides/Fit Values richten sich ebenfalls danach.
    - Enthaelt die PDF mehrere WPS (z. B. HIC-O01-1P auf Seite 24 und HIC-O01-2P auf Seite 27), kann die WPS ausgewaehlt werden; die WPS-Nummer wird aus dem Kopf gelesen.
+   - **WPS details (141-m):** Aus dem Kopf der WPS werden zusaetzlich Revision, Grundwerkstoff, Rohr-Ø, Wand-/Nahtdicke, Schweisszusatz, Zusatz-Ø, Schutzgas, Wurzelschutz (Spuelgas), Vorwaerm- und Zwischenlagentemperatur und Schweissposition gelesen.
+     - Bei Formularen zaehlen nur die m-141-Spalten. Steht beim Spuelgas nur „./.“, wird „none“ eingetragen.
+     - Bei RCC-M-WPS gilt fuer den Zusatz die Angabe „(Fill/Cap)“; der Draht-Ø kommt aus der 141-m-Zeile. Fussnoten wie „(*6)“ werden eingesetzt, wenn sie das Orbitalschweissen betreffen (z. B. Schutzgas).
+     - Die Felder stehen ueber den Karten und lassen sich aendern; nicht gefundene Felder bleiben leer. Gespeichert wird mit `Apply`.
+     - In der Programmuebersicht stehen sie im Block „WPS – key data (141-m)“ vor der WPS-Pruefung.
+   - **Welding notes from the WPS:** Der Abschnitt „General Mechanised Welding Notes“ wird gelesen, ein Hinweis je Nummer; Hinweise ueber zwei Zeilen werden zusammengefasst. Bei Formularen gelten die Zeilen unter „Bemerkungen / Remarks“; Zeilen nur fuer das Handschweissen („141: …“) entfallen.
+     - Die Hinweise stehen unter den WPS details. Das Haekchen bestimmt, ob ein Hinweis in die Programmuebersicht kommt; der Text laesst sich aendern. Gespeichert wird mit `Apply`.
+     - In der Programmuebersicht stehen sie unter „Notes“ nach Head und Track diameter und vor den eigenen Notes. Der Dialog „Program overview“ zeigt an, wie viele Hinweise aus der WPS dazukommen.
 2. **Pruefen und korrigieren:**
    - Die erkannten Werte stehen unter „Ranges per pass“ als **Karten**, eine Karte je Lage: oben Name, Lagentyp, ✕ (Lage entfernen) und die zugeordneten Schedules, darunter je Parameter eine Zeile mit Min, Max und Einheit (bei getrennten Bereichen je eine Zeile fuer P/B bzw. In/Out). Mit **Split** neben einer Zeile (Strom, Spannung, Vorschub, Draht: P/B; Dwell: In/Out) lassen sich Puls- und Grundwert auch von Hand getrennt eintragen: Beide Zeilen starten mit dem bisherigen Bereich. **Join** fasst sie wieder zu einem Bereich zusammen, der beide umfasst. Die Pruefung und Fit Overrides / Fit Values messen Puls- und Grundwerte dann jeweils an ihrem eigenen Bereich. Die Karten passen sich der Fensterbreite an, nichts muss quer gescrollt werden. Der gelesene Text ist zum Vergleich aufklappbar.
    - Die Leiste mit `+ Add row`, `Apply` und `Discard` bleibt beim Scrollen unten sichtbar. Solange Aenderungen nicht uebernommen sind, steht dort „Changes not applied yet“.

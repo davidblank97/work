@@ -28,6 +28,24 @@
         };
         const WPS_SUB_PARTS = ["pri", "bkg", "in", "out"];
         const WPS_PART_TAGS = { pri: "P", bkg: "B", in: "In", out: "Out" };
+        // Kopfdaten der WPS fuer den mechanisierten Prozess (141-m), Reihenfolge = Anzeige. pattern: Beschriftung im
+        // Kopf (deutsch/englisch, beide Layouts); Felder ohne pattern kommen aus den Lagenspalten bzw. Laufzeilen.
+        const WPS_INFO_FIELDS = {
+            revision: { label: "Revision", pattern: /^(rev\.?|revision|revisionsstand)\s*:?$/i },
+            material: { label: "Base material", pattern: /^(werkstoff|grundwerkstoff|material|base material|parent material) ?[12]?\s*:?$/i },
+            diameter: { label: "Pipe Ø", pattern: /^(durchmesser|diameter|diameter range ?ø?|(au(ß|ss)en|rohr)durchmesser|outside diameter|pipe diameter)\s*:?$/i },
+            thickness: { label: "Wall / weld thickness", pattern: /^(nahtdicke|wanddicke|weld thickness|wall thickness|(material )?thickness range)\s*:?$/i },
+            filler: { label: "Filler metal", pattern: /^(manufacturer|designation)( \((fill\/cap|fill|cap)\))?\s*:?$/i },
+            fillerDiameter: { label: "Filler Ø" },
+            shieldingGas: { label: "Shielding gas", pattern: /^(shielding type|shielding gas|schutzgas)\s*:?$/i },
+            backingGas: { label: "Backing gas", pattern: /^(purging type|purge gas|backing gas|sp(ü|ue)lgas|formiergas|wurzelschutz)\s*:?$/i },
+            preheat: { label: "Preheat", pattern: /^(vorw(ä|ae)rmtemperatur:?( ?t ?p)?|preheat(ing)?( temperature| temp\.?| min\.?)?)\s*:?$/i },
+            interpass: { label: "Interpass", pattern: /^(zwischenlagentemp\w*\.?:?( ?t)?|inter ?-?pass( temperature| temp\.?| max\.?)?)\s*:?$/i },
+            position: { label: "Welding position", pattern: /^(schwei(ß|ss)position|welding position|position)\s*:?$/i }
+        };
+        const WPS_INFO_KEYS = Object.keys(WPS_INFO_FIELDS);
+        // Beschriftungen anderer Kopf-Felder: hier endet ein Wert in derselben Zeile.
+        const WPS_INFO_STOP = /^(fillet|transfer mode|deposited|flow rate|application|control|soak|rate of|method|spec\b|post-heating|nozzle|technique|run width|tungsten|backing\b|gouging|stick-out|joint type|process|w\d\.?-?gr|mat\.? ?\d-?gr)/i;
         let wpsDraft = null;          // eingelesene, noch nicht uebernommene WPS
         let pdfJsPromise = null;
 
@@ -40,7 +58,25 @@
                 const scale = range => ["min", "max"].forEach(bound => { if (range && range[bound] !== null) range[bound] = Number((range[bound] * 100).toPrecision(6)); });
                 rows.forEach(row => { scale(row.wire); scale(row.wire.pri); scale(row.wire.bkg); });
             }
-            return { ...stored, wireUnit: "cm/min", checkMode: stored.checkMode === "mean" ? "mean" : "separate", rows };
+            return { ...stored, wireUnit: "cm/min", checkMode: stored.checkMode === "mean" ? "mean" : "separate", rows, info: normalizeWpsInfo(stored.info), weldNotes: normalizeWpsWeldNotes(stored.weldNotes) };
+        }
+
+        // Hinweise aus der WPS (fuer die Notes der Programmuebersicht): { text, use }; use = in der Uebersicht zeigen.
+        function normalizeWpsWeldNotes(list) {
+            return (Array.isArray(list) ? list : [])
+                .map(note => (typeof note === "string" ? { text: note, use: true } : { text: String(note?.text ?? ""), use: note?.use !== false }))
+                .map(note => ({ text: note.text.replace(/[ \t]+/g, " ").trim(), use: note.use }))
+                .filter(note => note.text);
+        }
+
+        // Kopfdaten: nur bekannte Felder, nur nicht leere Texte.
+        function normalizeWpsInfo(info) {
+            const result = {};
+            WPS_INFO_KEYS.forEach(key => {
+                const value = typeof info?.[key] === "string" ? info[key].replace(/\s+/g, " ").trim() : "";
+                if (value) result[key] = value;
+            });
+            return result;
         }
 
         function saveWpsStore(store) {
@@ -174,6 +210,8 @@
             if (/schwei(ß|ss)geschw|vorschub|travel|welding speed|geschwindigkeit/.test(value)) return "travel";
             if (/spannung|voltage|\bu\b ?\(?v\)?/.test(value)) return "voltage";
             if (/strom|current|\bi\b ?\(?a\)?|ampere|amperage/.test(value)) return "current";
+            if (/^(size|durchmesser|diameter|ø)\b/.test(value)) return "size";
+            if (/^(consumable|zusatz|schwei(ß|ss)zusatz|filler)/.test(value)) return "consumable";
             if (/raupe|lage|pass|run|layer|bead/.test(value)) return "pass";
             return null;
         }
@@ -313,9 +351,51 @@
                 Object.entries(units).forEach(([field, unit]) => {
                     if (unit && WPS_FIELDS[field].units[unit] !== 1) notes.push(`${WPS_FIELDS[field].label}: converted from ${unit} to ${WPS_FIELDS[field].unit}.`);
                 });
-                if (rows.length) forms.push({ page: pageNumber, wpsNumber, rows, notes });
+                if (rows.length) forms.push({ page: pageNumber, wpsNumber, rows, notes, info: wpsFormColumnInfo(items, headerY, mechanized ? columns.filter(column => /^m-/i.test(column.process)) : columns, inColumn) });
             });
             return forms;
+        }
+
+        // Kopfdaten aus den Lagenspalten des Formulars (nur die uebernommenen Spalten, z. B. m-141): Schweisszusatz
+        // (Hersteller, Bezeichnung, Norm), Draht-Ø, Schutzgas (Gruppe, Menge min–max), Spuelgas. "./." = keine Angabe.
+        function wpsFormColumnInfo(items, headerY, columns, inColumn) {
+            const labelOf = pattern => items.find(item => item.x < 170 && item.y < headerY && pattern.test(item.str.trim()));
+            const twinOf = label => items.find(item => Math.abs(item.x - label.x) < 4 && item.y < label.y - 3 && item.y > label.y - 16);
+            const bandItems = (column, top, bottom) => items
+                .filter(item => item.y <= top && item.y >= bottom && item.x > 200 && inColumn(item, column) && !/^\.\/\.$/.test(item.str.trim()))
+                .sort((a, b) => b.y - a.y || a.x - b.x);
+            const unique = list => [...new Set(list.filter(Boolean))].join(" / ");
+            const info = {};
+            const filler = labelOf(/^(schwei(ß|ss)zusatz|welding material|filler)/i);
+            const wire = labelOf(/^((draht|wire).*(durchmesser|diameter))/i);
+            if (filler && wire && wire.y < filler.y) {
+                info.filler = unique(columns.map(column => bandItems(column, filler.y + 2, wire.y + 3).map(item => item.str.trim()).join(" · ")));
+            }
+            const band = label => {
+                const twin = twinOf(label);
+                return { top: label.y + 2, bottom: twin ? twin.y - 1 : label.y - 3 };
+            };
+            if (wire) {
+                const { top, bottom } = band(wire);
+                const value = unique(columns.map(column => bandItems(column, top, bottom).map(item => item.str.trim()).join(" ")));
+                if (value) info.fillerDiameter = `${value} mm`;
+            }
+            const gas = labelOf(/^(schutzgas|shielding gas)/i);
+            if (gas) {
+                const { top, bottom } = band(gas);
+                info.shieldingGas = unique(columns.map(column => {
+                    const found = bandItems(column, top, bottom);
+                    const flow = found.filter(item => wpsNumberValue(item.str.trim()) !== null).map(item => item.str.trim());
+                    const group = found.filter(item => wpsNumberValue(item.str.trim()) === null).map(item => item.str.trim()).join(" ");
+                    return [group, flow.length ? `flow ${flow.join("–")}` : ""].filter(Boolean).join(" · ");
+                }));
+            }
+            const backing = labelOf(/^(sp(ü|ue)lgas|formiergas|backing gas|purg)/i);
+            if (backing && columns.length) {
+                const { top, bottom } = band(backing);
+                info.backingGas = unique(columns.map(column => bandItems(column, top, bottom).map(item => item.str.trim()).join(" "))) || "none";
+            }
+            return normalizeWpsInfo(info);
         }
 
         // Lauf-Tabellen (z. B. RCC-M-WPS "Mechanised Orbital Parameters"): eine Zeile je Lauf ("3+", "4+"), ein Lauf
@@ -438,6 +518,8 @@
                         });
                         if (found < 2) return;
                         row.process = process;
+                        row.size = (raw.cells.size || "").replace(/\s+/g, " ").trim();
+                        row.consumable = (raw.cells.consumable || "").replace(/\s+/g, " ").trim();
                         rows.push(row);
                     });
                     if (!rows.length) return;
@@ -461,16 +543,179 @@
                     forms.forEach(form => form.notes.unshift(`Manual runs skipped (only mechanized processes, 141-m, are imported) – ${skipped.join("; ")}.`));
                 }
             }
-            forms.forEach(form => form.rows.forEach(row => { if (row.process) row.label = `${row.label} (${row.process})`; delete row.process; }));
+            // Kopfdaten aus den uebernommenen Laeufen: Draht-Ø ("Size") und Zusatz ("Consumable", nur falls der Kopf keinen nennt)
+            forms.forEach(form => {
+                const unique = key => [...new Set(form.rows.map(row => row[key]).filter(Boolean))].join(" / ");
+                form.info = normalizeWpsInfo({ fillerDiameter: unique("size") ? `${unique("size")} mm` : "" });
+                form.fillerFallback = unique("consumable");
+            });
+            forms.forEach(form => form.rows.forEach(row => {
+                if (row.process) row.label = `${row.label} (${row.process})`;
+                delete row.process;
+                delete row.size;
+                delete row.consumable;
+            }));
             return forms.filter(form => form.rows.length);
         }
 
         function parseWpsDocument(lines) {
             const forms = [...parseWpsForms(lines), ...parseWpsRunTables(lines)].sort((a, b) => a.page - b.page);
             if (forms.length) {
-                return { wpsNumber: forms[0].wpsNumber, rows: forms[0].rows, notes: forms[0].notes, forms, formIndex: 0 };
+                // Kopfdaten je Formular: Seite der Tabelle, dann die Seiten davor bis zum vorigen Formular.
+                // Werte aus den Lagenspalten/Laufzeilen gehen vor; der Zusatz aus der Laufzeile nur, wenn der Kopf keinen nennt.
+                forms.forEach((form, index) => {
+                    const first = index > 0 && forms[index - 1].page < form.page ? forms[index - 1].page + 1 : (index > 0 ? form.page : 1);
+                    const info = { ...parseWpsInfo(lines, form.page, first, form.wpsNumber), ...form.info };
+                    if (!info.filler && form.fillerFallback) info.filler = form.fillerFallback;
+                    form.info = normalizeWpsInfo(info);
+                    form.weldNotes = parseWpsWeldNotes(lines, form.page, first);
+                    delete form.fillerFallback;
+                });
+                return { wpsNumber: forms[0].wpsNumber, rows: forms[0].rows, notes: forms[0].notes, info: forms[0].info, weldNotes: forms[0].weldNotes, forms, formIndex: 0 };
             }
-            return parseWpsRowTable(lines);
+            const parsed = parseWpsRowTable(lines);
+            const pages = lines.map(line => line.page);
+            parsed.info = pages.length ? parseWpsInfo(lines, Math.max(...pages), Math.min(...pages), parsed.wpsNumber) : {};
+            parsed.weldNotes = pages.length ? parseWpsWeldNotes(lines, Math.max(...pages), Math.min(...pages)) : [];
+            return parsed;
+        }
+
+        // Hinweise zum mechanisierten Schweissen: Abschnitt "General Mechanised Welding Notes" (nummerierte Liste) oder
+        // im Formular "Bemerkungen / Remarks" (eine Zeile je Hinweis; beginnt eine Zeile klein und endet die Zeile davor
+        // nicht mit einem Punkt, gehoert sie dazu; Hinweise nur fuer das Handschweissen "141: …" entfallen). Der Abschnitt endet an der naechsten
+        // Ueberschrift (weiter rechts), an der Fusszeile oder an "Pruefung"/"Examination". Seiten wie bei parseWpsInfo.
+        function parseWpsWeldNotes(lines, page, firstPage) {
+            const heading = /general mechani[sz]ed (welding )?notes|mechani[sz]ed welding notes|bemerkungen ?\/ ?remarks/i;
+            for (let number = page; number >= Math.max(Math.min(firstPage, page), page - 2); number--) {
+                const pageLines = lines.filter(line => line.page === number).sort((a, b) => b.y - a.y);
+                const start = pageLines.findIndex(line => heading.test(line.text));
+                if (start < 0) continue;
+                const below = pageLines.slice(start + 1);
+                if (!below.length) continue;
+                const left = Math.min(...below.slice(0, 3).map(line => line.items[0].x));
+                const section = [];
+                for (const line of below) {
+                    if (line.items[0].x > left + 80 || /©|page \d+ of \d+|^(pr(ü|ue)fung|examination|datum|date|erstellt|prepared)\b/i.test(line.text)) break;
+                    section.push(line);
+                }
+                const isNumber = item => /^\d{1,3}$/.test(item.str.trim()) && item.x <= left + 5;
+                const numberOf = line => (isNumber(line.items[0]) ? line.items[0] : null);
+                const textOf = line => line.items.filter(item => item !== numberOf(line)).map(item => item.str.trim()).join(" ");
+                const notes = [];
+                const numbered = section.filter(numberOf);
+                if (numbered.length >= 2) {
+                    // Bloecke nach Zeilenabstand: innerhalb eines Hinweises enger als zwischen zwei Nummern. Steht die Nummer
+                    // mittig neben einem zweizeiligen Text, liegt sie im selben Block; sonst gehoeren Zeilen zur Nummer davor.
+                    const limit = Math.min(...numbered.slice(1).map((line, index) => numbered[index].y - line.y)) * 0.7;
+                    const blocks = [];
+                    section.forEach((line, index) => {
+                        if (index === 0 || section[index - 1].y - line.y > limit) blocks.push([]);
+                        blocks[blocks.length - 1].push(line);
+                    });
+                    blocks.forEach(block => {
+                        const parts = [];
+                        block.forEach(line => {
+                            if (numberOf(line) && parts.length && (block.filter(numberOf).length > 1)) {
+                                notes.push(parts.splice(0).join(" "));
+                            }
+                            const text = textOf(line);
+                            if (text) parts.push(text);
+                        });
+                        if (parts.length) notes.push(parts.join(" "));
+                    });
+                } else {
+                    section.forEach(line => {
+                        const text = textOf(line);
+                        const previous = notes[notes.length - 1];
+                        if (previous && /^[a-zäöü]/.test(text) && !/^m-?\d/i.test(text) && !/[.!?]$/.test(previous)) notes[notes.length - 1] += ` ${text}`;
+                        else notes.push(text);
+                    });
+                }
+                return normalizeWpsWeldNotes(notes.filter(text => !/^141\s*[:/]/.test(text)).slice(0, 60));
+            }
+            return [];
+        }
+
+        // Kopfdaten (WPS_INFO_FIELDS) aus dem Text: Beschriftung, Wert rechts daneben bis zur naechsten Beschriftung
+        // oder einer grossen Luecke. Zweisprachige Formulare (deutsche Zeile, englische darunter): der Wert steht
+        // zwischen den beiden Zeilen. Fussnoten "(*n)" werden entfernt; nennt die Fussnote den mechanisierten Prozess
+        // (Orbital, Mechanised, 141-m), ersetzt ihr Text den Wert. Seiten: page, dann rueckwaerts bis firstPage (hoechstens 2).
+        function parseWpsInfo(lines, page, firstPage, wpsNumber = "") {
+            const info = {};
+            const revision = String(wpsNumber || "").match(/\brev(?:ision)?\.?\s*([A-Z0-9]{1,5})\b/i);
+            if (revision) info.revision = revision[1];
+            const pageList = [];
+            for (let number = page; number >= Math.max(Math.min(firstPage, page), page - 2); number--) pageList.push(number);
+            const noteLines = lines.filter(line => pageList.includes(line.page));
+            const isLabel = item => {
+                const text = item.str.trim();
+                return /:$/.test(text) || WPS_INFO_STOP.test(text) || WPS_INFO_KEYS.some(key => WPS_INFO_FIELDS[key].pattern?.test(text));
+            };
+            const clean = text => text.replace(/\(\*\d+\)/g, " ").replace(/\.\/\./g, " ").replace(/\s+/g, " ").replace(/^[\s&,;–-]+|[\s&,;–-]+$/g, "").trim();
+            // Fussnote "(*n)" -> Text bis zur naechsten Fussnote, nur wenn sie den mechanisierten Prozess nennt
+            const mechanisedNote = (raw, ownLine) => {
+                const markers = [...new Set((raw.match(/\(\*\d+\)/g) || []))];
+                for (const marker of markers) {
+                    const escaped = marker.replace(/[()*]/g, "\\$&");
+                    for (const line of noteLines) {
+                        if (line === ownLine) continue;
+                        const match = line.text.match(new RegExp(`(?:^|\\s)${escaped}\\s*(.+?)(?=\\s\\(\\*\\d+\\)|$)`));
+                        if (match && /orbital|mechani[sz]|141-m|m-141/i.test(match[1]) && /[a-z]{3}/i.test(match[1])) return clean(match[1]);
+                    }
+                }
+                return "";
+            };
+            // Werte rechts der Beschriftung in einer Zeile; "Flow Rate" wird als Menge angehaengt.
+            const sameLine = (label, lineItems) => {
+                const parts = [];
+                let flow = null;
+                let last = label.x + label.w;
+                for (const item of lineItems.filter(candidate => candidate.x > label.x + 1).sort((a, b) => a.x - b.x)) {
+                    if (item.x - last > 50 && parts.length) break;
+                    if (/^flow rate/i.test(item.str.trim()) && flow === null) { flow = []; last = item.x + item.w; continue; }
+                    if (isLabel(item)) break;
+                    (flow || parts).push(item.str.trim());
+                    last = item.x + item.w;
+                }
+                return { raw: parts.join(" "), flow: flow ? flow.join(" ") : "" };
+            };
+            const used = new Set();
+            const valueOf = (label, items) => {
+                const line = noteLines.find(candidate => candidate.items.includes(label));
+                // Zweisprachig: englische Beschriftung direkt darunter in derselben Spalte
+                const twin = items.find(item => item !== label && Math.abs(item.x - label.x) < 4 && item.y < label.y - 3 && item.y > label.y - 16);
+                if (twin) {
+                    const between = items.filter(item => item.y < label.y - 2.5 && item.y > twin.y + 2.5 && item.x > label.x + 40);
+                    const first = between.sort((a, b) => a.x - b.x)[0];
+                    if (first) {
+                        const result = sameLine({ x: first.x - 2, w: 0 }, between);
+                        if (clean(result.raw)) { used.add(twin); return { ...result, line }; }
+                    }
+                }
+                return { ...sameLine(label, line ? line.items : []), line };
+            };
+            WPS_INFO_KEYS.forEach(key => {
+                const pattern = WPS_INFO_FIELDS[key].pattern;
+                if (!pattern || info[key]) return;
+                const found = [];
+                for (const number of pageList) {
+                    const items = lines.filter(line => line.page === number).flatMap(line => line.items);
+                    for (const label of items) {
+                        if (used.has(label) || !pattern.test(label.str.trim())) continue;
+                        const { raw, flow, line } = valueOf(label, items);
+                        let value = mechanisedNote(`${raw} ${flow}`, line) || clean(raw);
+                        if (key === "revision" && !/^[A-Z0-9]{1,5}$/i.test(value)) continue;
+                        if (!value) continue;
+                        if (flow && /\d/.test(clean(flow)) && !value.includes(clean(flow))) value += ` · flow ${clean(flow)}`;
+                        if (!found.some(other => other.replace(/\s/g, "").toLowerCase() === value.replace(/\s/g, "").toLowerCase())) found.push(value);
+                        // Werkstoff 1 und 2, Hersteller und Bezeichnung: alle sammeln; sonst der erste Wert
+                        if (key !== "material" && key !== "filler") break;
+                    }
+                    if (found.length) break;
+                }
+                if (found.length) info[key] = found.join(key === "filler" ? " · " : " / ");
+            });
+            return normalizeWpsInfo(info);
         }
 
         // Tabelle mit einer Zeile je Lage (Kopfzeile mit Strom, Spannung, … als Spalten).
@@ -673,6 +918,8 @@
                 document: working.document || "",
                 wpsNumber: working.wpsNumber || "",
                 page: working.page ?? null,
+                info: normalizeWpsInfo(working.info),
+                weldNotes: normalizeWpsWeldNotes(working.weldNotes),
                 importedAt: new Date().toISOString(),
                 checkMode: previous?.checkMode || "separate",
                 rows: working.rows.map(normalizeWpsRow)
@@ -1359,10 +1606,70 @@
         // Alter Name: zeichnet die ganze Seite Heat Input & WPS neu (05-heat-input.js)
         function renderWps() { renderHeatTool(); }
 
+        // Kopfdaten der WPS (141-m) als editierbare Felder; Aenderungen gelten mit "Apply" wie die Bereiche.
+        function renderWpsInfoCard(working, markDirty) {
+            if (!working.info) working.info = {};
+            const box = document.createElement("div");
+            box.className = "wps-info";
+            box.id = "wpsInfoPanel";
+            const heading = document.createElement("h4");
+            heading.className = "wps-assign-title";
+            heading.textContent = "WPS details (141-m)";
+            const grid = document.createElement("div");
+            grid.className = "wps-info-grid";
+            WPS_INFO_KEYS.forEach(key => {
+                const field = document.createElement("label");
+                field.className = "wps-info-field";
+                const name = document.createElement("span");
+                name.textContent = WPS_INFO_FIELDS[key].label;
+                const input = document.createElement("input");
+                input.type = "text";
+                input.id = `wpsInfo-${key}`;
+                input.value = working.info[key] || "";
+                input.placeholder = "not found";
+                input.title = input.value;
+                input.oninput = () => { working.info[key] = input.value; input.title = input.value; markDirty(); };
+                field.append(name, input);
+                grid.appendChild(field);
+            });
+            box.append(heading, grid);
+            // Hinweise aus der WPS: Haekchen = in den Notes der Programmuebersicht zeigen, Text editierbar
+            if (!Array.isArray(working.weldNotes)) working.weldNotes = [];
+            if (working.weldNotes.length) {
+                const notesTitle = document.createElement("h4");
+                notesTitle.className = "wps-assign-title wps-notes-title";
+                const countText = () => `Welding notes from the WPS · ${working.weldNotes.filter(note => note.use).length} of ${working.weldNotes.length} in the program overview`;
+                notesTitle.textContent = countText();
+                const list = document.createElement("div");
+                list.className = "wps-weld-notes";
+                list.id = "wpsWeldNotes";
+                working.weldNotes.forEach((note, index) => {
+                    const row = document.createElement("div");
+                    row.className = "wps-weld-note";
+                    const use = document.createElement("input");
+                    use.type = "checkbox";
+                    use.checked = note.use;
+                    use.title = "Show this note in the program overview";
+                    use.setAttribute("aria-label", `Use note ${index + 1}`);
+                    const text = document.createElement("textarea");
+                    text.rows = 1;
+                    text.value = note.text;
+                    text.setAttribute("aria-label", `Note ${index + 1}`);
+                    text.classList.toggle("is-unused", !note.use);
+                    use.onchange = () => { note.use = use.checked; text.classList.toggle("is-unused", !note.use); notesTitle.textContent = countText(); markDirty(); };
+                    text.oninput = () => { note.text = text.value; markDirty(); };
+                    row.append(use, text);
+                    list.appendChild(row);
+                });
+                box.append(notesTitle, list);
+            }
+            return box;
+        }
+
         // WPS-Teil der Seite; der Heat Input kommt in den Platzhalter #heatInputSection (vor der WPS-Pruefung).
         function renderWpsSections(content) {
             const store = readWpsStore();
-            const working = wpsDraft || (store ? { document: store.document, wpsNumber: store.wpsNumber, page: store.page ?? null, rows: store.rows.map(normalizeWpsRow), notes: [], lines: null } : null);
+            const working = wpsDraft || (store ? { document: store.document, wpsNumber: store.wpsNumber, page: store.page ?? null, info: { ...store.info }, weldNotes: store.weldNotes.map(note => ({ ...note })), rows: store.rows.map(normalizeWpsRow), notes: [], lines: null } : null);
             // Neu geladene Schedules ohne Zeile einer gespeicherten WPS automatisch zuordnen (als Entwurf, mit Apply)
             if (store && !wpsDraft && working) {
                 const fresh = wpsUnassignedKeys(working.rows).filter(key => !wpsAutoSeen.has(key));
@@ -1436,7 +1743,7 @@
                     if (!lines.length) throw new Error("The PDF contains no text (scanned document?). Enter the values manually.");
                     const parsed = parseWpsDocument(lines);
                     wpsDraft = {
-                        document: file.name, wpsNumber: parsed.wpsNumber, page: parsed.forms?.[0]?.page ?? null,
+                        document: file.name, wpsNumber: parsed.wpsNumber, page: parsed.forms?.[0]?.page ?? null, info: { ...parsed.info }, weldNotes: normalizeWpsWeldNotes(parsed.weldNotes),
                         rows: assignWpsFiles(parsed.rows.map(normalizeWpsRow)), notes: parsed.notes, lines,
                         forms: parsed.forms || null, formIndex: 0
                     };
@@ -1512,7 +1819,7 @@
                 formSelect.onchange = () => {
                     const form = working.forms[Number(formSelect.value)];
                     Object.assign(working, {
-                        formIndex: Number(formSelect.value), page: form.page, wpsNumber: form.wpsNumber,
+                        formIndex: Number(formSelect.value), page: form.page, wpsNumber: form.wpsNumber, info: { ...form.info }, weldNotes: normalizeWpsWeldNotes(form.weldNotes),
                         rows: assignWpsFiles(form.rows.map(normalizeWpsRow)), notes: form.notes
                     });
                     wpsDraft = working;
@@ -1527,6 +1834,7 @@
                 line.textContent = note;
                 rangePanel.appendChild(line);
             });
+            rangePanel.appendChild(renderWpsInfoCard(working, () => markDirty()));
 
             let dirty = Boolean(wpsDraft);
             const applyBtn = document.createElement("button");
@@ -1711,7 +2019,7 @@
             }
             content.appendChild(rangePanel);
             if (collapsible) makeWpsCollapsible(rangePanel, "ranges", title,
-                `${working.wpsNumber ? `WPS ${working.wpsNumber} · ` : ""}${working.rows.length} passes`);
+                `${working.wpsNumber ? `WPS ${working.wpsNumber} · ` : ""}${working.info?.material ? `${working.info.material} · ` : ""}${working.rows.length} passes`);
             const heatSlot = document.createElement("div");
             heatSlot.id = "heatInputSection";
             content.appendChild(heatSlot);
