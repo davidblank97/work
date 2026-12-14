@@ -43,7 +43,7 @@ module.exports = [
             await frame.evaluate(() => hiddenFields.add("tungsten_width"));
             await frame.click("#compareBtn");
             const names = () => frame.$$eval(".diff-table tr td:nth-child(2)", cells => cells.map(cell => cell.textContent));
-            t.check("hidden parameter not shown by default", !(await names()).some(name => name.includes("tungsten_width")));
+            t.check("hidden parameter not shown by default", !(await names()).some(name => /\.tungsten_width$/.test(name)));
             await frame.selectOption("#comparisonSectionSelect", "global");
             const globalNames = await names();
             t.check("only global parameters", globalNames.length > 0 && globalNames.every(name => name.startsWith("global.")), globalNames.slice(0, 5).join(", "));

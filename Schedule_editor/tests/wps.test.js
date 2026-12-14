@@ -796,7 +796,8 @@ module.exports = [
             t.check("stored with pri/bkg, min/max = union", JSON.stringify(stored) === '{"min":60,"max":250,"pri":{"min":100,"max":250},"bkg":{"min":60,"max":140}}', JSON.stringify(stored));
             const cells = await frame.$$eval(".wps-check-table .wps-cell[data-field='current']", els => els.slice(0, 2).map(el => `${el.dataset.part}:${el.classList.contains("is-warn") ? "warn" : el.classList.contains("is-ok") ? "ok" : "other"}`));
             t.check("check uses the own B range (140 A at its limit: override outside)", JSON.stringify(cells) === '["pri:ok","bkg:warn"]', JSON.stringify(cells));
-            await frame.click("#wpsRangePanel .wps-collapse-toggle");
+            // Der Aufklapp-Zustand bleibt in der Sitzung erhalten: nur aufklappen, wenn zugeklappt
+            if ((await frame.getAttribute("#wpsRangePanel", "class")).includes("is-collapsed")) await frame.click("#wpsRangePanel .wps-collapse-toggle");
             await frame.click(".wps-range-card tr[data-field='current'] .wps-split-btn");
             await frame.click("#wpsApplyBtn");
             const joined = await frame.evaluate(() => readWpsStore().rows[0].current);

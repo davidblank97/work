@@ -3755,7 +3755,8 @@
             margin-bottom: 8px;
         }
 
-        .wps-assign-title {
+        .wps-assign-title,
+        .wps-info-title {
             margin: 0;
             font-size: 13px;
         }

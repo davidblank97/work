@@ -1613,7 +1613,7 @@
             box.className = "wps-info";
             box.id = "wpsInfoPanel";
             const heading = document.createElement("h4");
-            heading.className = "wps-assign-title";
+            heading.className = "wps-info-title";
             heading.textContent = "WPS details (141-m)";
             const grid = document.createElement("div");
             grid.className = "wps-info-grid";
@@ -1637,7 +1637,7 @@
             if (!Array.isArray(working.weldNotes)) working.weldNotes = [];
             if (working.weldNotes.length) {
                 const notesTitle = document.createElement("h4");
-                notesTitle.className = "wps-assign-title wps-notes-title";
+                notesTitle.className = "wps-info-title wps-notes-title";
                 const countText = () => `Welding notes from the WPS · ${working.weldNotes.filter(note => note.use).length} of ${working.weldNotes.length} in the program overview`;
                 notesTitle.textContent = countText();
                 const list = document.createElement("div");

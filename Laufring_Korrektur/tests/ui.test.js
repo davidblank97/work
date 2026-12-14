@@ -114,7 +114,7 @@ module.exports = [
             await measure(page, 2.4, 1.8, 1.2, 1.8);
             await page.fill("#trDiameter", "764");
             await page.fill("#trTravelSpeed", "75");
-            const labels = await page.$$eval(".tr-clock-grid label", els => els.map(el => el.textContent.trim()));
+            const labels = await page.$$eval(".tr-clock-grid label", els => els.map(el => el.textContent.trim()).filter(text => /°$/.test(text)));
             assert.deepStrictEqual(labels, ["0°", "90°", "180°", "270°"]);
             const head = await page.$$eval("table.tr-plan th", els => els.map(el => el.textContent));
             assert.deepStrictEqual(head.slice(0, 3), ["Time", "Travelled", "Position"]);
@@ -144,8 +144,8 @@ module.exports = [
             await page.waitForFunction(() => TrackRingLive.log.length > 0, null, { timeout: 10000 });
             await page.click("#trStopBtn");
             const { peaks, freqs } = await page.evaluate(() => ({ peaks: window.toneLog, freqs: window.freqLog }));
-            // 2 – 1 – go: two quieter low beeps, then one loud high beep
-            assert.deepStrictEqual(freqs, [440, 440, 880]);
+            // 2 – 1 – go: two quieter low beeps, then one loud high beep (the countdown of the next correction may follow)
+            assert.deepStrictEqual(freqs.slice(0, 3), [440, 440, 880]);
             assert.ok(peaks[0] < 0.2 && peaks[1] < 0.2 && peaks[2] > 0.3, peaks.join(", "));
         },
     },

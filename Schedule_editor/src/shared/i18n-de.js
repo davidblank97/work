@@ -525,6 +525,7 @@
                 "Enter separate ranges for In and Out": "Getrennte Bereiche für In und Out eingeben",
                 "Use one range for both (the union of the two ranges)": "Ein Bereich für beide (umfasst beide Bereiche)",
                 "WPS details (141-m)": "WPS-Daten (141-m)",
+                "Revision": "Revision",
                 "Base material": "Grundwerkstoff",
                 "Pipe Ø": "Rohr-Ø",
                 "Wall / weld thickness": "Wand-/Nahtdicke",
