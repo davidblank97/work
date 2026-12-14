@@ -120,6 +120,20 @@
             return rows;
         }
 
+        // WPS-Kopfdaten (141-m): Werkstoff, Rohr-Ø, Zusatz, Gase, Temperaturen, Position; nur gefuellte Felder.
+        function buildOverviewWpsInfo() {
+            const store = readWpsStore();
+            const keys = store ? WPS_INFO_KEYS.filter(key => store.info[key]) : [];
+            if (!keys.length) return "";
+            const source = [store.wpsNumber ? `WPS ${store.wpsNumber}` : "", store.document ? `${store.document}${store.page ? `, page ${store.page}` : ""}` : ""].filter(Boolean).join(" · ");
+            const rows = keys.map(key => `<tr><th class="info-label">${escapeHtml(WPS_INFO_FIELDS[key].label)}</th><td>${escapeHtml(store.info[key])}</td></tr>`).join("");
+            return `<section class="block">
+    <h2>WPS – key data (141-m)</h2>
+    <div class="muted">${escapeHtml(source)}</div>
+    <table class="wps-info"><tbody>${rows}</tbody></table>
+    </section>`;
+        }
+
         // WPS: Bereiche je Lage und Pruefung der Schedules (wie im Editor, Reiter WPS Import / Check).
         function buildOverviewWps(files) {
             const store = readWpsStore();
@@ -371,6 +385,7 @@
     table.notes td.note-number { width: 34px; text-align: center; font-weight: 700; }
     table.notes td.note-text.note-red { color: #c4161c; }
     table.segments td.schedule { white-space: nowrap; font-weight: 700; }
+    table.wps-info th.info-label { width: 170px; vertical-align: top; border-bottom-color: #ece3da; }
     .is-warn { color: #a15c07; font-weight: 700; }
     .is-fail { color: #b42318; font-weight: 700; }
     td.status { white-space: nowrap; font-weight: 700; }
@@ -430,6 +445,8 @@ ${globalKeys.length ? `
     </section>
 
     ${buildOverviewCrossSection(crossSection)}
+
+    ${buildOverviewWpsInfo()}
 
     ${buildOverviewWps(files)}
     <script>

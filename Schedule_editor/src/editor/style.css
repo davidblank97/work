@@ -3622,6 +3622,36 @@
             font-size: 12.5px;
         }
 
+        .wps-info {
+            margin: 2px 0 12px;
+        }
+
+        .wps-info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 6px 16px;
+        }
+
+        .wps-info-field {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+            color: var(--text-muted);
+            font-size: 12.5px;
+        }
+
+        .wps-info-field span {
+            flex: 0 0 128px;
+        }
+
+        .wps-info-field input {
+            flex: 1 1 auto;
+            min-width: 0;
+            padding: 3px 6px;
+            font-size: 12px;
+        }
+
         .wps-note {
             margin: 0 0 6px;
             color: var(--warning);

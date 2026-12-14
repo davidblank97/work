@@ -46,6 +46,67 @@ function wpsPdf() {
     ]);
 }
 
+// Erfundene WPS im Formular-Layout (Lagen als Spalten, Beschriftung deutsch mit englischer Zeile darunter).
+function formWpsPdf() {
+    const label = (y, de, en) => [{ x: 40, y, text: de }, { x: 40, y: y - 9, text: en }];
+    const cols = (y, values) => values.map((text, index) => (text ? { x: [260, 400, 540][index], y, text } : null)).filter(Boolean);
+    return makePdf([
+        { x: 500, y: 580, text: "WPS-no.:" }, { x: 560, y: 580, text: "TEST-07 Rev.002" },
+        ...label(560, "Werkstoff 1:", "Material 1:"), { x: 150, y: 556, text: "P265GH (Testgruppe 1.1)" },
+        ...label(540, "Durchmesser:", "Diameter:"), { x: 150, y: 536, text: "300 - 900 mm" },
+        ...label(520, "Nahtdicke:", "weld thickness:"), { x: 150, y: 516, text: "10 - 40 mm" },
+        ...label(500, "Vorwärmtemperatur: Tp", "Preheat temperature:"), { x: 150, y: 496, text: "min. 80 °C" },
+        ...label(480, "Zwischenlagentemp: T", "Inter Pass temperature"), { x: 150, y: 476, text: "max. 220 °C" },
+        ...label(460, "Schweißposition", "Welding position:"), { x: 150, y: 456, text: "PC, PF (m-141)" },
+        { x: 40, y: 430, text: "Schweißlage:" }, ...cols(430, ["Wurzellage", "Fülllage", "Decklage"]),
+        ...cols(420, ["141", "m-141", "m-141"]),
+        ...label(400, "Schweißzusatz:", "Welding material:"), ...cols(396, ["Testdraht A", "Testdraht B", "Testdraht B"]),
+        ...cols(384, ["./.", "EN ISO 636-A / W2Si", "EN ISO 636-A / W2Si"]),
+        ...label(370, "Draht/Elektroden Durchmesser:", "Wire / Electrode diameter:"), ...cols(366, ["2,4", "1,0", "1,0"]),
+        { x: 40, y: 340, text: "Schweißstrom: [A]" }, { x: 190, y: 340, text: "min." }, { x: 190, y: 330, text: "max." },
+        ...cols(340, ["80", "120", "110"]), ...cols(330, ["150", "220", "200"]),
+        { x: 40, y: 310, text: "Schweißspannung: [V]" }, { x: 190, y: 310, text: "min." }, { x: 190, y: 300, text: "max." },
+        ...cols(310, ["8", "9", "9"]), ...cols(300, ["11", "12", "12"]),
+        ...label(280, "Schutzgas:", "Shielding Gas"), ...cols(280, ["", "12", "12"]), ...cols(276, ["I 1", "I 3", "I 3"]), ...cols(271, ["", "25", "25"]),
+        ...label(250, "Spülgas:", "Backing gas:"), ...cols(246, ["I 1", "./.", "./."]),
+        { x: 40, y: 220, text: "Wärmeeinbringung [kJ/mm]:" }, { x: 190, y: 220, text: "min." }, { x: 190, y: 210, text: "max." },
+        ...cols(220, ["0,5", "0,6", "0,6"]), ...cols(210, ["1,5", "1,4", "1,2"])
+    ]);
+}
+
+// Erfundene RCC-M-artige WPS: Kopf mit Label und Wert in einer Zeile, Lauf-Tabelle mit Size/Consumable, Fussnoten.
+function runTableWpsPdf() {
+    return makePdf([
+        { x: 40, y: 580, text: "WPS" }, { x: 80, y: 580, text: "RT-15" }, { x: 130, y: 580, text: "Rev" }, { x: 150, y: 580, text: "004" },
+        { x: 40, y: 560, text: "Material 1" }, { x: 110, y: 560, text: "Testgroup 2 steel" }, { x: 330, y: 560, text: "Material Thickness Range" }, { x: 460, y: 560, text: "8.0 – 30.0 mm" },
+        { x: 40, y: 545, text: "Material 2" }, { x: 110, y: 545, text: "Testgroup 2 steel" }, { x: 330, y: 545, text: "Diameter Range ø" }, { x: 460, y: 545, text: "200.0 mm" },
+        { x: 40, y: 530, text: "Position" }, { x: 110, y: 530, text: "PC 141-m" }, { x: 330, y: 530, text: "Preheat Min" }, { x: 460, y: 530, text: "50 °C" },
+        { x: 520, y: 530, text: "Application" }, { x: 590, y: 530, text: "Gas flame" },
+        { x: 40, y: 515, text: "Designation (Fill/Cap)" }, { x: 150, y: 515, text: "EN ISO 636-A / W 3Si" }, { x: 330, y: 515, text: "Interpass Max" },
+        { x: 460, y: 515, text: "200 °C (*1)" }, { x: 520, y: 515, text: "Control" }, { x: 590, y: 515, text: "Probe" },
+        { x: 40, y: 500, text: "Manufacturer (Fill/Cap)" }, { x: 150, y: 500, text: "Testmaker Wire 7" },
+        { x: 40, y: 485, text: "Shielding Type" }, { x: 110, y: 485, text: "ISO 14175 (*2)" }, { x: 200, y: 485, text: "Flow Rate" }, { x: 250, y: 485, text: "(*2)" },
+        { x: 330, y: 485, text: "Rate of Rise" }, { x: 460, y: 485, text: "free" },
+        { x: 40, y: 470, text: "Purging Type" }, { x: 110, y: 470, text: "ISO 14175 I1" }, { x: 200, y: 470, text: "Flow Rate" }, { x: 250, y: 470, text: "10-20 l/min" },
+        { x: 330, y: 470, text: "Rate of Fall" }, { x: 460, y: 470, text: "free" },
+        { x: 40, y: 400, text: "Run" }, { x: 80, y: 400, text: "Process" }, { x: 130, y: 400, text: "Size" }, { x: 170, y: 400, text: "Consumable" },
+        { x: 250, y: 400, text: "Amperage" }, { x: 330, y: 400, text: "Voltage" }, { x: 400, y: 400, text: "Travel Speed" }, { x: 480, y: 400, text: "WFS" }, { x: 560, y: 400, text: "Heat Input" },
+        { x: 130, y: 390, text: "(mm)" }, { x: 400, y: 390, text: "(mm/min)" }, { x: 480, y: 390, text: "(cm/min)" }, { x: 560, y: 390, text: "(kJ/mm)" },
+        { x: 250, y: 380, text: "B" }, { x: 272, y: 380, text: "P" }, { x: 325, y: 380, text: "Min" }, { x: 348, y: 380, text: "Max" },
+        { x: 40, y: 365, text: "1" }, { x: 80, y: 365, text: "141" }, { x: 130, y: 365, text: "2.4" }, { x: 170, y: 365, text: "Rod A" },
+        { x: 236, y: 365, text: "80-100" }, { x: 276, y: 365, text: "100-120" }, { x: 330, y: 365, text: "9" }, { x: 350, y: 365, text: "11" },
+        { x: 405, y: 365, text: "50-70" }, { x: 480, y: 365, text: "N/A" }, { x: 560, y: 365, text: "0.8-1.2" },
+        { x: 40, y: 345, text: "2+" }, { x: 80, y: 345, text: "141-m" }, { x: 130, y: 345, text: "1.0" }, { x: 170, y: 345, text: "W 3Si" },
+        { x: 236, y: 345, text: "100-150" }, { x: 276, y: 345, text: "150-220" }, { x: 330, y: 345, text: "9" }, { x: 350, y: 345, text: "12" },
+        { x: 405, y: 345, text: "70-90" }, { x: 480, y: 345, text: "100-200" }, { x: 560, y: 345, text: "0.5-1.0" },
+        { x: 40, y: 300, text: "General Notes" },
+        { x: 40, y: 285, text: "1" }, { x: 60, y: 285, text: "(*1) Manual root and hot pass only: interpass 150 °C" },
+        { x: 40, y: 270, text: "2" }, { x: 60, y: 270, text: "(*2) Orbital TIG shielding gas - ISO 14175: Ar/He 70/30 - flow 15-25 l/min" }
+    ]);
+}
+
+const wpsInfoValues = frame => frame.evaluate(() => Object.fromEntries(WPS_INFO_KEYS.map(key => [key, document.getElementById(`wpsInfo-${key}`)?.value ?? null])));
+
 // Pruefzellen je Feld zusammenfassen: Text "P 180 / B 140" (Mittelwert ohne Praefix), Status = schlechtester Teil.
 const checkCells = () => {
     const rank = { "is-ok": 0, "is-na": 0, "is-warn": 1, "is-fail": 2 };
@@ -244,6 +305,58 @@ module.exports = [
         }
     },
     {
+        // Erfundene Werte (die echten WPS sind vertraulich): Kopfdaten nur aus den m-141-Spalten
+        name: "WPS details (141-m) from a form: edit, apply, program overview",
+        async run(t) {
+            const { page, frame } = await t.openApp("editor");
+            await frame.setInputFiles("#fileInput", [t.file(REF)]);
+            await page.waitForTimeout(300);
+            await openWps(frame);
+            const pdfPath = path.join(t.tmpDir, "form.pdf");
+            fs.writeFileSync(pdfPath, formWpsPdf());
+            await frame.setInputFiles("#wpsFileInput", [pdfPath]);
+            await frame.waitForSelector("#wpsInfoPanel", { timeout: 20000 });
+            t.check("two m-141 rows", await frame.locator(".wps-range-card").count() === 2);
+            const info = await wpsInfoValues(frame);
+            const expected = {
+                revision: "002", material: "P265GH (Testgruppe 1.1)", diameter: "300 - 900 mm", thickness: "10 - 40 mm",
+                filler: "Testdraht B · EN ISO 636-A / W2Si", fillerDiameter: "1,0 mm", shieldingGas: "I 3 · flow 12–25", backingGas: "none",
+                preheat: "min. 80 °C", interpass: "max. 220 °C", position: "PC, PF (m-141)"
+            };
+            t.check("details read from the m-141 columns only", JSON.stringify(info) === JSON.stringify(expected), JSON.stringify(info));
+            await frame.fill("#wpsInfo-position", "PC only");
+            await frame.click("#wpsApplyBtn");
+            const stored = await frame.evaluate(() => readWpsStore().info);
+            t.check("stored with Apply (edited value)", stored.position === "PC only" && stored.material === expected.material, JSON.stringify(stored));
+            const html = await frame.evaluate(() => buildProgramOverviewHtml("x", ""));
+            const block = html.indexOf("WPS – key data (141-m)");
+            t.check("overview block before the WPS check", block > 0 && block < html.indexOf("WPS – ranges and check"));
+            t.check("overview values", html.includes("P265GH (Testgruppe 1.1)") && html.includes("PC only") && html.includes("Filler metal"));
+            await frame.evaluate(() => removeWps());
+            t.check("no block without a WPS", !(await frame.evaluate(() => buildProgramOverviewHtml("x", ""))).includes("WPS – key data"));
+        }
+    },
+    {
+        name: "WPS details (141-m) from a run table: header, footnotes, size and consumable",
+        async run(t) {
+            const { frame } = await t.openApp("editor");
+            await openWps(frame);
+            const pdfPath = path.join(t.tmpDir, "runs.pdf");
+            fs.writeFileSync(pdfPath, runTableWpsPdf());
+            await frame.setInputFiles("#wpsFileInput", [pdfPath]);
+            await frame.waitForSelector("#wpsInfoPanel", { timeout: 20000 });
+            t.check("one mechanised run", await frame.locator(".wps-range-card").count() === 1);
+            const info = await wpsInfoValues(frame);
+            const expected = {
+                revision: "004", material: "Testgroup 2 steel", diameter: "200.0 mm", thickness: "8.0 – 30.0 mm",
+                filler: "EN ISO 636-A / W 3Si · Testmaker Wire 7", fillerDiameter: "1.0 mm",
+                shieldingGas: "Orbital TIG shielding gas - ISO 14175: Ar/He 70/30 - flow 15-25 l/min",
+                backingGas: "ISO 14175 I1 · flow 10-20 l/min", preheat: "50 °C", interpass: "200 °C", position: "PC 141-m"
+            };
+            t.check("details: header, orbital footnote, size of the 141-m run", JSON.stringify(info) === JSON.stringify(expected), JSON.stringify(info));
+        }
+    },
+    {
         name: "manual entry when the PDF has no table",
         async run(t) {
             const { frame } = await t.openApp("editor");
@@ -290,6 +403,8 @@ module.exports = [
             t.check("cap layer", cap && cap.type === "Cap" && cap.files === "0408"
                 && cap.numbers.join("|") === "108|200|8.7|11.6|50|100|80|300|0.2|0.6|0.2|0.6|0.47|0.7", JSON.stringify(cap));
             t.check("manual root/hot pass (141) skipped", (await frame.textContent("#content")).includes("Wurzel-/Stützlage (141) skipped"));
+            t.check("WPS details filled (values not checked: confidential)", Object.entries(await wpsInfoValues(frame)).filter(([, value]) => !value).length === 0,
+                JSON.stringify(Object.entries(await wpsInfoValues(frame)).filter(([, value]) => !value).map(([key]) => key)));
             t.check("raw text of page 24 only", (await frame.textContent(".wps-raw summary")).includes("page 24") && !(await frame.textContent(".wps-raw pre")).includes("HIC-O01- 2P"));
             await frame.selectOption("#wpsFormSelect", "1");
             t.check("switch to page 27", await frame.inputValue("#wpsNumberInput") === "HIC-O01-2P Rev.005");
@@ -480,6 +595,8 @@ module.exports = [
             await frame.setInputFiles("#wpsFileInput", [t.file(pdf)]);
             await frame.waitForSelector(".wps-range-card", { timeout: 30000 });
             t.check("WPS number", await frame.inputValue("#wpsNumberInput") === "HIC_O01-1 Rev 003");
+            t.check("WPS details filled (values not checked: confidential)", Object.entries(await wpsInfoValues(frame)).filter(([, value]) => !value).length === 0,
+                JSON.stringify(Object.entries(await wpsInfoValues(frame)).filter(([, value]) => !value).map(([key]) => key)));
             const notes = await frame.textContent("#content");
             t.check("manual table skipped", notes.includes("Manual runs skipped") && notes.includes("Run TACK (141)"), notes.slice(0, 400));
             const rows = await frame.evaluate(() => wpsDraft.rows.map(row => ({ label: row.label, current: row.current, voltage: row.voltage, travel: row.travel, wire: row.wire, heat: row.heat })));
