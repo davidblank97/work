@@ -70,7 +70,13 @@ function formWpsPdf() {
         ...label(280, "Schutzgas:", "Shielding Gas"), ...cols(280, ["", "12", "12"]), ...cols(276, ["I 1", "I 3", "I 3"]), ...cols(271, ["", "25", "25"]),
         ...label(250, "Spülgas:", "Backing gas:"), ...cols(246, ["I 1", "./.", "./."]),
         { x: 40, y: 220, text: "Wärmeeinbringung [kJ/mm]:" }, { x: 190, y: 220, text: "min." }, { x: 190, y: 210, text: "max." },
-        ...cols(220, ["0,5", "0,6", "0,6"]), ...cols(210, ["1,5", "1,4", "1,2"])
+        ...cols(220, ["0,5", "0,6", "0,6"]), ...cols(210, ["1,5", "1,4", "1,2"]),
+        { x: 40, y: 190, text: "Bemerkungen /Remarks:" },
+        { x: 40, y: 182, text: "Kanten reinigen / Clean the bevel." },
+        { x: 40, y: 175, text: "141: Nur Hand / manual only." },
+        { x: 40, y: 168, text: "m-141: Testhinweis mechanisiert / mechanised test note, first part" },
+        { x: 40, y: 161, text: "and its continuation." },
+        { x: 40, y: 150, text: "Prüfung:" }, { x: 300, y: 150, text: "Abnahme:" }
     ]);
 }
 
@@ -99,11 +105,17 @@ function runTableWpsPdf() {
         { x: 40, y: 345, text: "2+" }, { x: 80, y: 345, text: "141-m" }, { x: 130, y: 345, text: "1.0" }, { x: 170, y: 345, text: "W 3Si" },
         { x: 236, y: 345, text: "100-150" }, { x: 276, y: 345, text: "150-220" }, { x: 330, y: 345, text: "9" }, { x: 350, y: 345, text: "12" },
         { x: 405, y: 345, text: "70-90" }, { x: 480, y: 345, text: "100-200" }, { x: 560, y: 345, text: "0.5-1.0" },
-        { x: 40, y: 300, text: "General Notes" },
+        { x: 200, y: 300, text: "General Mechanised Welding Notes" },
         { x: 40, y: 285, text: "1" }, { x: 60, y: 285, text: "(*1) Manual root and hot pass only: interpass 150 °C" },
-        { x: 40, y: 270, text: "2" }, { x: 60, y: 270, text: "(*2) Orbital TIG shielding gas - ISO 14175: Ar/He 70/30 - flow 15-25 l/min" }
+        { x: 40, y: 272, text: "2" }, { x: 60, y: 272, text: "(*2) Orbital TIG shielding gas - ISO 14175: Ar/He 70/30 - flow 15-25 l/min" },
+        { x: 60, y: 259, text: "Test note three, first line of a longer note" }, { x: 40, y: 253, text: "3" }, { x: 60, y: 247, text: "and its second line." },
+        { x: 40, y: 234, text: "4" }, { x: 60, y: 234, text: "Check the test ring before welding." },
+        { x: 250, y: 215, text: "Heat Treatment" },
+        { x: 40, y: 200, text: "5" }, { x: 60, y: 200, text: "Not a welding note." }
     ]);
 }
+
+const wpsWeldNotes = frame => frame.$$eval("#wpsWeldNotes textarea", list => list.map(text => text.value));
 
 const wpsInfoValues = frame => frame.evaluate(() => Object.fromEntries(WPS_INFO_KEYS.map(key => [key, document.getElementById(`wpsInfo-${key}`)?.value ?? null])));
 
@@ -324,14 +336,28 @@ module.exports = [
                 preheat: "min. 80 °C", interpass: "max. 220 °C", position: "PC, PF (m-141)"
             };
             t.check("details read from the m-141 columns only", JSON.stringify(info) === JSON.stringify(expected), JSON.stringify(info));
+            const notes = await wpsWeldNotes(frame);
+            t.check("remarks: manual 141 line dropped, wrapped line joined", JSON.stringify(notes) === JSON.stringify(["Kanten reinigen / Clean the bevel.",
+                "m-141: Testhinweis mechanisiert / mechanised test note, first part and its continuation."]), JSON.stringify(notes));
+            await frame.uncheck("#wpsWeldNotes input[type=checkbox] >> nth=0");
+            t.check("notes title counts the used notes", (await frame.textContent(".wps-notes-title")).includes("1 of 2 in the program overview"));
+            await frame.evaluate(() => localStorage.setItem("scheduleEditorOverviewNotes", JSON.stringify([{ text: "Own note", red: false }])));
             await frame.fill("#wpsInfo-position", "PC only");
             await frame.click("#wpsApplyBtn");
+            t.check("notes stored with use flag", JSON.stringify(await frame.evaluate(() => readWpsStore().weldNotes.map(note => note.use))) === "[false,true]");
             const stored = await frame.evaluate(() => readWpsStore().info);
             t.check("stored with Apply (edited value)", stored.position === "PC only" && stored.material === expected.material, JSON.stringify(stored));
             const html = await frame.evaluate(() => buildProgramOverviewHtml("x", ""));
             const block = html.indexOf("WPS – key data (141-m)");
             t.check("overview block before the WPS check", block > 0 && block < html.indexOf("WPS – ranges and check"));
             t.check("overview values", html.includes("P265GH (Testgruppe 1.1)") && html.includes("PC only") && html.includes("Filler metal"));
+            const noteTexts = await frame.evaluate(source => [...new DOMParser().parseFromString(source, "text/html").querySelectorAll("table.notes td.note-text")].map(cell => cell.textContent), html);
+            t.check("overview notes: Head/Track, used WPS note, then own note", noteTexts.slice(-2).join(" | ") === "m-141: Testhinweis mechanisiert / mechanised test note, first part and its continuation. | Own note"
+                && !noteTexts.some(text => text.startsWith("Kanten")), JSON.stringify(noteTexts));
+            await frame.evaluate(() => openProgramOverview());
+            const hint = await frame.textContent("#overviewWpsNotesHint");
+            await frame.click("#overviewCancelBtn");
+            t.check("overview dialog names the WPS notes", hint.includes("1 note(s) from the WPS TEST-07 Rev.002"), hint);
             await frame.evaluate(() => removeWps());
             t.check("no block without a WPS", !(await frame.evaluate(() => buildProgramOverviewHtml("x", ""))).includes("WPS – key data"));
         }
@@ -354,6 +380,12 @@ module.exports = [
                 backingGas: "ISO 14175 I1 · flow 10-20 l/min", preheat: "50 °C", interpass: "200 °C", position: "PC 141-m"
             };
             t.check("details: header, orbital footnote, size of the 141-m run", JSON.stringify(info) === JSON.stringify(expected), JSON.stringify(info));
+            const notes = await wpsWeldNotes(frame);
+            t.check("mechanised notes: numbered list, two-line note, ends at the next heading", JSON.stringify(notes) === JSON.stringify([
+                "(*1) Manual root and hot pass only: interpass 150 °C",
+                "(*2) Orbital TIG shielding gas - ISO 14175: Ar/He 70/30 - flow 15-25 l/min",
+                "Test note three, first line of a longer note and its second line.",
+                "Check the test ring before welding."]), JSON.stringify(notes));
         }
     },
     {
@@ -405,6 +437,7 @@ module.exports = [
             t.check("manual root/hot pass (141) skipped", (await frame.textContent("#content")).includes("Wurzel-/Stützlage (141) skipped"));
             t.check("WPS details filled (values not checked: confidential)", Object.entries(await wpsInfoValues(frame)).filter(([, value]) => !value).length === 0,
                 JSON.stringify(Object.entries(await wpsInfoValues(frame)).filter(([, value]) => !value).map(([key]) => key)));
+            t.check("remarks read as notes", (await wpsWeldNotes(frame)).length >= 8, String((await wpsWeldNotes(frame)).length));
             t.check("raw text of page 24 only", (await frame.textContent(".wps-raw summary")).includes("page 24") && !(await frame.textContent(".wps-raw pre")).includes("HIC-O01- 2P"));
             await frame.selectOption("#wpsFormSelect", "1");
             t.check("switch to page 27", await frame.inputValue("#wpsNumberInput") === "HIC-O01-2P Rev.005");
@@ -595,6 +628,7 @@ module.exports = [
             await frame.setInputFiles("#wpsFileInput", [t.file(pdf)]);
             await frame.waitForSelector(".wps-range-card", { timeout: 30000 });
             t.check("WPS number", await frame.inputValue("#wpsNumberInput") === "HIC_O01-1 Rev 003");
+            t.check("mechanised welding notes read", (await wpsWeldNotes(frame)).length >= 15, String((await wpsWeldNotes(frame)).length));
             t.check("WPS details filled (values not checked: confidential)", Object.entries(await wpsInfoValues(frame)).filter(([, value]) => !value).length === 0,
                 JSON.stringify(Object.entries(await wpsInfoValues(frame)).filter(([, value]) => !value).map(([key]) => key)));
             const notes = await frame.textContent("#content");

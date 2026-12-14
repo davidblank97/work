@@ -5,6 +5,7 @@ Die Suite fasst den **Schedule Editor**, den **WDR Converter** (Welddata Convert
 ## Neu in Version 3.6
 
 - **WPS-Daten (141-m):** Beim Einlesen der WPS werden auch Grundwerkstoff, Rohr-Ø, Wand-/Nahtdicke, Schweisszusatz mit Ø, Schutzgas, Wurzelschutz, Vorwaerm- und Zwischenlagentemperatur, Schweissposition und Revision gelesen, nur fuer den mechanisierten Prozess. Die Felder sind editierbar und stehen in der Programmuebersicht (siehe „WPS-Import und -Pruefung“).
+- **Hinweise aus der WPS als Notes:** Die „General Mechanised Welding Notes“ (bzw. im Formular die „Bemerkungen / Remarks“) werden gelesen und erscheinen in der Programmuebersicht unter „Notes“. Jeder Hinweis laesst sich abwaehlen oder aendern.
 - **WDR Converter:** Raupen wie `L3 B4.3` (Lage 3, Raupe 4, Teil 3 nach Unterbrechung) werden erkannt und nach Teil sortiert; neue Summary-Spalte **Layer diameter** (vorletzte Zahl im Dateinamen); Knopf „?“ in Panel 1 erklaert das Dateinamen-Schema.
 
 ## Neu in Version 3.5
@@ -139,6 +140,9 @@ Liest die Parametertabelle einer **WPS als digitale PDF** ein (Text markierbar; 
      - Bei RCC-M-WPS gilt fuer den Zusatz die Angabe „(Fill/Cap)“; der Draht-Ø kommt aus der 141-m-Zeile. Fussnoten wie „(*6)“ werden eingesetzt, wenn sie das Orbitalschweissen betreffen (z. B. Schutzgas).
      - Die Felder stehen ueber den Karten und lassen sich aendern; nicht gefundene Felder bleiben leer. Gespeichert wird mit `Apply`.
      - In der Programmuebersicht stehen sie im Block „WPS – key data (141-m)“ vor der WPS-Pruefung.
+   - **Welding notes from the WPS:** Der Abschnitt „General Mechanised Welding Notes“ wird gelesen, ein Hinweis je Nummer; Hinweise ueber zwei Zeilen werden zusammengefasst. Bei Formularen gelten die Zeilen unter „Bemerkungen / Remarks“; Zeilen nur fuer das Handschweissen („141: …“) entfallen.
+     - Die Hinweise stehen unter den WPS details. Das Haekchen bestimmt, ob ein Hinweis in die Programmuebersicht kommt; der Text laesst sich aendern. Gespeichert wird mit `Apply`.
+     - In der Programmuebersicht stehen sie unter „Notes“ nach Head und Track diameter und vor den eigenen Notes. Der Dialog „Program overview“ zeigt an, wie viele Hinweise aus der WPS dazukommen.
 2. **Pruefen und korrigieren:**
    - Die erkannten Werte stehen unter „Ranges per pass“ als **Karten**, eine Karte je Lage: oben Name, Lagentyp, ✕ (Lage entfernen) und die zugeordneten Schedules, darunter je Parameter eine Zeile mit Min, Max und Einheit (bei getrennten Bereichen je eine Zeile fuer P/B bzw. In/Out). Die Karten passen sich der Fensterbreite an, nichts muss quer gescrollt werden. Der gelesene Text ist zum Vergleich aufklappbar.
    - Die Leiste mit `+ Add row`, `Apply` und `Discard` bleibt beim Scrollen unten sichtbar. Solange Aenderungen nicht uebernommen sind, steht dort „Changes not applied yet“.

@@ -282,7 +282,8 @@
             try { localStorage.setItem(OVERVIEW_NOTES_KEY, JSON.stringify(notes)); } catch (error) { /* ohne Speicher */ }
         }
 
-        // machineNotes: Head und Track diameter (aus den Dateien) stehen als erste Notes, danach die eigenen.
+        // machineNotes: Head und Track diameter (aus den Dateien) und die gewaehlten Hinweise der WPS stehen als erste
+        // Notes, danach die eigenen.
         function buildOverviewNotes(notes, machineNotes = []) {
             const list = [...machineNotes.map(text => ({ text, red: false })), ...notes].filter(note => note.text.trim());
             if (!list.length) return "";
@@ -425,7 +426,7 @@ ${warnings.map(text => `    <p class="legend is-fail">${escapeHtml(text)}</p>`).
     ${overviewSegmentTable(overviewSegmentRows(segmentKeys), segmentColumnsList, (column, key) => (key === "segment_time" && segmentIsManualStop(column.segment) ? "∞" : directChildValue(column.segment, key)))}
     <p class="legend">P = primary, B = background</p>
     </section>
-${buildOverviewNotes(readOverviewNotes(), machineNotes)}
+${buildOverviewNotes(readOverviewNotes(), [...machineNotes, ...(wpsStore?.weldNotes || []).filter(note => note.use).map(note => note.text)])}
 ${globalKeys.length ? `
     <section class="block">
     <h2>Global – highlighted values</h2>
@@ -483,6 +484,11 @@ ${globalKeys.length ? `
             seamNameInput.value = lastName;
             preparedByInput.value = lastAuthor;
             renderOverviewNotesEditor(readOverviewNotes());
+            const wpsStore = readWpsStore();
+            const wpsNotes = (wpsStore?.weldNotes || []).filter(note => note.use).length;
+            document.getElementById("overviewWpsNotesHint").textContent = wpsNotes
+                ? `${wpsNotes} note(s) from the WPS${wpsStore.wpsNumber ? ` ${wpsStore.wpsNumber}` : ""} come before these (change them under Heat Input & WPS).`
+                : "";
             openModal(overviewModal, seamNameInput);
             window.setTimeout(() => { seamNameInput.focus(); seamNameInput.select(); }, 60);
         }

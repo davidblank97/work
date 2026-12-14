@@ -58,7 +58,15 @@
                 const scale = range => ["min", "max"].forEach(bound => { if (range && range[bound] !== null) range[bound] = Number((range[bound] * 100).toPrecision(6)); });
                 rows.forEach(row => { scale(row.wire); scale(row.wire.pri); scale(row.wire.bkg); });
             }
-            return { ...stored, wireUnit: "cm/min", checkMode: stored.checkMode === "mean" ? "mean" : "separate", rows, info: normalizeWpsInfo(stored.info) };
+            return { ...stored, wireUnit: "cm/min", checkMode: stored.checkMode === "mean" ? "mean" : "separate", rows, info: normalizeWpsInfo(stored.info), weldNotes: normalizeWpsWeldNotes(stored.weldNotes) };
+        }
+
+        // Hinweise aus der WPS (fuer die Notes der Programmuebersicht): { text, use }; use = in der Uebersicht zeigen.
+        function normalizeWpsWeldNotes(list) {
+            return (Array.isArray(list) ? list : [])
+                .map(note => (typeof note === "string" ? { text: note, use: true } : { text: String(note?.text ?? ""), use: note?.use !== false }))
+                .map(note => ({ text: note.text.replace(/[ \t]+/g, " ").trim(), use: note.use }))
+                .filter(note => note.text);
         }
 
         // Kopfdaten: nur bekannte Felder, nur nicht leere Texte.
@@ -560,14 +568,72 @@
                     const info = { ...parseWpsInfo(lines, form.page, first, form.wpsNumber), ...form.info };
                     if (!info.filler && form.fillerFallback) info.filler = form.fillerFallback;
                     form.info = normalizeWpsInfo(info);
+                    form.weldNotes = parseWpsWeldNotes(lines, form.page, first);
                     delete form.fillerFallback;
                 });
-                return { wpsNumber: forms[0].wpsNumber, rows: forms[0].rows, notes: forms[0].notes, info: forms[0].info, forms, formIndex: 0 };
+                return { wpsNumber: forms[0].wpsNumber, rows: forms[0].rows, notes: forms[0].notes, info: forms[0].info, weldNotes: forms[0].weldNotes, forms, formIndex: 0 };
             }
             const parsed = parseWpsRowTable(lines);
             const pages = lines.map(line => line.page);
             parsed.info = pages.length ? parseWpsInfo(lines, Math.max(...pages), Math.min(...pages), parsed.wpsNumber) : {};
+            parsed.weldNotes = pages.length ? parseWpsWeldNotes(lines, Math.max(...pages), Math.min(...pages)) : [];
             return parsed;
+        }
+
+        // Hinweise zum mechanisierten Schweissen: Abschnitt "General Mechanised Welding Notes" (nummerierte Liste) oder
+        // im Formular "Bemerkungen / Remarks" (eine Zeile je Hinweis; beginnt eine Zeile klein und endet die Zeile davor
+        // nicht mit einem Punkt, gehoert sie dazu; Hinweise nur fuer das Handschweissen "141: …" entfallen). Der Abschnitt endet an der naechsten
+        // Ueberschrift (weiter rechts), an der Fusszeile oder an "Pruefung"/"Examination". Seiten wie bei parseWpsInfo.
+        function parseWpsWeldNotes(lines, page, firstPage) {
+            const heading = /general mechani[sz]ed (welding )?notes|mechani[sz]ed welding notes|bemerkungen ?\/ ?remarks/i;
+            for (let number = page; number >= Math.max(Math.min(firstPage, page), page - 2); number--) {
+                const pageLines = lines.filter(line => line.page === number).sort((a, b) => b.y - a.y);
+                const start = pageLines.findIndex(line => heading.test(line.text));
+                if (start < 0) continue;
+                const below = pageLines.slice(start + 1);
+                if (!below.length) continue;
+                const left = Math.min(...below.slice(0, 3).map(line => line.items[0].x));
+                const section = [];
+                for (const line of below) {
+                    if (line.items[0].x > left + 80 || /©|page \d+ of \d+|^(pr(ü|ue)fung|examination|datum|date|erstellt|prepared)\b/i.test(line.text)) break;
+                    section.push(line);
+                }
+                const isNumber = item => /^\d{1,3}$/.test(item.str.trim()) && item.x <= left + 5;
+                const numberOf = line => (isNumber(line.items[0]) ? line.items[0] : null);
+                const textOf = line => line.items.filter(item => item !== numberOf(line)).map(item => item.str.trim()).join(" ");
+                const notes = [];
+                const numbered = section.filter(numberOf);
+                if (numbered.length >= 2) {
+                    // Bloecke nach Zeilenabstand: innerhalb eines Hinweises enger als zwischen zwei Nummern. Steht die Nummer
+                    // mittig neben einem zweizeiligen Text, liegt sie im selben Block; sonst gehoeren Zeilen zur Nummer davor.
+                    const limit = Math.min(...numbered.slice(1).map((line, index) => numbered[index].y - line.y)) * 0.7;
+                    const blocks = [];
+                    section.forEach((line, index) => {
+                        if (index === 0 || section[index - 1].y - line.y > limit) blocks.push([]);
+                        blocks[blocks.length - 1].push(line);
+                    });
+                    blocks.forEach(block => {
+                        const parts = [];
+                        block.forEach(line => {
+                            if (numberOf(line) && parts.length && (block.filter(numberOf).length > 1)) {
+                                notes.push(parts.splice(0).join(" "));
+                            }
+                            const text = textOf(line);
+                            if (text) parts.push(text);
+                        });
+                        if (parts.length) notes.push(parts.join(" "));
+                    });
+                } else {
+                    section.forEach(line => {
+                        const text = textOf(line);
+                        const previous = notes[notes.length - 1];
+                        if (previous && /^[a-zäöü]/.test(text) && !/^m-?\d/i.test(text) && !/[.!?]$/.test(previous)) notes[notes.length - 1] += ` ${text}`;
+                        else notes.push(text);
+                    });
+                }
+                return normalizeWpsWeldNotes(notes.filter(text => !/^141\s*[:/]/.test(text)).slice(0, 60));
+            }
+            return [];
         }
 
         // Kopfdaten (WPS_INFO_FIELDS) aus dem Text: Beschriftung, Wert rechts daneben bis zur naechsten Beschriftung
@@ -853,6 +919,7 @@
                 wpsNumber: working.wpsNumber || "",
                 page: working.page ?? null,
                 info: normalizeWpsInfo(working.info),
+                weldNotes: normalizeWpsWeldNotes(working.weldNotes),
                 importedAt: new Date().toISOString(),
                 checkMode: previous?.checkMode || "separate",
                 rows: working.rows.map(normalizeWpsRow)
@@ -1566,13 +1633,43 @@
                 grid.appendChild(field);
             });
             box.append(heading, grid);
+            // Hinweise aus der WPS: Haekchen = in den Notes der Programmuebersicht zeigen, Text editierbar
+            if (!Array.isArray(working.weldNotes)) working.weldNotes = [];
+            if (working.weldNotes.length) {
+                const notesTitle = document.createElement("h4");
+                notesTitle.className = "wps-assign-title wps-notes-title";
+                const countText = () => `Welding notes from the WPS · ${working.weldNotes.filter(note => note.use).length} of ${working.weldNotes.length} in the program overview`;
+                notesTitle.textContent = countText();
+                const list = document.createElement("div");
+                list.className = "wps-weld-notes";
+                list.id = "wpsWeldNotes";
+                working.weldNotes.forEach((note, index) => {
+                    const row = document.createElement("div");
+                    row.className = "wps-weld-note";
+                    const use = document.createElement("input");
+                    use.type = "checkbox";
+                    use.checked = note.use;
+                    use.title = "Show this note in the program overview";
+                    use.setAttribute("aria-label", `Use note ${index + 1}`);
+                    const text = document.createElement("textarea");
+                    text.rows = 1;
+                    text.value = note.text;
+                    text.setAttribute("aria-label", `Note ${index + 1}`);
+                    text.classList.toggle("is-unused", !note.use);
+                    use.onchange = () => { note.use = use.checked; text.classList.toggle("is-unused", !note.use); notesTitle.textContent = countText(); markDirty(); };
+                    text.oninput = () => { note.text = text.value; markDirty(); };
+                    row.append(use, text);
+                    list.appendChild(row);
+                });
+                box.append(notesTitle, list);
+            }
             return box;
         }
 
         // WPS-Teil der Seite; der Heat Input kommt in den Platzhalter #heatInputSection (vor der WPS-Pruefung).
         function renderWpsSections(content) {
             const store = readWpsStore();
-            const working = wpsDraft || (store ? { document: store.document, wpsNumber: store.wpsNumber, page: store.page ?? null, info: { ...store.info }, rows: store.rows.map(normalizeWpsRow), notes: [], lines: null } : null);
+            const working = wpsDraft || (store ? { document: store.document, wpsNumber: store.wpsNumber, page: store.page ?? null, info: { ...store.info }, weldNotes: store.weldNotes.map(note => ({ ...note })), rows: store.rows.map(normalizeWpsRow), notes: [], lines: null } : null);
             // Neu geladene Schedules ohne Zeile einer gespeicherten WPS automatisch zuordnen (als Entwurf, mit Apply)
             if (store && !wpsDraft && working) {
                 const fresh = wpsUnassignedKeys(working.rows).filter(key => !wpsAutoSeen.has(key));
@@ -1646,7 +1743,7 @@
                     if (!lines.length) throw new Error("The PDF contains no text (scanned document?). Enter the values manually.");
                     const parsed = parseWpsDocument(lines);
                     wpsDraft = {
-                        document: file.name, wpsNumber: parsed.wpsNumber, page: parsed.forms?.[0]?.page ?? null, info: { ...parsed.info },
+                        document: file.name, wpsNumber: parsed.wpsNumber, page: parsed.forms?.[0]?.page ?? null, info: { ...parsed.info }, weldNotes: normalizeWpsWeldNotes(parsed.weldNotes),
                         rows: assignWpsFiles(parsed.rows.map(normalizeWpsRow)), notes: parsed.notes, lines,
                         forms: parsed.forms || null, formIndex: 0
                     };
@@ -1722,7 +1819,7 @@
                 formSelect.onchange = () => {
                     const form = working.forms[Number(formSelect.value)];
                     Object.assign(working, {
-                        formIndex: Number(formSelect.value), page: form.page, wpsNumber: form.wpsNumber, info: { ...form.info },
+                        formIndex: Number(formSelect.value), page: form.page, wpsNumber: form.wpsNumber, info: { ...form.info }, weldNotes: normalizeWpsWeldNotes(form.weldNotes),
                         rows: assignWpsFiles(form.rows.map(normalizeWpsRow)), notes: form.notes
                     });
                     wpsDraft = working;
