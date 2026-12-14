@@ -145,7 +145,7 @@ module.exports = [
         }
     },
     {
-        name: "development notice when opening chainset editor and cross-section",
+        name: "development notice only for the chainset editor",
         async run(t) {
             const { page } = await t.newPage({ devNotice: true });
             await page.goto(t.suiteUrl);
@@ -160,8 +160,10 @@ module.exports = [
             await page.waitForTimeout(200);
             t.check("no notice for the Schedule Editor", !(await visible()));
             await page.click("#suite-bar [data-route=crosssection]");
+            await page.waitForTimeout(200);
+            t.check("no notice for the Weld Cross-Section (released)", !(await visible()));
+            await page.click("#suite-bar [data-route=chainset]");
             await page.waitForFunction(() => !document.getElementById("dev-notice").hidden);
-            t.check("notice for the Weld Cross-Section", (await page.textContent("#devNoticeText")).includes("Weld Cross-Section"));
             await page.keyboard.press("Escape");
             t.check("Esc closes it", !(await visible()));
         }
