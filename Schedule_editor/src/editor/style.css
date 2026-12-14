@@ -3904,6 +3904,19 @@
             white-space: nowrap;
         }
 
+        .wps-card-action {
+            width: 1%;
+            white-space: nowrap;
+        }
+
+        .wps-card-table .wps-split-btn {
+            min-height: 0;
+            height: 22px;
+            padding: 0 7px;
+            font-size: 10.5px;
+            line-height: 1;
+        }
+
         /* Leiste unten: Apply, bleibt sichtbar (sticky braucht ein Panel ohne overflow: hidden) */
         #wpsRangePanel {
             overflow: visible;

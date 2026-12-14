@@ -1598,11 +1598,32 @@
                 files.append(filesLabel, filesCell);
                 const table = document.createElement("table");
                 table.className = "wps-card-table";
-                table.innerHTML = "<thead><tr><th></th><th>min</th><th>max</th><th></th></tr></thead>";
+                table.innerHTML = "<thead><tr><th></th><th>min</th><th>max</th><th></th><th></th></tr></thead>";
                 const body = document.createElement("tbody");
                 WPS_FIELD_KEYS.forEach(key => {
                     const parts = WPS_SUB_PARTS.filter(part => row[key][part]);
-                    const line = (name, minField, maxField) => {
+                    // Fields with two parts (P/B, dwell In/Out) can be split into separate ranges by hand and joined again
+                    const splitParts = WPS_CHECK_PARTS[key].length === 2 ? WPS_CHECK_PARTS[key].map(item => item.part) : null;
+                    const splitButton = split => {
+                        if (!splitParts) return null;
+                        const tags = splitParts.map(part => WPS_PART_TAGS[part]).join("/");
+                        const button = document.createElement("button");
+                        button.type = "button";
+                        button.className = "btn-secondary wps-split-btn";
+                        button.textContent = split ? "Split" : "Join";
+                        button.setAttribute("aria-label", split ? `Split ${tags}` : `Join ${tags}`);
+                        button.title = split
+                            ? `Enter separate ranges for ${splitParts.map(part => WPS_PART_TAGS[part]).join(" and ")}`
+                            : "Use one range for both (the union of the two ranges)";
+                        button.onclick = () => {
+                            if (split) splitParts.forEach(part => { row[key][part] = { min: row[key].min, max: row[key].max }; });
+                            else WPS_SUB_PARTS.forEach(part => { delete row[key][part]; });
+                            markDirty();
+                            renderWps();
+                        };
+                        return button;
+                    };
+                    const line = (name, minField, maxField, button = null) => {
                         const tr = document.createElement("tr");
                         tr.dataset.field = key;
                         const th = document.createElement("th");
@@ -1614,23 +1635,27 @@
                         minCell.appendChild(minField);
                         const maxCell = document.createElement("td");
                         maxCell.appendChild(maxField);
-                        tr.append(th, minCell, maxCell, unit);
+                        const action = document.createElement("td");
+                        action.className = "wps-card-action";
+                        if (button) action.appendChild(button);
+                        tr.append(th, minCell, maxCell, unit, action);
                         body.appendChild(tr);
                     };
                     if (!parts.length) {
                         line(WPS_FIELDS[key].label,
                             numberField(row[key].min, `wps-${key}-min`, value => { row[key].min = Number.isFinite(value) ? value : null; }),
-                            numberField(row[key].max, `wps-${key}-max`, value => { row[key].max = Number.isFinite(value) ? value : null; }));
+                            numberField(row[key].max, `wps-${key}-max`, value => { row[key].max = Number.isFinite(value) ? value : null; }),
+                            splitButton(true));
                         return;
                     }
                     // Separate ranges for pulse (P) and background (B) or in/out dwell: one line each, min/max = union
-                    parts.forEach(part => {
+                    parts.forEach((part, index) => {
                         const field = bound => numberField(row[key][part][bound], `wps-${key}-${part}-${bound}`, value => {
                             row[key][part][bound] = Number.isFinite(value) ? value : null;
                             const values = parts.map(name => row[key][name][bound]).filter(item => item !== null);
                             row[key][bound] = values.length ? (bound === "min" ? Math.min(...values) : Math.max(...values)) : null;
                         });
-                        line(`${WPS_FIELDS[key].label} ${WPS_PART_TAGS[part]}`, field("min"), field("max"));
+                        line(`${WPS_FIELDS[key].label} ${WPS_PART_TAGS[part]}`, field("min"), field("max"), index === 0 ? splitButton(false) : null);
                     });
                 });
                 table.appendChild(body);

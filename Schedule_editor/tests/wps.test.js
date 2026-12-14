@@ -618,6 +618,41 @@ module.exports = [
         }
     },
     {
+        // P/B von Hand getrennt eintragen (Split) und wieder zusammenfassen (Join)
+        name: "split a range into P/B by hand and join it again",
+        async run(t) {
+            const { page, frame } = await t.openApp("editor");
+            await frame.evaluate(() => localStorage.setItem("scheduleEditorWpsRanges", JSON.stringify({
+                document: "t.pdf", wpsNumber: "T", checkMode: "separate",
+                rows: [{ label: "Hotpass", passType: "Hot pass", files: ["0402"], current: { min: 100, max: 250 }, voltage: { min: 8, max: 12 },
+                    travel: { min: null, max: null }, wire: { min: null, max: null }, heat: { min: 0.3, max: 1.5 } }]
+            })));
+            await frame.setInputFiles("#fileInput", [t.file(REF)]);
+            await frame.waitForFunction(() => loadedFiles.length === 1);
+            await page.waitForTimeout(300);
+            await openWps(frame);
+            await frame.click("#wpsRangePanel .wps-collapse-toggle");
+            const labels = await frame.$$eval(".wps-range-card .wps-split-btn", els => els.map(el => el.getAttribute("aria-label")));
+            t.check("split buttons for current, voltage, travel, wire, dwell", JSON.stringify(labels) === '["Split P/B","Split P/B","Split P/B","Split P/B","Split In/Out"]', JSON.stringify(labels));
+            await frame.click(".wps-range-card tr[data-field='current'] .wps-split-btn");
+            const lines = await frame.$$eval(".wps-range-card tr[data-field='current']", rows => rows.map(row =>
+                `${row.querySelector("th").textContent} ${[...row.querySelectorAll("input")].map(input => input.value).join("-")}`));
+            t.check("two lines start with the old range", JSON.stringify(lines) === '["Current P 100-250","Current B 100-250"]', JSON.stringify(lines));
+            await frame.fill(".wps-current-bkg-min", "60");
+            await frame.fill(".wps-current-bkg-max", "140");
+            await frame.click("#wpsApplyBtn");
+            const stored = await frame.evaluate(() => readWpsStore().rows[0].current);
+            t.check("stored with pri/bkg, min/max = union", JSON.stringify(stored) === '{"min":60,"max":250,"pri":{"min":100,"max":250},"bkg":{"min":60,"max":140}}', JSON.stringify(stored));
+            const cells = await frame.$$eval(".wps-check-table .wps-cell[data-field='current']", els => els.slice(0, 2).map(el => `${el.dataset.part}:${el.classList.contains("is-warn") ? "warn" : el.classList.contains("is-ok") ? "ok" : "other"}`));
+            t.check("check uses the own B range (140 A at its limit: override outside)", JSON.stringify(cells) === '["pri:ok","bkg:warn"]', JSON.stringify(cells));
+            await frame.click("#wpsRangePanel .wps-collapse-toggle");
+            await frame.click(".wps-range-card tr[data-field='current'] .wps-split-btn");
+            await frame.click("#wpsApplyBtn");
+            const joined = await frame.evaluate(() => readWpsStore().rows[0].current);
+            t.check("Join keeps one range covering both", JSON.stringify(joined) === '{"min":60,"max":250}', JSON.stringify(joined));
+        }
+    },
+    {
         // Hoechstwert neben Fit Overrides statt fest 10 %; gespeichert, im Backup, ungueltige Eingabe abgelehnt
         name: "maximum override for Fit Overrides",
         async run(t) {
