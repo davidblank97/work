@@ -24,12 +24,12 @@
 <main class="tr-main">
     <section class="tr-panel" id="trMeasure">
         <h2>1. Measurement</h2>
-        <p class="tr-hint">OSC position with the torch centred over the joint (OSC Position Feedback), at the four clock positions.</p>
+        <p class="tr-hint">OSC position with the torch centred over the joint (OSC Position Feedback), at 0°, 90°, 180° and 270°.</p>
         <div class="tr-clock-grid">
-            <label>12 o'clock<input id="trD12" class="tr-num" inputmode="decimal"></label>
-            <label>3 o'clock<input id="trD3" class="tr-num" inputmode="decimal"></label>
-            <label>6 o'clock<input id="trD6" class="tr-num" inputmode="decimal"></label>
-            <label>9 o'clock<input id="trD9" class="tr-num" inputmode="decimal"></label>
+            <label>0°<input id="trD12" class="tr-num" inputmode="decimal"></label>
+            <label>90°<input id="trD3" class="tr-num" inputmode="decimal"></label>
+            <label>180°<input id="trD6" class="tr-num" inputmode="decimal"></label>
+            <label>270°<input id="trD9" class="tr-num" inputmode="decimal"></label>
             <label>Tolerance<input id="trTolerance" class="tr-num" inputmode="decimal" value="0.3"></label>
         </div>
         <p class="tr-check" id="trCheck" role="status"></p>
@@ -50,8 +50,8 @@
             <label>Turns<input id="trTurns" class="tr-num" inputmode="decimal" value="1"></label>
             <label class="tr-wide">Travel direction
                 <select id="trDirection">
-                    <option value="1">12 → 3 → 6 → 9 (clockwise)</option>
-                    <option value="-1">12 → 9 → 6 → 3 (counter-clockwise)</option>
+                    <option value="1">0° → 90° → 180° → 270° (rising angle)</option>
+                    <option value="-1">0° → 270° → 180° → 90° (falling angle)</option>
                 </select>
             </label>
         </div>
@@ -60,7 +60,7 @@
     <section class="tr-panel" id="trStart">
         <h2>3. Start and correction</h2>
         <div class="tr-fields">
-            <label>Start of bead 1 (°, 0 = 12 o'clock)<input id="trStartAngle" class="tr-num" inputmode="decimal" value="0"></label>
+            <label>Start of bead 1 (°)<input id="trStartAngle" class="tr-num" inputmode="decimal" value="0"></label>
             <label>Offset per bead (°)<input id="trBeadOffset" class="tr-num" inputmode="decimal" value="20"></label>
             <label>Bead<input id="trBead" class="tr-num" inputmode="numeric" value="1"></label>
             <label>Correction

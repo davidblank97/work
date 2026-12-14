@@ -18,12 +18,7 @@
                 return Number.isFinite(value) ? value : NaN;
             };
             const fmt = (value, digits = 2) => (Number.isFinite(value) ? Number(value.toFixed(digits)).toString() : "–");
-            const clockText = deg => {
-                const hours = TrackRingModel.norm(deg) / 30;
-                const h = Math.floor(hours) || 12;
-                const m = Math.round((hours - Math.floor(hours)) * 60);
-                return m === 60 ? `${(h % 12) + 1}:00` : `${h}:${String(m).padStart(2, "0")}`;
-            };
+            const degText = deg => `${fmt(TrackRingModel.norm(deg), 0)}°`;
             const timeText = seconds => {
                 if (!Number.isFinite(seconds)) return "–";
                 const s = Math.max(0, Math.round(seconds));
@@ -70,7 +65,7 @@
                     check.textContent = "Enter the four measurements.";
                 } else if (Math.abs(curve.closure) > tolerance) {
                     check.className = "tr-check is-warn";
-                    check.textContent = `Measurement check: the four points deviate from a sine by ${fmt(Math.abs(curve.closure))} mm (12 + 6 vs. 3 + 9) – check the measurement.`;
+                    check.textContent = `Measurement check: the four points deviate from a sine by ${fmt(Math.abs(curve.closure))} mm (0° + 180° vs. 90° + 270°) – check the measurement.`;
                 } else {
                     check.className = "tr-check is-ok";
                     check.textContent = `Eccentricity ${fmt(curve.amplitude)} mm · maximum at ${fmt(curve.maxAngle, 0)}° · minimum at ${fmt(curve.minAngle, 0)}°`;
@@ -117,7 +112,7 @@
                 const parts = [];
                 for (let deg = 0; deg <= 360; deg += 90) {
                     parts.push(`<line class="grid" x1="${x(deg)}" x2="${x(deg)}" y1="${T}" y2="${H - B}"/>`);
-                    parts.push(`<text x="${x(deg)}" y="${H - B + 16}" text-anchor="middle">${deg}° (${["12", "3", "6", "9", "12"][deg / 90]})</text>`);
+                    parts.push(`<text x="${x(deg)}" y="${H - B + 16}" text-anchor="middle">${deg}°</text>`);
                 }
                 const ticks = 4;
                 for (let i = 0; i <= ticks; i++) {
@@ -143,9 +138,9 @@
                 $("trPlanInfo").textContent = t(`Set the OSC to ${fmt(plan.startTarget)} mm before the start.`);
                 const current = TrackRingLive.snapshot().current;
                 const rows = plan.steps.map(step => `<tr data-index="${step.index}"${current && current.index === step.index ? ' class="is-current"' : ""}>`
-                    + `<td>${timeText(step.time)}</td><td>${fmt(step.angle, 0)}°</td><td>${clockText(step.clock)}</td><td>${fmt(step.target)}</td>`
+                    + `<td>${timeText(step.time)}</td><td>${fmt(step.angle, 0)}°</td><td>${degText(step.clock)}</td><td>${fmt(step.target)}</td>`
                     + `<td class="${step.button ? `press-${step.button}` : ""}">${step.presses ? `${step.presses}× OSC ${step.button.toUpperCase()}` : "–"}</td></tr>`).join("");
-                box.innerHTML = `<table class="tr-plan"><thead><tr><th>${t("Time")}</th><th>${t("Angle")}</th><th>${t("Clock")}</th><th>${t("Target OSC")} (mm)</th><th>${t("Press")}</th></tr></thead><tbody>${rows}</tbody></table>`;
+                box.innerHTML = `<table class="tr-plan"><thead><tr><th>${t("Time")}</th><th>${t("Travelled")}</th><th>${t("Position")}</th><th>${t("Target OSC")} (mm)</th><th>${t("Press")}</th></tr></thead><tbody>${rows}</tbody></table>`;
             }
 
             // Big green arrow for a due correction: OUT points right, IN left; "Invert arrows" swaps them.
@@ -182,7 +177,7 @@
                     }
                     const held = snap.current ? snap.current.commanded : last?.plan?.startTarget;
                     const clock = last?.motion ? TrackRingModel.norm(last.plan.start + last.direction * TrackRingModel.angleAt(last.motion, snap.elapsed)) : last?.plan?.start;
-                    if (Number.isFinite(held)) lines.push(`<div class="tr-live-target">${t("Target OSC")}: ${fmt(held)} mm · ${clockText(clock)}</div>`);
+                    if (Number.isFinite(held)) lines.push(`<div class="tr-live-target">${t("Target OSC")}: ${fmt(held)} mm · ${degText(clock)}</div>`);
                     const sub = [];
                     sub.push(snap.remaining === null ? t("End: by hand (manual stop, mode 2)") : t(`Remaining ${timeText(snap.remaining)}`));
                     lines.push(`<div class="tr-live-sub">${sub.join(" · ")}</div>`);

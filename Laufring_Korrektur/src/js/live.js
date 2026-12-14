@@ -12,18 +12,27 @@
             const listeners = new Set();
             const api = { timeScale: 1, running: false, log: [] };
 
-            function beep(button) {
+            // Sounds like a race start: in the last seconds before a correction one short, quieter low beep per
+            // second (3 – 2 – 1 with "Announce ahead" = 3), then one long, loud high beep when it is time to press.
+            function tone(frequency, at, length, volume, type) {
+                const oscillator = audio.createOscillator();
+                const gain = audio.createGain();
+                oscillator.type = type;
+                oscillator.frequency.value = frequency;
+                gain.gain.setValueAtTime(0.0001, at);
+                gain.gain.exponentialRampToValueAtTime(volume, at + 0.01);
+                gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
+                oscillator.connect(gain).connect(audio.destination);
+                oscillator.start(at);
+                oscillator.stop(at + length + 0.02);
+            }
+            function beep(kind = "go") {
                 if (!state?.sound) return;
                 try {
                     audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-                    const oscillator = audio.createOscillator();
-                    const gain = audio.createGain();
-                    oscillator.frequency.value = button === "out" ? 880 : button === "in" ? 523 : 660;
-                    gain.gain.setValueAtTime(0.25, audio.currentTime);
-                    gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.35);
-                    oscillator.connect(gain).connect(audio.destination);
-                    oscillator.start();
-                    oscillator.stop(audio.currentTime + 0.35);
+                    const now = audio.currentTime;
+                    if (kind === "count") tone(440, now, 0.15, 0.15, "square");
+                    else tone(880, now, 0.7, 0.35, "square");
                 } catch (error) { /* no audio */ }
             }
 
@@ -42,16 +51,19 @@
                 if (!state) return;
                 state.elapsed = seconds * api.timeScale;
                 const { plan } = state;
-                // announce each correction `lead` seconds ahead, and once more when it is due
+                // countdown beep in each of the last `lead` whole seconds before a correction, a long beep when it is due
+                // (only for the next correction, so close corrections do not mix their countdowns)
+                const upcoming = plan.steps.find(step => step.presses && step.time > state.elapsed);
                 plan.steps.forEach(step => {
                     if (!step.presses) return;
-                    if (!state.announced.has(step.index) && state.elapsed >= step.time - state.lead) {
-                        state.announced.add(step.index);
-                        beep(step.button);
+                    const left = Math.ceil(step.time - state.elapsed - 1e-9);
+                    if (step === upcoming && left >= 1 && left <= Math.floor(state.lead) && state.counted.get(step.index) !== left) {
+                        state.counted.set(step.index, left);
+                        beep("count");
                     }
                     if (!state.due.has(step.index) && state.elapsed >= step.time) {
                         state.due.add(step.index);
-                        beep(step.button);
+                        beep("go");
                         api.log.push({ time: step.time, elapsed: state.elapsed, clock: step.clock, target: step.target, presses: step.presses, button: step.button });
                     }
                 });
@@ -62,7 +74,7 @@
             function start(plan, { lead = 3, sound = true, manualEnd = false } = {}) {
                 stop(true);
                 api.log = [];
-                state = { plan, lead, sound, manualEnd, elapsed: 0, announced: new Set(), due: new Set(), done: false };
+                state = { plan, lead, sound, manualEnd, elapsed: 0, counted: new Map(), due: new Set(), done: false };
                 if (!worker) {
                     worker = new Worker(URL.createObjectURL(new Blob([workerSource], { type: "text/javascript" })));
                     worker.onmessage = event => onTick(event.data);
@@ -78,7 +90,7 @@
             }
 
             function csv() {
-                const rows = [["time_s", "elapsed_s", "clock_deg", "target_mm", "presses", "button"]]
+                const rows = [["time_s", "elapsed_s", "position_deg", "target_mm", "presses", "button"]]
                     .concat(api.log.map(entry => [entry.time.toFixed(1), entry.elapsed.toFixed(1), entry.clock.toFixed(0), entry.target.toFixed(3), entry.presses, entry.button]));
                 return rows.map(row => row.join(";")).join("\r\n") + "\r\n";
             }
