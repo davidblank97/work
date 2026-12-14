@@ -382,6 +382,12 @@
 
                 // ---- Editor: comparison ----
                 "Show differences only": "Nur Unterschiede anzeigen",
+                "Section": "Abschnitt",
+                "All sections": "Alle Abschnitte",
+                "All segments": "Alle Segmente",
+                "hidden": "ausgeblendet",
+                "Hidden parameter (restore via Tools › Hidden Parameters)": "Ausgeblendeter Parameter (wiederherstellen unter Werkzeuge › Ausgeblendete Parameter)",
+                "Show the parameters hidden under Tools › Hidden Parameters (marked „hidden“)": "Die unter Werkzeuge › Ausgeblendete Parameter ausgeblendeten Parameter zeigen (markiert mit „ausgeblendet“)",
                 "Grey rows: same value in all files.": "Graue Zeilen: gleicher Wert in allen Dateien.",
                 "One row per schedule and segment · P = primary (pri), B = background (bkg) · In / Exc / Out = indwell / excursion / outdwell · grey: same value everywhere.": "Eine Zeile je Schedule und Segment · P = Primär (pri), B = Grundstrom (bkg) · In / Exc / Out = indwell / excursion / outdwell · grau: überall gleicher Wert.",
                 "Exc": "Exc",
@@ -917,7 +923,9 @@
                 [/The loaded schedules have different track diameters \((.+) in most files\)\. Save anyway\?/, "Die geladenen Schedules haben unterschiedliche Laufring-Durchmesser ($1 in den meisten Dateien). Trotzdem speichern?"],
                 [/outer_diameter set to (\S+) \((.+) mm = (.+) in\)\./, "outer_diameter auf $1 gesetzt ($2 mm = $3 in)."],
                 [/Head applied to (\d+) file\(s\)\./, "Head auf $1 Datei(en) angewendet."],
+                [/^(\d+) of (\d+) parameters differ \((.+)\)\.$/, "$1 von $2 Parametern unterscheiden sich ($3)."],
                 [/(\d+) of (\d+) parameters differ\./, "$1 von $2 Parametern unterscheiden sich."],
+                [/^Show hidden parameters \((\d+)\)$/, "Ausgeblendete Parameter zeigen ($1)"],
 
                 // Segments
                 [/Segment (\d+)/, "Segment $1"],

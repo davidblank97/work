@@ -5,6 +5,8 @@
         let lastSelectedSection = "segments";
         let selectedSegmentPosition = 0; // Position des geoeffneten Segments in file.sections.segments
         let comparisonDifferencesOnly = false;
+        let comparisonSectionFilter = "all";   // Comparison: "all", Abschnitt ("global" …, "segments") oder "segment:<index>"
+        let comparisonShowHidden = false;      // Comparison: ausgeblendete Parameter (Hidden Parameters) trotzdem zeigen
         let heatInputHiddenFileIds = new Set(); // im Heat Input ausgeblendete Dateien (nur fuer diese Sitzung)
         const SEGMENT_SORTING_CONFIG = {
             "version": 1,

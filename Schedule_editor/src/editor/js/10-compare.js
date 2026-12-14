@@ -180,6 +180,39 @@
             content.appendChild(fileControls);
 
             const filesToCompare = loadedFiles.filter(file => !comparisonHiddenFileNames.has(file.name));
+            const entryMaps = filesToCompare.map(file => new Map(collectComparisonEntries(file).map(entry => [entry.key, entry])));
+
+            // Filter: ein Abschnitt (oder ein Segment) und die ausgeblendeten Parameter (Hidden Parameters)
+            if (loadedFiles.length > 0) {
+                const filterControls = document.createElement("div");
+                filterControls.className = "comparison-file-controls comparison-filter-controls";
+                const sectionLabel = document.createElement("label");
+                sectionLabel.className = "comparison-file-control";
+                const sectionSelect = document.createElement("select");
+                sectionSelect.id = "comparisonSectionSelect";
+                const segmentIndexes = [...new Set(entryMaps.flatMap(map => [...map.values()].filter(entry => entry.sectionName === "segments").map(entry => entry.segmentIndex)))]
+                    .sort((a, b) => Number(a) - Number(b));
+                const options = [["all", "All sections"], ["description", "Description"], ["global", "Global"], ["limits", "Limits"], ["overrides", "Overrides"],
+                    ["segments", "All segments"], ...segmentIndexes.map(index => [`segment:${index}`, `Segment ${Number(index) + 1}`])];
+                if (!options.some(([value]) => value === comparisonSectionFilter)) comparisonSectionFilter = "all";
+                options.forEach(([value, text]) => sectionSelect.add(new Option(text, value, false, value === comparisonSectionFilter)));
+                sectionSelect.onchange = () => { comparisonSectionFilter = sectionSelect.value; renderComparison(); };
+                sectionLabel.append(document.createTextNode("Section"), sectionSelect);
+                filterControls.appendChild(sectionLabel);
+
+                const hiddenLabel = document.createElement("label");
+                hiddenLabel.className = "comparison-file-control";
+                hiddenLabel.title = "Show the parameters hidden under Tools › Hidden Parameters (marked „hidden“)";
+                const hiddenCheckbox = document.createElement("input");
+                hiddenCheckbox.type = "checkbox";
+                hiddenCheckbox.id = "comparisonShowHidden";
+                hiddenCheckbox.checked = comparisonShowHidden;
+                hiddenCheckbox.disabled = hiddenFields.size === 0;
+                hiddenCheckbox.onchange = () => { comparisonShowHidden = hiddenCheckbox.checked; renderComparison(); };
+                hiddenLabel.append(hiddenCheckbox, document.createTextNode(`Show hidden parameters (${hiddenFields.size})`));
+                filterControls.appendChild(hiddenLabel);
+                content.appendChild(filterControls);
+            }
 
             if (filesToCompare.length < 2) {
                 const message = document.createElement("p");
@@ -191,7 +224,9 @@
                 return;
             }
 
-            const entryMaps = filesToCompare.map(file => new Map(collectComparisonEntries(file).map(entry => [entry.key, entry])));
+            const inFilter = entry => (comparisonSectionFilter === "all"
+                || entry.sectionName === comparisonSectionFilter
+                || (entry.sectionName === "segments" && comparisonSectionFilter === `segment:${entry.segmentIndex}`));
             const keys = [...new Set(entryMaps.flatMap(map => [...map.keys()]))].sort();
             const table = document.createElement("table");
             table.className = "diff-table";
@@ -209,7 +244,9 @@
             let differentParameterCount = 0;
             keys.forEach(key => {
                 const baseEntry = entryMaps.find(map => map.has(key))?.get(key);
-                if (!baseEntry || hiddenFields.has(baseEntry.parameter)) return;
+                if (!baseEntry || !inFilter(baseEntry)) return;
+                const isHidden = hiddenFields.has(baseEntry.parameter);
+                if (isHidden && !comparisonShowHidden) return;
                 const row = document.createElement("tr");
                 const rawValues = filesToCompare.map((file, index) => entryMaps[index].get(key)?.value ?? "");
                 const formattedValues = rawValues.map(value => formatComparisonValue(baseEntry.parameter, value));
@@ -232,6 +269,14 @@
                 // Anzeige ab 1: "segments[0].x" -> "segment 1.x"
                 nameCell.textContent = key.replace(/^segments\[(\d+)\]/, (match, index) => `segment ${Number(index) + 1}`);
                 if (importantFields.has(baseEntry.parameter)) nameCell.classList.add("important-name");
+                if (isHidden) {
+                    nameCell.classList.add("comparison-hidden-name");
+                    const tag = document.createElement("span");
+                    tag.className = "comparison-hidden-tag";
+                    tag.textContent = "hidden";
+                    tag.title = "Hidden parameter (restore via Tools › Hidden Parameters)";
+                    nameCell.append(" ", tag);
+                }
                 row.appendChild(nameCell);
 
                 filesToCompare.forEach((file, valueIndex) => {
@@ -289,7 +334,8 @@
 
             const comparisonSummary = document.createElement("p");
             comparisonSummary.className = "comparison-summary";
-            comparisonSummary.textContent = `${differentParameterCount} of ${visibleParameterCount} parameters differ.`;
+            const filterName = comparisonSectionFilter === "all" ? "" : ` (${[...document.getElementById("comparisonSectionSelect").options].find(option => option.selected)?.text})`;
+            comparisonSummary.textContent = `${differentParameterCount} of ${visibleParameterCount} parameters differ${filterName}.`;
             content.appendChild(comparisonSummary);
 
             // Nur die Tabelle scrollt (beide Richtungen, eigene Scrollleisten); Kopfzeile und die Spalten

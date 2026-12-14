@@ -1834,6 +1834,24 @@
             margin-left: 8px;
         }
 
+        .comparison-filter-controls select {
+            padding: 3px 6px;
+            font-size: 12px;
+        }
+
+        .comparison-hidden-name {
+            color: var(--text-muted);
+            font-style: italic;
+        }
+
+        .comparison-hidden-tag {
+            padding: 0 5px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 10px;
+            font-style: normal;
+        }
+
         .batch-download-toggle {
             display: flex;
             align-items: center;

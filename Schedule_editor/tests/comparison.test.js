@@ -31,5 +31,32 @@ module.exports = [
                 t.check(`${width}px: parameter column stays visible`, sticky.parameter >= 0 && sticky.parameter < 200, JSON.stringify(sticky));
             }
         }
+    },
+    {
+        name: "section filter and hidden parameters",
+        async run(t) {
+            const { page, frame } = await t.openApp("editor");
+            const dir = "Schedule_editor/data/samples/04_HIC_PK_764_CS_NGRT_Rev1/";
+            const files = fs.readdirSync(t.file(dir)).filter(name => name.endsWith(".xml")).slice(0, 3).map(name => t.file(dir + name));
+            await frame.setInputFiles("#fileInput", files);
+            await page.waitForTimeout(400);
+            await frame.evaluate(() => hiddenFields.add("tungsten_width"));
+            await frame.click("#compareBtn");
+            const names = () => frame.$$eval(".diff-table tr td:nth-child(2)", cells => cells.map(cell => cell.textContent));
+            t.check("hidden parameter not shown by default", !(await names()).some(name => name.includes("tungsten_width")));
+            await frame.selectOption("#comparisonSectionSelect", "global");
+            const globalNames = await names();
+            t.check("only global parameters", globalNames.length > 0 && globalNames.every(name => name.startsWith("global.")), globalNames.slice(0, 5).join(", "));
+            t.check("summary names the section", (await frame.textContent(".comparison-summary")).includes("(Global)"));
+            await frame.selectOption("#comparisonSectionSelect", "segment:0");
+            t.check("only segment 1", (await names()).every(name => name.startsWith("segment 1.")));
+            await frame.check("#comparisonShowHidden");
+            const hidden = await frame.$$eval(".comparison-hidden-tag", tags => tags.map(tag => tag.parentElement.textContent));
+            t.check("hidden parameter shown and marked", hidden.length === 1 && hidden[0].startsWith("segment 1.tungsten_width"), JSON.stringify(hidden));
+            await frame.click("#hiddenManagerBtn");
+            await frame.click("#compareBtn");
+            t.check("filter kept when the comparison is opened again", await frame.inputValue("#comparisonSectionSelect") === "segment:0"
+                && await frame.isChecked("#comparisonShowHidden"));
+        }
     }
 ];

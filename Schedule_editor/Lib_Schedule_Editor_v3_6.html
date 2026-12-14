@@ -391,6 +391,12 @@
 
                 // ---- Editor: comparison ----
                 "Show differences only": "Nur Unterschiede anzeigen",
+                "Section": "Abschnitt",
+                "All sections": "Alle Abschnitte",
+                "All segments": "Alle Segmente",
+                "hidden": "ausgeblendet",
+                "Hidden parameter (restore via Tools › Hidden Parameters)": "Ausgeblendeter Parameter (wiederherstellen unter Werkzeuge › Ausgeblendete Parameter)",
+                "Show the parameters hidden under Tools › Hidden Parameters (marked „hidden“)": "Die unter Werkzeuge › Ausgeblendete Parameter ausgeblendeten Parameter zeigen (markiert mit „ausgeblendet“)",
                 "Grey rows: same value in all files.": "Graue Zeilen: gleicher Wert in allen Dateien.",
                 "One row per schedule and segment · P = primary (pri), B = background (bkg) · In / Exc / Out = indwell / excursion / outdwell · grey: same value everywhere.": "Eine Zeile je Schedule und Segment · P = Primär (pri), B = Grundstrom (bkg) · In / Exc / Out = indwell / excursion / outdwell · grau: überall gleicher Wert.",
                 "Exc": "Exc",
@@ -926,7 +932,9 @@
                 [/The loaded schedules have different track diameters \((.+) in most files\)\. Save anyway\?/, "Die geladenen Schedules haben unterschiedliche Laufring-Durchmesser ($1 in den meisten Dateien). Trotzdem speichern?"],
                 [/outer_diameter set to (\S+) \((.+) mm = (.+) in\)\./, "outer_diameter auf $1 gesetzt ($2 mm = $3 in)."],
                 [/Head applied to (\d+) file\(s\)\./, "Head auf $1 Datei(en) angewendet."],
+                [/^(\d+) of (\d+) parameters differ \((.+)\)\.$/, "$1 von $2 Parametern unterscheiden sich ($3)."],
                 [/(\d+) of (\d+) parameters differ\./, "$1 von $2 Parametern unterscheiden sich."],
+                [/^Show hidden parameters \((\d+)\)$/, "Ausgeblendete Parameter zeigen ($1)"],
 
                 // Segments
                 [/Segment (\d+)/, "Segment $1"],
@@ -3702,6 +3710,24 @@
 
         .comparison-diff-toggle {
             margin-left: 8px;
+        }
+
+        .comparison-filter-controls select {
+            padding: 3px 6px;
+            font-size: 12px;
+        }
+
+        .comparison-hidden-name {
+            color: var(--text-muted);
+            font-style: italic;
+        }
+
+        .comparison-hidden-tag {
+            padding: 0 5px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 10px;
+            font-style: normal;
         }
 
         .batch-download-toggle {
@@ -8384,6 +8410,8 @@
         let lastSelectedSection = "segments";
         let selectedSegmentPosition = 0; // Position des geoeffneten Segments in file.sections.segments
         let comparisonDifferencesOnly = false;
+        let comparisonSectionFilter = "all";   // Comparison: "all", Abschnitt ("global" …, "segments") oder "segment:<index>"
+        let comparisonShowHidden = false;      // Comparison: ausgeblendete Parameter (Hidden Parameters) trotzdem zeigen
         let heatInputHiddenFileIds = new Set(); // im Heat Input ausgeblendete Dateien (nur fuer diese Sitzung)
         const SEGMENT_SORTING_CONFIG = {
             "version": 1,
@@ -14086,6 +14114,39 @@ ${globalKeys.length ? `
             content.appendChild(fileControls);
 
             const filesToCompare = loadedFiles.filter(file => !comparisonHiddenFileNames.has(file.name));
+            const entryMaps = filesToCompare.map(file => new Map(collectComparisonEntries(file).map(entry => [entry.key, entry])));
+
+            // Filter: ein Abschnitt (oder ein Segment) und die ausgeblendeten Parameter (Hidden Parameters)
+            if (loadedFiles.length > 0) {
+                const filterControls = document.createElement("div");
+                filterControls.className = "comparison-file-controls comparison-filter-controls";
+                const sectionLabel = document.createElement("label");
+                sectionLabel.className = "comparison-file-control";
+                const sectionSelect = document.createElement("select");
+                sectionSelect.id = "comparisonSectionSelect";
+                const segmentIndexes = [...new Set(entryMaps.flatMap(map => [...map.values()].filter(entry => entry.sectionName === "segments").map(entry => entry.segmentIndex)))]
+                    .sort((a, b) => Number(a) - Number(b));
+                const options = [["all", "All sections"], ["description", "Description"], ["global", "Global"], ["limits", "Limits"], ["overrides", "Overrides"],
+                    ["segments", "All segments"], ...segmentIndexes.map(index => [`segment:${index}`, `Segment ${Number(index) + 1}`])];
+                if (!options.some(([value]) => value === comparisonSectionFilter)) comparisonSectionFilter = "all";
+                options.forEach(([value, text]) => sectionSelect.add(new Option(text, value, false, value === comparisonSectionFilter)));
+                sectionSelect.onchange = () => { comparisonSectionFilter = sectionSelect.value; renderComparison(); };
+                sectionLabel.append(document.createTextNode("Section"), sectionSelect);
+                filterControls.appendChild(sectionLabel);
+
+                const hiddenLabel = document.createElement("label");
+                hiddenLabel.className = "comparison-file-control";
+                hiddenLabel.title = "Show the parameters hidden under Tools › Hidden Parameters (marked „hidden“)";
+                const hiddenCheckbox = document.createElement("input");
+                hiddenCheckbox.type = "checkbox";
+                hiddenCheckbox.id = "comparisonShowHidden";
+                hiddenCheckbox.checked = comparisonShowHidden;
+                hiddenCheckbox.disabled = hiddenFields.size === 0;
+                hiddenCheckbox.onchange = () => { comparisonShowHidden = hiddenCheckbox.checked; renderComparison(); };
+                hiddenLabel.append(hiddenCheckbox, document.createTextNode(`Show hidden parameters (${hiddenFields.size})`));
+                filterControls.appendChild(hiddenLabel);
+                content.appendChild(filterControls);
+            }
 
             if (filesToCompare.length < 2) {
                 const message = document.createElement("p");
@@ -14097,7 +14158,9 @@ ${globalKeys.length ? `
                 return;
             }
 
-            const entryMaps = filesToCompare.map(file => new Map(collectComparisonEntries(file).map(entry => [entry.key, entry])));
+            const inFilter = entry => (comparisonSectionFilter === "all"
+                || entry.sectionName === comparisonSectionFilter
+                || (entry.sectionName === "segments" && comparisonSectionFilter === `segment:${entry.segmentIndex}`));
             const keys = [...new Set(entryMaps.flatMap(map => [...map.keys()]))].sort();
             const table = document.createElement("table");
             table.className = "diff-table";
@@ -14115,7 +14178,9 @@ ${globalKeys.length ? `
             let differentParameterCount = 0;
             keys.forEach(key => {
                 const baseEntry = entryMaps.find(map => map.has(key))?.get(key);
-                if (!baseEntry || hiddenFields.has(baseEntry.parameter)) return;
+                if (!baseEntry || !inFilter(baseEntry)) return;
+                const isHidden = hiddenFields.has(baseEntry.parameter);
+                if (isHidden && !comparisonShowHidden) return;
                 const row = document.createElement("tr");
                 const rawValues = filesToCompare.map((file, index) => entryMaps[index].get(key)?.value ?? "");
                 const formattedValues = rawValues.map(value => formatComparisonValue(baseEntry.parameter, value));
@@ -14138,6 +14203,14 @@ ${globalKeys.length ? `
                 // Anzeige ab 1: "segments[0].x" -> "segment 1.x"
                 nameCell.textContent = key.replace(/^segments\[(\d+)\]/, (match, index) => `segment ${Number(index) + 1}`);
                 if (importantFields.has(baseEntry.parameter)) nameCell.classList.add("important-name");
+                if (isHidden) {
+                    nameCell.classList.add("comparison-hidden-name");
+                    const tag = document.createElement("span");
+                    tag.className = "comparison-hidden-tag";
+                    tag.textContent = "hidden";
+                    tag.title = "Hidden parameter (restore via Tools › Hidden Parameters)";
+                    nameCell.append(" ", tag);
+                }
                 row.appendChild(nameCell);
 
                 filesToCompare.forEach((file, valueIndex) => {
@@ -14195,7 +14268,8 @@ ${globalKeys.length ? `
 
             const comparisonSummary = document.createElement("p");
             comparisonSummary.className = "comparison-summary";
-            comparisonSummary.textContent = `${differentParameterCount} of ${visibleParameterCount} parameters differ.`;
+            const filterName = comparisonSectionFilter === "all" ? "" : ` (${[...document.getElementById("comparisonSectionSelect").options].find(option => option.selected)?.text})`;
+            comparisonSummary.textContent = `${differentParameterCount} of ${visibleParameterCount} parameters differ${filterName}.`;
             content.appendChild(comparisonSummary);
 
             // Nur die Tabelle scrollt (beide Richtungen, eigene Scrollleisten); Kopfzeile und die Spalten
