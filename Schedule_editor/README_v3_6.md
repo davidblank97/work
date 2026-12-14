@@ -4,7 +4,7 @@ Die Suite fasst den **Schedule Editor**, den **WDR Converter** (Welddata Convert
 
 ## Neu in Version 3.6
 
-- **WDR Converter:** Raupen wie `L3 B4.3` (Lage 3, Raupe 4, Teil 3 nach Unterbrechung) werden erkannt und nach Teil sortiert; neue Summary-Spalte **Layer diameter** (vorletzte Zahl im Dateinamen); Knopf „?“ in Panel 1 erklaert das Dateinamen-Schema.
+- **WDR Converter:** Raupen wie `L3-B4.3` (Lage 3, Raupe 4, Teil 3 nach Unterbrechung) werden erkannt und nach Teil sortiert; neue Summary-Spalte **Layer diameter** (vorletzte Zahl im Dateinamen); Knopf „?“ in Panel 1 erklaert das Dateinamen-Schema.
 
 ## Neu in Version 3.5
 
@@ -189,8 +189,8 @@ Ersetzt die Excel-Vorlage `template_metric_Short.xlsx` (gleiche Kennwerte, aber 
   - Optional `Raw data` mit allen Logspalten (etwa doppelte Dateigroesse).
 - **`Heat_input_summary_<Datum>.xlsx`:** je Raupe eine Zeile, Spalten wie die WPQ-Sammeltabelle.
   - Die Lage (Root/Hot pass/Fill/Cap) kommt aus dem Schedule-Namen, die Raupe aus dem Dateinamen.
-  - **Dateiname**, z. B. `DL_2026-11-25_16-34-52_Test 2 L3 B4.3_764.000_694.000_0.csv`:
-    - `L3 B4.3` = Lage 3, Raupe 4, Teil 3. Wird eine Raupe unterbrochen, zaehlt der Teil weiter (`B4.1`, `B4.2`, …). Ebenfalls erkannt: `L21_B42` und `Layer 7 Bead 12`. Ohne erkannte Raupe steht „–“. Die Kennbuchstaben und die Woerter der Lagen lassen sich im Schedule Editor unter `Tools > Settings` › „Naming schema“ aendern.
+  - **Dateiname**, z. B. `DL_2026-11-25_16-34-52_Test 2-L3-B4.3_764.000_694.000_0.csv`:
+    - Name, Lage und Raupe werden mit Bindestrich getrennt: `Test 2-L3-B4.3`. `L3-B4.3` = Lage 3, Raupe 4, Teil 3. Wird eine Raupe unterbrochen, zaehlt der Teil weiter (`B4.1`, `B4.2`, …). Ebenfalls erkannt: `L3 B4`, `L21_B42` und `Layer 7 Bead 12`. Ohne erkannte Raupe steht „–“. Die Kennbuchstaben und die Woerter der Lagen lassen sich im Schedule Editor unter `Tools > Settings` › „Naming schema“ aendern.
     - Die **vorletzte Zahl** (`694.000`) ist der gewaehlte **Layer diameter** in mm; er steht in der Spalte „Layer diameter“ (Spalte C), sonst „–“.
     - Sortiert wird nach Lage, Raupe und Teil (`B4.2` vor `B4.10`).
     - Die erste der drei Zahlen am Ende (`764.000`) ist der Rohrdurchmesser in mm.
@@ -358,9 +358,9 @@ Der Knopf `?` neben der Ueberschrift **Files** in der Sidebar oeffnet ein Fenste
   - Hot pass 1: `hot pass*`, `hot`, `hp` (z. B. `Hotpass1`, `Hot`, `Hot1`)
   - Compensation: `comp*`, `ausgleich*`; Wing cap: `wing*`; Cap: `cap*`, `deck*`
   - Fill: `fill*`, `fuell*`, `f out`, `f in`, `f mid`
-- **Regeln fuer die Woerter:** Gross-/Kleinschreibung ist egal, `ü` zaehlt wie `ue`. Das Wort muss im Namen am Wortanfang stehen (`hot` passt nicht auf `Shot`) und dort auch enden (`hot` passt nicht auf `Hotwire`). Ein `*` am Ende erlaubt weitere Buchstaben (`rueck*` passt auf `Ruecklauf`). Ein Leerzeichen im Wort und der Wechsel zwischen Buchstabe und Ziffer erlauben im Namen `-`, `_`, ein Leerzeichen oder nichts (`hot 2` passt auf `Hot2` und `Hot-2`, aber nicht auf `Hot1-2`). Die Reihenfolge zaehlt: Die erste passende Zeile gewinnt, deshalb steht Hot pass 2 vor Hot pass 1 und Wing vor Cap.
+- **Regeln fuer die Woerter:** Gross-/Kleinschreibung ist egal, `ü` zaehlt wie `ue`. Das Wort muss im Namen am Wortanfang stehen (`hot` passt nicht auf `Shot`) und dort auch enden (`hot` passt nicht auf `Hotwire`). Ein `*` am Ende erlaubt weitere Buchstaben (`rueck*` passt auf `Ruecklauf`). Ein Leerzeichen im Wort und der Wechsel zwischen Buchstabe und Ziffer erlauben im Namen `-`, `_`, ein Leerzeichen oder nichts (`hot 2` passt auf `Hot2` und `Hot-2`). Die Reihenfolge zaehlt: Die erste passende Zeile gewinnt, deshalb steht Hot pass 2 vor Hot pass 1 und Wing vor Cap.
 - **Fehlersymbol in der Dateiliste:** Passt ein Name nicht, steht neben der Datei ein `⚠`. Rot: keine vierstellige Nummer am Anfang, die Maschine kann den Schedule nicht lesen. Gelb: keine Lage erkannt. Der Tooltip nennt den Grund, ein Klick oeffnet das Fenster mit der Pruefung.
-- Unterbrochene Raupe: Teilnummer mit Bindestrich anhaengen (`0404-Fill-OUT-2`), beim Hot pass nach der Lagennummer (`Hot1-2`; `Hot-2` gilt als Hot pass 2). Ein Revisions-Tag am Ende (`_Rev11`) stoert nicht. Nicht erkannte Lagen lassen sich von Hand setzen.
+- Schedules werden nie geteilt: Eine Teilnummer nach einer Unterbrechung (`.2`) haengt nur die Maschine an ihre Data Logs an (siehe WDR Converter). Ein Revisions-Tag am Ende (`_Rev11`) stoert nicht. Nicht erkannte Lagen lassen sich von Hand setzen.
 
 Die Dateien werden im Browser geladen und dort bearbeitet. Es wird keine Datei automatisch auf einen Server hochgeladen.
 

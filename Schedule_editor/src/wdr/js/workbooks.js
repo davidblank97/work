@@ -222,7 +222,7 @@
             sheet.row(1, ["Pass", "Bead", "Layer\ndiameter", "Preheat", ...statHeaders, "Energy / distance\nk·ΣU·I·Δt / Σv·Δt", "Machine segment\naverage", "Weld time", "Wire length", "Wire\nconsumption", `Shielding gas\n${settings.gasType}`, "Target range", "Status (per period min/max)", "Schedule", "File", "Date"].map(text => ({ v: text, s: XL_STYLE.header })), 75);
             sheet.row(2, ["", "", "mm", "°C", ...statHeaders.map(() => "kJ/mm"), "kJ/mm", "kJ/mm", "h:mm:ss", "m", "kg", "l", "kJ/mm", "", "", "", ""].map(text => ({ v: text, s: XL_STYLE.header })));
             const sorted = [...entries].sort((x, y) => WDR_PASS_ORDER.indexOf(x.pass) - WDR_PASS_ORDER.indexOf(y.pass)
-                || x.bead.layer - y.bead.layer || x.bead.bead - y.bead.bead || x.bead.part - y.bead.part || x.bead.suffix.localeCompare(y.bead.suffix) || x.fileName.localeCompare(y.fileName));
+                || x.bead.layer - y.bead.layer || x.bead.bead - y.bead.bead || x.bead.part - y.bead.part || x.fileName.localeCompare(y.fileName));
             const groups = new Map();
             sorted.forEach((entry, index) => {
                 const rowNumber = index + 3;
@@ -277,6 +277,6 @@
                     { f: `SUM(U${range.first}:U${range.last})`, v: sumOf("wireMass", range.first, range.last), s: XL_STYLE.number3 },
                     { f: `SUM(V${range.first}:V${range.last})`, v: sumOf("gasVolume", range.first, range.last), s: XL_STYLE.number }]);
             });
-            sheet.row(groupRow + 1, [{ v: `Process factor k = ${settings.processFactor}. Columns E–P correspond to row 4 (Q–AB) of each evaluation workbook; headers corrected (W–Y: instantaneous Method A, Z–AB: Method C). Bead from the file name (L3 B4.3 = layer 3, bead 4, part 3 after an interruption; also L…_B… or "Layer … Bead …"), layer diameter = second-to-last number of the file name (…_764.000_694.000_0), pass from the schedule name. Weld time = duration of the log; wire = wire feed integrated over the whole weld, Ø ${settings.wireDiameter} mm, density ${settings.wireDensity} g/cm³; shielding gas = ${settings.gasFlow} l/min (${settings.gasType}) × weld time, without pre- and post-flow.`, s: XL_STYLE.note }]);
+            sheet.row(groupRow + 1, [{ v: `Process factor k = ${settings.processFactor}. Columns E–P correspond to row 4 (Q–AB) of each evaluation workbook; headers corrected (W–Y: instantaneous Method A, Z–AB: Method C). Bead from the file name (L3-B4.3 = layer 3, bead 4, part 3 after an interruption; also L…_B… or "Layer … Bead …"), layer diameter = second-to-last number of the file name (…_764.000_694.000_0), pass from the schedule name. Weld time = duration of the log; wire = wire feed integrated over the whole weld, Ø ${settings.wireDiameter} mm, density ${settings.wireDensity} g/cm³; shielding gas = ${settings.gasFlow} l/min (${settings.gasType}) × weld time, without pre- and post-flow.`, s: XL_STYLE.note }]);
             return xlBuildWorkbook([{ sheet }]);
         }

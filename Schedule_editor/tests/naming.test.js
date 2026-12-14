@@ -9,7 +9,7 @@ module.exports = [
         name: "naming schema: default detection",
         async run(t) {
             const { frame } = await t.openApp("editor");
-            const names = ["0402-Hotpass1", "0402-Hot", "0403-Hot-2", "0402-Hot1-2", "0410-Wing-Cap", "0009-Ruecklauf_Rev1",
+            const names = ["0402-Hotpass1", "0402-Hot", "0403-Hot-2", "0402-Hot1", "0410-Wing-Cap", "0009-Ruecklauf_Rev1",
                 "0009-Rücklauf", "0404-F-OUT", "0407-Comp", "0409-Cap-LOW _W", "Shot", "Hotwire"];
             const result = await frame.evaluate(list => list.map(name => suitePassType(name)), names);
             t.check("pass types", JSON.stringify(result) === JSON.stringify(["hotpass1", "hotpass1", "hotpass2", "hotpass1", "wingcap", "return",

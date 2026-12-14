@@ -6,9 +6,9 @@
         //   - case does not matter, umlauts are normalised (ü = ue, ö = oe, ä = ae, ß = ss);
         //   - a word must start a word in the name (no letter before it), so "hot" does not match "Shot";
         //   - a word must also end there (no letter after a letter, no digit after a digit), unless it ends
-        //     with "*": "rueck*" matches "Ruecklauf", "hot" matches "Hot1-2" but not "Hotwire";
+        //     with "*": "rueck*" matches "Ruecklauf", "hot" matches "Hot1" but not "Hotwire";
         //   - a space in the word and a letter/digit change allow any "-", "_" or space in the name:
-        //     "hot pass 2" matches "Hotpass2", "Hot-Pass_2"; "hot 2" matches "Hot-2" but not "Hot1-2".
+        //     "hot pass 2" matches "Hotpass2", "Hot-Pass_2"; "hot 2" matches "Hot-2" and "Hot2".
         // "var": this file is included in two app templates (editor, WDR); in the built HTML const/let would look
         // like a redeclaration to the editor's checker (at runtime each app runs in its own iframe).
         var NAMING_STORAGE_KEY = "scheduleNamingSchema";
@@ -35,7 +35,7 @@
             "Case does not matter, umlauts count as ue/oe/ae.",
             "A word must start a word in the name and end there; a trailing * allows more letters (rueck* = Ruecklauf).",
             "A space in a word, or a change between letters and digits, allows -, _ or a space in the name (hot 2 = Hot-2, Hot2).",
-            "wdr: words for layer and bead in the WDR log name (L3 B4.2) and the character before the part number."
+            "wdr: words for layer and bead in the WDR log name (Test-L3-B4.2) and the character before the part number."
         ];
 
         function namingNormalize(text) {
@@ -120,7 +120,7 @@
             const passes = schema.passes.map(pass => ({ type: pass.type, patterns: pass.words.map(namingWordRegExp) }));
             const alternation = words => [...words].sort((a, b) => b.length - a.length).map(namingEscape).join("|");
             const bead = new RegExp(`(?:^|[^A-Za-z])(?:${alternation(schema.wdr.layer)})[\\s_-]*(\\d+)[\\s_-]*`
-                + `(?:${alternation(schema.wdr.bead)})[\\s_-]*(\\d+)(?:${namingEscape(schema.wdr.partSeparator)}(\\d+))?(-\\d+)?`, "i");
+                + `(?:${alternation(schema.wdr.bead)})[\\s_-]*(\\d+)(?:${namingEscape(schema.wdr.partSeparator)}(\\d+))?`, "i");
             namingCache = { raw, schema, custom, passes, bead };
             return namingCache;
         }
@@ -143,7 +143,8 @@
             return "other";
         }
 
-        // RegExp for layer/bead in a WDR log name: groups 1 layer, 2 bead, 3 part, 4 "-n" suffix.
+        // RegExp for layer/bead in a WDR log name: groups 1 layer, 2 bead, 3 part (".2" after an interruption).
+        // Only the machine data logs get a part; schedules are never split.
         function namingBeadPattern() {
             return namingActive().bead;
         }

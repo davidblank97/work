@@ -139,18 +139,18 @@ module.exports = [
             });
             t.check("target ranges found", (await frame.textContent("#eval-targets-info")).includes("2 target ranges"));
             const naming = await frame.evaluate(() => {
-                const name = "DL_2026-11-25_16-34-52_Test 2 L3 B4.3_764.000_694.000_0.csv";
+                const name = "DL_2026-11-25_16-34-52_Test 2-L3-B4.3_764.000_694.000_0.csv";
                 const ids = ["L3 B4.10", "L3 B4.2", "L3 B4"].map(text => wdrBeadId(text))
                     .sort((x, y) => x.layer - y.layer || x.bead - y.bead || x.part - y.part).map(id => id.label);
                 return { bead: wdrBeadId(name), diameter: wdrLayerDiameter(name), none: wdrLayerDiameter("plain.csv"),
-                    old: wdrBeadId("…_L21_B42").label, layer: wdrBeadId("Layer 7 Bead 12 Out").label, ids,
+                    old: wdrBeadId("…_L21_B42").label, space: wdrBeadId("Test L3 B4.2_7").label, layer: wdrBeadId("Layer 7 Bead 12 Out").label, ids,
                     info: document.querySelector("#wdrNameInfo")?.textContent || "" };
             });
             t.check("bead with part from the file name", naming.bead.label === "L3_B4.3" && naming.bead.layer === 3 && naming.bead.bead === 4 && naming.bead.part === 3, JSON.stringify(naming.bead));
-            t.check("older bead names", naming.old === "L21_B42" && naming.layer === "L7_B12", JSON.stringify(naming));
+            t.check("older bead names", naming.old === "L21_B42" && naming.layer === "L7_B12" && naming.space === "L3_B4.2", JSON.stringify(naming));
             t.check("layer diameter from the file name", naming.diameter === 694 && naming.none === null, JSON.stringify(naming));
             t.check("bead parts sorted numerically", naming.ids.join() === "L3_B4,L3_B4.2,L3_B4.10", naming.ids.join());
-            t.check("file name info box", naming.info.includes("L3 B4.3_764.000_694.000_0") && naming.info.includes("694.000"), naming.info.slice(0, 120));
+            t.check("file name info box", naming.info.includes("Test 2-L3-B4.3_764.000_694.000_0") && naming.info.includes("694.000"), naming.info.slice(0, 120));
             await frame.click("#wdrNameInfoBtn");
             t.check("? opens the file name info", await frame.$eval("#wdrNameInfo", dialog => dialog.open && dialog.textContent.includes("Pipe diameter")));
             await frame.click("#wdrNameInfoClose");
